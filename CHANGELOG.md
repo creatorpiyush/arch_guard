@@ -1,4 +1,4 @@
-# Unreleased
+# 1.23.1
 
 - **Fix: `--since` no longer reports the root package's unused or misplaced dependencies when only workspace members changed.** Before, any change anywhere in a workspace kept the root's `pubspec_check:` problems, so every merge request showed them (and failed with `fail: true`). Library: `PubspecCheckResult.packageDirs`.
 
