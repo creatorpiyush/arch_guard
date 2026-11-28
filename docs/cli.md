@@ -115,12 +115,12 @@ With `-f markdown`, `-f json`, `-f all` or `--json`, `--since` also compares the
 - packages a layer, module or member starts to import (`dart:` libraries are left out);
 - the files whose fan-in or fan-out grew most (files on both sides only).
 
-The merge base is checked out in a temporary git worktree and scanned with your current `arch_guard.yaml`, so a layer means the same files on both sides. Files git ignores, such as generated `*.config.dart` files, are left out of the comparison. The report also gets a **Whole project, before and after** table: whole-project totals at the merge base and at the PR head, with ▲ for worse and ▼ for better. These totals cover the whole project, while the summary table at the top counts only the files the change touches. Dart files and circular dependency groups are always listed; other rows only when non-zero on either side. Rows that did not change get no mark. The section is left out when no row changed. It is advice only and never affects the exit code.
+The merge base is checked out in a temporary git worktree and scanned with your current `arch_guard.yaml`, so a layer means the same files on both sides. Files git ignores, such as generated `*.config.dart` files, are left out of the comparison. The report also gets a **Whole project, before and after** table: whole-project totals at the merge base and at the PR head, with ▲ for worse and ▼ for better. These totals cover the whole project, while the summary table at the top counts only the files the change touches. Both sides leave out files git ignores, so "Dart files" can be lower than "Files scanned" in the table above. "Dart files" and circular dependency groups are always listed, though "Dart files" is never marked ▲ or ▼; other rows only when non-zero on either side, and "Unused files" is left out when no file matches an `unused_files` entry point. Rows that did not change get no mark. The section is left out when no row changed. It is advice only and never affects the exit code.
 
 ```markdown
 ### Whole project, before and after
 
-_Totals for the whole project. The table above counts only files this change touches. Advice only: this does not affect the result._
+_Totals for the whole project, without files git ignores. The table above counts problems only in files this change touches. Advice only: this does not affect the result._
 
 Worse on 2, better on 1. Compared with `abc1234` (merge base).
 

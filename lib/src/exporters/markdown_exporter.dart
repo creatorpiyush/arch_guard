@@ -29,8 +29,9 @@ class MarkdownExporter {
   /// Renders the report as Markdown, listing problems not in [baseline] first.
   ///
   /// [since] and [changedFileCount] add a note that the lists only hold
-  /// problems touching files changed since that git ref. A non-empty
-  /// [graphDiff] adds the advisory "What this change adds" section. With
+  /// problems touching files changed since that git ref. The [graphDiff]
+  /// scorecard section appears when the scorecard changed; "What this change
+  /// adds" appears when the diff adds edges, packages or coupling growth. With
   /// [churn] (commits per file since [churnSince]), the hotspot table gets a
   /// Commits column.
   static String export({
@@ -405,8 +406,9 @@ class MarkdownExporter {
       ..writeln('### Whole project, before and after')
       ..writeln()
       ..writeln(
-        '_Totals for the whole project. The table above counts only files '
-        'this change touches. Advice only: this does not affect the result._',
+        '_Totals for the whole project, without files git ignores. The table '
+        'above counts problems only in files this change touches. Advice '
+        'only: this does not affect the result._',
       )
       ..writeln();
     if (counts.isEmpty) {

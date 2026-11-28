@@ -759,9 +759,9 @@ void main() {
         );
         final wanted = [
           '### Whole project, before and after',
-          '_Totals for the whole project. The table above counts only files '
-              'this change touches. Advice only: this does not affect the '
-              'result._',
+          '_Totals for the whole project, without files git ignores. The table '
+              'above counts problems only in files this change touches. Advice '
+              'only: this does not affect the result._',
           'Worse on 1, better on 1. Compared with `abcdef1` (merge base).',
           '| Circular dependency groups | 3 | 4 ▲ |',
           '| Layer violations | 12 | 11 ▼ |',
