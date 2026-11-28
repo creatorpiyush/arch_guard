@@ -119,5 +119,5 @@ Future<int> _dispatch(List<String> args) async {
     return 0;
   }
 
-  return runAnalyze(argResults, args);
+  return runAnalyze(argResults, args, runOnce: runCli);
 }

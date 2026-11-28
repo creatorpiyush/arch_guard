@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import '../graph/affected_files.dart';
 import '../scanner/git_changes.dart';
 import '../scanner/project_scanner.dart';
-import 'analyze_command.dart' show checkProjectDir;
+import 'cli_support.dart' show checkProjectDir;
 
 const _scanDirs = ['lib', 'test', 'integration_test'];
 

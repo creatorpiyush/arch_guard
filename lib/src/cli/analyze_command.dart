@@ -15,6 +15,7 @@ import '../graph/dependency_explainer.dart';
 import '../graph/grouped_graph.dart';
 import '../reporters/text_reporter.dart';
 import '../scanner/git_changes.dart';
+import 'cli_support.dart';
 import 'watch_command.dart';
 
 /// The arguments of each `--watch` re-run: [args] without `--watch`, and
@@ -26,8 +27,13 @@ List<String> watchRunArgs(List<String> args) => [
 
 /// Runs the default command, `arch_guard [project_path] [options]`: analyses
 /// the project, prints the report, writes the requested exports and returns
-/// the exit code. [args] are the raw arguments, passed on to `--watch` runs.
-Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
+/// the exit code. [args] are the raw arguments, passed to [runOnce] on each
+/// `--watch` run.
+Future<int> runAnalyze(
+  ArgResults argResults,
+  List<String> args, {
+  required Future<int> Function(List<String>) runOnce,
+}) async {
   final watch = argResults['watch'] as bool;
   final rest = argResults.rest;
   final projectPath = rest.isNotEmpty ? rest.first : '.';
@@ -86,6 +92,7 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
       args: watchRunArgs(args),
       projectRoot: absProjectPath,
       baselineRelativePath: p.split(baseline).join('/'),
+      runOnce: runOnce,
     );
   }
 
@@ -712,34 +719,9 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
     return 0;
   }
 
-  if (newPackageViolations.isNotEmpty ||
-      newMetricViolations.isNotEmpty ||
-      newWorkspaceViolations.isNotEmpty ||
-      newModuleViolations.isNotEmpty) {
-    return 1;
-  }
-
-  if (newViolations.isNotEmpty && config.failOnLayerViolation) {
-    return 1;
-  }
-
-  if (newOversizedSccs.isNotEmpty) {
-    return 1;
-  }
-
-  if (config.failOnUnusedFiles && newUnusedFiles.isNotEmpty) {
-    return 1;
-  }
-
-  if (config.failOnDependencyProblems && newDependencyProblems.isNotEmpty) {
-    return 1;
-  }
-
-  if (newCycles.isNotEmpty && failOnCycle) {
-    return 1;
-  }
-
-  return 0;
+  // Same rules as expectArchitecture(), so a test passes exactly when
+  // the CLI exits 0.
+  return analysis.failures(failOnCycle: failOnCycle).isEmpty ? 0 : 1;
 }
 
 /// `a, b and c`.
@@ -766,23 +748,4 @@ String _repoRelativePrefix(String absProjectPath) {
     if (parent.path == dir.path) return '';
     dir = parent;
   }
-}
-
-/// Prints an error to stderr and returns false when [absProjectPath] is not
-/// a folder (missing, or a file).
-bool checkProjectDir(String absProjectPath) {
-  if (Directory(absProjectPath).existsSync()) return true;
-  stderr.writeln(
-    File(absProjectPath).existsSync()
-        ? 'Error: "$absProjectPath" is a file; pass the project folder.'
-        : 'Error: Project directory "$absProjectPath" does not exist.',
-  );
-  return false;
-}
-
-/// Prints a yellow `Warning:` line to stderr.
-void printWarning(String message, bool useColor) {
-  final cYellow = useColor ? '\x1B[33m' : '';
-  final cReset = useColor ? '\x1B[0m' : '';
-  stderr.writeln('${cYellow}Warning:$cReset $message');
 }

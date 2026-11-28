@@ -3,8 +3,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import 'run.dart';
-
 const _configFiles = {'arch_guard.yaml', 'pubspec.yaml', 'dep_graph.yaml'};
 
 /// Whether a change to [relativePath] (relative to the project, `/` or `\`
@@ -36,12 +34,12 @@ Future<int> runWatch({
   required List<String> args,
   required String projectRoot,
   required String baselineRelativePath,
-  Future<int> Function(List<String>)? runOnce,
+  required Future<int> Function(List<String>) runOnce,
   Stream<String>? changes,
   Future<void>? stop,
   Duration debounce = const Duration(milliseconds: 300),
 }) async {
-  final run = runOnce ?? runCli;
+  final run = runOnce;
   final done = Completer<int>();
   var running = false;
   var pending = false;

@@ -16,7 +16,7 @@ import '../scanner/git_changes.dart';
 import '../scanner/import_reader.dart';
 import '../version.dart';
 import 'affected_command.dart';
-import 'analyze_command.dart' show checkProjectDir;
+import 'cli_support.dart' show checkProjectDir;
 
 /// Runs `arch_guard mcp [project_path]`: a Model Context Protocol server on
 /// stdin/stdout. Returns `0` when stdin closes.

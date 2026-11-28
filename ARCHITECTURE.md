@@ -126,9 +126,10 @@ Each validator is a pure function over the scan (and config) that returns typed 
 
 ### `cli/`
 
-- `run.dart`: `runCli` parses flags and dispatches subcommands from one table (`init`, `affected`, `why`, `mcp`). Each has a parser in `args_config.dart`.
-- `analyze_command.dart`: the default command. It calls `ArchAnalysis.run`, prints the text report, writes the `-f` formats to `-o`, and handles `--update-baseline` and `--explain`.
-- `watch_command.dart`: `--watch` re-runs after debounced changes to Dart, config or baseline files, without the graph diff.
+- `run.dart`: `runCli` parses flags and dispatches subcommands from one table (`init`, `affected`, `why`, `mcp`). Each has a parser in `args_config.dart`. A `FileSystemException` from any command becomes exit `2` here.
+- `analyze_command.dart`: the default command. It calls `ArchAnalysis.run`, prints the text report, writes the `-f` formats to `-o`, and handles `--update-baseline` and `--explain`. Its exit code is `ArchAnalysis.failures()` being empty or not.
+- `watch_command.dart`: `--watch` re-runs after debounced changes to Dart, config or baseline files, without the graph diff. `run.dart` passes `runCli` in, so `cli/` has no import cycle.
+- `cli_support.dart`: `checkProjectDir` and `printWarning`, shared by every command.
 - `init_command.dart`: detects the layout, writes a starter `arch_guard.yaml` and previews the first scan.
 - `affected_command.dart`, `why_command.dart`: thin wrappers over `AffectedFiles` and `ImportPath`.
 - `mcp_command.dart`: `McpServer`, a Model Context Protocol server on stdin/stdout (JSON-RPC, one message per line). Tools: `check`, `check_import`, `layer_of`, `why`, `affected`, `explain`. Bad arguments return `isError` results, not crashes.

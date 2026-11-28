@@ -9,7 +9,7 @@ import '../models/config_model.dart';
 import '../models/layer_presets.dart';
 import '../scanner/layout_detector.dart';
 import '../scanner/project_scanner.dart';
-import 'analyze_command.dart' show checkProjectDir;
+import 'cli_support.dart' show checkProjectDir;
 
 /// Default ignore patterns written by `arch_guard init`.
 const _defaultIgnores = [
