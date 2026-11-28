@@ -483,6 +483,21 @@ void main() {
       );
     });
 
+    test('keyPrefix keeps fingerprints apart across project folders', () {
+      final log = sarifLog([sarifResult('k')]);
+      String fp(String prefix) =>
+          (jsonDecode(CodeQualityExporter.fromSarif(log, keyPrefix: prefix))
+                      as List)
+                  .single['fingerprint']
+              as String;
+      expect(fp('packages/a/'), isNot(equals(fp('packages/b/'))));
+      expect(fp(''), equals(CodeQualityExporter.fingerprint('k')));
+      expect(
+        fp('packages/a/'),
+        equals(CodeQualityExporter.fingerprint('packages/a/k')),
+      );
+    });
+
     test('a log with no results gives an empty array', () {
       expect(jsonDecode(CodeQualityExporter.fromSarif(sarifLog([]))), isEmpty);
     });

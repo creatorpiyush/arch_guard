@@ -11,7 +11,12 @@ class CodeQualityExporter {
   ///
   /// Results whose `baselineState` is `unchanged` (known in the baseline) are
   /// left out. `error` maps to severity `major`, anything else to `minor`.
-  static String fromSarif(String sarifLog) {
+  ///
+  /// [keyPrefix] goes in front of each problem key before hashing. Pass the
+  /// project's repo-relative folder (the SARIF `uriPrefix`), so that reports
+  /// from several projects in one repository, which GitLab merges, do not
+  /// share fingerprints.
+  static String fromSarif(String sarifLog, {String keyPrefix = ''}) {
     final log = jsonDecode(sarifLog) as Map<String, dynamic>;
     final seen = <String, int>{};
     final entries = <Map<String, dynamic>>[];
@@ -21,7 +26,9 @@ class CodeQualityExporter {
         if (result['baselineState'] == 'unchanged') continue;
         final physical =
             (result['locations'] as List).first['physicalLocation'] as Map;
-        final key = result['partialFingerprints']['archGuard/v1'] as String;
+        final key =
+            keyPrefix +
+            (result['partialFingerprints']['archGuard/v1'] as String);
         final n = seen[key] = (seen[key] ?? 0) + 1;
         entries.add({
           'description': result['message']['text'],

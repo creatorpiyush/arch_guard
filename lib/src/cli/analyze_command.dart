@@ -621,9 +621,12 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
 
     if (exportAll || formats.contains('codequality')) {
       final path = p.join(absOutputDir, 'gl-code-quality-report.json');
-      File(
-        path,
-      ).writeAsStringSync(CodeQualityExporter.fromSarif(sarifReport()));
+      File(path).writeAsStringSync(
+        CodeQualityExporter.fromSarif(
+          sarifReport(),
+          keyPrefix: _repoRelativePrefix(absProjectPath),
+        ),
+      );
       out.writeln('Exported GitLab Code Quality report to: $path');
     }
 
