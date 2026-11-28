@@ -55,7 +55,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `-f`, `--format` | `text` | `text`, `html`, `mermaid`, `dot`, `json`, `sarif`, `markdown` or `all`. Repeatable. See [Output formats](#output-formats). |
+| `-f`, `--format` | `text` | `text`, `html`, `mermaid`, `dot`, `json`, `sarif`, `markdown`, `codequality` or `all`. Repeatable. See [Output formats](#output-formats). |
 | `-o`, `--output` | `arch_guard_output` | Folder for report files. |
 | `--no-graph-diff` | | With `--since`, skip the [What this change adds](#what-this-change-adds) comparison (and its checkout of the merge base). `--watch` re-runs always skip it. |
 | `--json` | off | Print the JSON report (the same as `-f json`) to stdout and nothing else, for scripts and AI agents. The usual report and warnings go to stderr. The exit code is unchanged. |
@@ -150,6 +150,7 @@ arch_guard --explain lib/services/auth_service.dart
 | `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`. |
 | `sarif` | `.sarif` | GitHub Code Scanning and SARIF viewers. Results point at the import line (for `pubspec_check:`, at the dependency's line in `pubspec.yaml`). |
 | `markdown` | `arch_guard_report.md` | PR comments and CI job summaries. |
+| `codequality` | `gl-code-quality-report.json` | GitLab merge request annotations ([Code Quality](https://docs.gitlab.com/ci/testing/code_quality/)). With a baseline, only new problems. |
 
 ```bash
 arch_guard -f html -o build/reports              # interactive graph

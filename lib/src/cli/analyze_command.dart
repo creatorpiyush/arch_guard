@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../analysis/arch_analysis.dart';
 import '../baseline/baseline.dart';
+import '../exporters/code_quality_exporter.dart';
 import '../exporters/dot_exporter.dart';
 import '../exporters/html_exporter.dart';
 import '../exporters/json_exporter.dart';
@@ -591,29 +592,39 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
       out.writeln('Exported Mermaid diagram to: $mermaidPath');
     }
 
+    String? sarif;
+    String sarifReport() => sarif ??= SarifExporter.export(
+      result: scanResult,
+      cycles: cycles,
+      layerViolations: layerViolations,
+      packageViolations: packageViolations,
+      metricViolations: metricViolations,
+      workspaceViolations: workspaceViolations,
+      moduleViolations: moduleViolations,
+      baseline: comparison,
+      oversizedCycles: oversizedSccs,
+      maxSccSize: maxSccSize,
+      failOnCycle: failOnCycle,
+      failOnLayerViolation: config.failOnLayerViolation,
+      unusedFiles: unusedFiles,
+      failOnUnusedFiles: config.failOnUnusedFiles,
+      dependencyProblems: analysis.dependencyProblems,
+      failOnDependencyProblems: config.failOnDependencyProblems,
+      uriPrefix: _repoRelativePrefix(absProjectPath),
+    );
+
     if (exportAll || formats.contains('sarif')) {
       final sarifPath = p.join(absOutputDir, 'arch_guard.sarif');
-      final sarifContent = SarifExporter.export(
-        result: scanResult,
-        cycles: cycles,
-        layerViolations: layerViolations,
-        packageViolations: packageViolations,
-        metricViolations: metricViolations,
-        workspaceViolations: workspaceViolations,
-        moduleViolations: moduleViolations,
-        baseline: comparison,
-        oversizedCycles: oversizedSccs,
-        maxSccSize: maxSccSize,
-        failOnCycle: failOnCycle,
-        failOnLayerViolation: config.failOnLayerViolation,
-        unusedFiles: unusedFiles,
-        failOnUnusedFiles: config.failOnUnusedFiles,
-        dependencyProblems: analysis.dependencyProblems,
-        failOnDependencyProblems: config.failOnDependencyProblems,
-        uriPrefix: _repoRelativePrefix(absProjectPath),
-      );
-      File(sarifPath).writeAsStringSync(sarifContent);
+      File(sarifPath).writeAsStringSync(sarifReport());
       out.writeln('Exported SARIF report to: $sarifPath');
+    }
+
+    if (exportAll || formats.contains('codequality')) {
+      final path = p.join(absOutputDir, 'gl-code-quality-report.json');
+      File(
+        path,
+      ).writeAsStringSync(CodeQualityExporter.fromSarif(sarifReport()));
+      out.writeln('Exported GitLab Code Quality report to: $path');
     }
 
     if (exportAll || formats.contains('markdown')) {

@@ -9,7 +9,7 @@ Run arch_guard where it stops problems early: on every pull request, and optiona
 | Where | Use | Needs Dart in CI |
 | :--- | :--- | :--- |
 | GitHub pull requests | [GitHub Action](#github-action): PR comment, job summary, optional Code Scanning | No |
-| GitLab merge requests | [GitLab CI](#gitlab-ci) job with report artifacts | Yes |
+| GitLab merge requests | [GitLab CI](#gitlab-ci) job with a Code Quality report | Yes |
 | Before each commit | [pre-commit](#pre-commit), [lefthook](#lefthook) or a [plain git hook](#plain-git-hook) | Yes, locally |
 | Inside `dart test` | [`expectArchitecture()`](testing.md) | Yes |
 
@@ -170,13 +170,15 @@ arch_guard:
   image: dart:stable
   script:
     - dart pub global activate arch_guard
-    - dart pub global run arch_guard . -f sarif -f markdown -o reports
+    - dart pub global run arch_guard . -f codequality -f markdown -o reports
   artifacts:
     when: always
     paths: [reports/]
+    reports:
+      codequality: reports/gl-code-quality-report.json
 ```
 
-GitLab does not read SARIF natively, so keep the reports as artifacts; `reports/arch_guard_report.md` can be posted to the merge request from a script.
+Each problem then shows in the merge request's Code Quality widget, at its file and line: errors as `major`, report-only problems as `minor`. With a baseline, only new problems are listed. `reports/arch_guard_report.md` can still be posted to the merge request from a script.
 
 ## pre-commit
 
