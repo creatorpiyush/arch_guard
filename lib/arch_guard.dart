@@ -38,6 +38,7 @@ export 'src/graph/cycle_breaker.dart';
 export 'src/graph/dependency_explainer.dart';
 export 'src/graph/dependency_graph.dart';
 export 'src/graph/graph_diff.dart';
+export 'src/graph/scorecard.dart';
 export 'src/graph/grouped_graph.dart';
 export 'src/graph/import_path.dart';
 export 'src/models/config_model.dart';
