@@ -97,39 +97,41 @@ void main() {
     // Zero on both sides: the rows are hidden, and nothing is NaN.
     expect(s.rows.map((r) => r.metric), ['dartFiles', 'cycleGroups']);
     expect(s.rows.every((r) => !r.after.isNaN), isTrue);
-    // A single file has fan-out 0 and fan-in 0 too.
-    final one = _card({a: ''}, {a: ''});
-    expect(one.rows.every((r) => !r.after.isNaN), isTrue);
+    // Files but no edges: averages are 0, not NaN.
+    final one = _card({a: '', b: ''}, {a: '', b: ''});
+    expect(one.rows.map((r) => r.metric), ['dartFiles', 'cycleGroups']);
+    expect(one.toJson().toString(), isNot(contains('NaN')));
     expect(s.changed, isFalse);
   });
 
   test('fan-out compared after rounding', () {
-    const label = 'Average fan-out';
-    expect(
-      const ScorecardRow(
-        metric: 'averageFanOut',
-        label: label,
-        before: 4.04,
-        after: 4.06,
-      ).changed,
-      isFalse,
-    );
-    const r = ScorecardRow(
+    ScorecardRow fan(num x, num y) => ScorecardRow(
       metric: 'averageFanOut',
-      label: label,
-      before: 4.04,
-      after: 4.16,
+      label: 'Average fan-out',
+      before: x,
+      after: y,
     );
-    expect(r.changed, isTrue);
-    expect(r.direction, 1);
+    expect(fan(4.01, 4.04).changed, isFalse);
+    expect(fan(4.01, 4.04).direction, 0);
+    expect(fan(4.04, 4.16).changed, isTrue);
+    expect(fan(4.04, 4.16).direction, 1);
+    // Whatever the rounding gives, it must agree with the printed values.
+    final r = fan(4.05, 4.10);
+    final j = r.toJson();
+    expect(r.changed, j['before'] != j['after']);
+    expect(r.changed, 4.05.toStringAsFixed(1) != 4.10.toStringAsFixed(1));
   });
 
   test('unused files row', () {
     const yaml = 'unused_files:\n  entry_points: [lib/main.dart]\n';
     const main = 'lib/main.dart';
-    final both = _card({main: ''}, {main: ''}, yaml: yaml);
-    expect(both.rows.map((r) => r.metric), contains('unusedFiles'));
-    final noBase = _card({a: ''}, {main: '', a: ''}, yaml: yaml);
+    const orphan = 'lib/x.dart';
+    final shown = _card({main: '', orphan: ''}, {main: ''}, yaml: yaml);
+    final r = _row(shown, 'unusedFiles');
+    expect([r.before, r.after, r.direction], [1, 0, -1]);
+    final zero = _card({main: ''}, {main: ''}, yaml: yaml);
+    expect(zero.rows.map((r) => r.metric), isNot(contains('unusedFiles')));
+    final noBase = _card({a: ''}, {main: '', orphan: ''}, yaml: yaml);
     expect(noBase.rows.map((r) => r.metric), isNot(contains('unusedFiles')));
   });
 

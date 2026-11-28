@@ -33,10 +33,9 @@ class ScorecardRow {
 
   bool get _isFanOut => metric == 'averageFanOut';
 
-  /// Whether the value moved. Average fan-out moves only by a tenth or more,
-  /// so `4.04` to `4.06` is no change.
-  bool get changed =>
-      _isFanOut ? (after - before).abs() >= 0.05 : after != before;
+  /// Whether the value moved. Average fan-out is compared as shown, rounded
+  /// to one decimal.
+  bool get changed => _shown(after) != _shown(before);
 
   /// `1` when the head is worse, `-1` when better, `0` when the same. A
   /// higher number is worse for every metric except `dartFiles`, which is
@@ -78,7 +77,7 @@ class Scorecard {
     'rows': [for (final r in rows) r.toJson()],
   };
 
-  static const _alwaysShown = {'dartFiles', 'cycleGroups', 'unusedFiles'};
+  static const _alwaysShown = {'dartFiles', 'cycleGroups'};
 
   static const _labels = {
     'dartFiles': 'Dart files',
