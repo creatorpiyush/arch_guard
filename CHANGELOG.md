@@ -1,3 +1,8 @@
+# Unreleased
+
+- **Docs: `GraphDiff.isEmpty` changed meaning in 1.25.0.** Since 1.25.0 it is also `false` when only a whole-project total moved, for example a change that adds one file with no imports. Use `GraphDiff.addsEdges` for the old meaning: the change adds group dependencies, packages or coupling growth.
+- **Docs: the JSON report always has `diff.scorecard` with `--since`.** Only the Markdown section is left out when no total changed; in JSON, `worse` and `better` are then `0`.
+
 # 1.25.0
 
 - **New: whole-project before/after table in PR comments.** With `--since`, the Markdown report gets a **Whole project, before and after** table that compares the merge base with the change, using today's config: cycles, rule violations, file counts and coupling. It is advice only and never changes the exit code. It is left out when nothing changed, and it is in the JSON report under `diff.scorecard`. See [What this change adds](https://creatorpiyush.github.io/arch_guard/cli.html#what-this-change-adds). Library: `Scorecard`, `ScorecardRow`, `GraphDiff.scorecard`, `GraphDiff.addsEdges`.

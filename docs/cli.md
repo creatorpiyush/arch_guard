@@ -132,7 +132,7 @@ Worse on 2, better on 1. Compared with `abc1234` (merge base).
 | Average fan-out | 4.1 | 4.3 ▲ |
 ```
 
-In JSON, `diff.scorecard` has `worse`, `better` and `rows` (`metric`, `before`, `after`), the same rows as the table. The metric ids are `dartFiles`, `cycleGroups`, `filesInCycles`, `largestCycle`, `layerViolations`, `moduleViolations`, `workspaceViolations`, `forbiddenPackageImports`, `metricViolations`, `unusedFiles`, `averageFanOut` (one decimal) and `highestFanIn`.
+In JSON, `diff.scorecard` has `worse`, `better` and `rows` (`metric`, `before`, `after`), the same rows as the table. Unlike the Markdown section, it is there even when no row changed, with `worse` and `better` both `0`. The metric ids are `dartFiles`, `cycleGroups`, `filesInCycles`, `largestCycle`, `layerViolations`, `moduleViolations`, `workspaceViolations`, `forbiddenPackageImports`, `metricViolations`, `unusedFiles`, `averageFanOut` (one decimal) and `highestFanIn`.
 
 A PR that adds nothing gets no section. In JSON, `diff` is absent without `--since` and `null` when the base could not be scanned (a warning says why).
 
