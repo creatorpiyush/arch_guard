@@ -87,6 +87,7 @@ layers:
       final analysis = await run();
       expect(analysis.scan.files, contains('lib/ui/di.config.dart'));
       expect(analysis.graphDiff!.isEmpty, isTrue);
+      expect(analysis.graphDiff!.scorecard!.changed, isFalse);
     });
 
     test('off by default and without since', () async {
@@ -148,6 +149,7 @@ layers:
       ]);
       final data = jsonDecode(r.stdout as String) as Map;
       expect((data['diff'] as Map)['groupEdges'], hasLength(1));
+      expect(((data['diff'] as Map)['scorecard'] as Map)['rows'], isNotEmpty);
     });
 
     test('CLI: --no-graph-diff leaves the section out', () async {

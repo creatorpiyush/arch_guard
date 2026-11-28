@@ -6,6 +6,7 @@ import '../checker/workspace_validator.dart';
 import '../models/config_model.dart';
 import '../models/file_metrics.dart';
 import '../models/scan_result.dart';
+import 'scorecard.dart';
 
 /// Group kinds of a [GraphDiff], in output order: layers, modules and
 /// workspace members.
@@ -94,17 +95,24 @@ class GraphDiff {
   /// Files whose coupling grew most, at most [maxCouplingItems].
   final List<CouplingGrowth> coupling;
 
+  /// Whole-project before/after totals, or `null` when not computed.
+  final Scorecard? scorecard;
+
   /// Creates a graph diff.
   const GraphDiff({
     required this.base,
     this.groupEdges = const [],
     this.packages = const [],
     this.coupling = const [],
+    this.scorecard,
   });
 
-  /// Whether the change adds nothing.
-  bool get isEmpty =>
-      groupEdges.isEmpty && packages.isEmpty && coupling.isEmpty;
+  /// Whether the change adds group edges, packages or coupling growth.
+  bool get addsEdges =>
+      groupEdges.isNotEmpty || packages.isNotEmpty || coupling.isNotEmpty;
+
+  /// Whether the change adds nothing and moves no scorecard total.
+  bool get isEmpty => !addsEdges && !(scorecard?.changed ?? false);
 
   /// Compares [before] (the scan of [base]) with [after]. Groups come from
   /// [config] and the workspace members of [after], for both sides.
@@ -192,6 +200,11 @@ class GraphDiff {
       groupEdges: groupEdges,
       packages: packages,
       coupling: coupling.take(maxCouplingItems).toList(),
+      scorecard: Scorecard.compute(
+        before: before,
+        after: after,
+        config: config,
+      ),
     );
   }
 
@@ -249,5 +262,6 @@ class GraphDiff {
           'fanOut': [c.fanOutBefore, c.fanOutAfter],
         },
     ],
+    'scorecard': ?scorecard?.toJson(),
   };
 }

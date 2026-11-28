@@ -185,7 +185,14 @@ void main() {
       },
     );
     final json = d.toJson();
-    expect(json.keys, ['base', 'groupEdges', 'packages', 'coupling']);
+    expect(json.keys, [
+      'base',
+      'groupEdges',
+      'packages',
+      'coupling',
+      'scorecard',
+    ]);
+    expect((json['scorecard']! as Map)['rows'], isA<List>());
     expect(json['base'], 'abc');
     expect((json['groupEdges']! as List).single, {
       'kind': 'layer',
@@ -203,5 +210,22 @@ void main() {
     final coupling = (json['coupling']! as List).cast<Map>();
     expect(coupling.first['fanIn'], [0, 1]);
     expect(coupling.first['file'], b);
+  });
+
+  test('cycle inside one layer is not empty', () {
+    String imp(String f) => "import 'package:app/ui/$f.dart';\n";
+    const ua = 'lib/ui/a.dart';
+    const ub = 'lib/ui/b.dart';
+    const uc = 'lib/ui/c.dart';
+    const ud = 'lib/ui/d.dart';
+    final d = _diff(
+      {ua: imp('b'), ub: imp('c'), uc: '', ud: imp('a')},
+      {ua: imp('b'), ub: imp('a'), uc: '', ud: imp('c')},
+    );
+    expect(d.groupEdges, isEmpty);
+    expect(d.coupling, isEmpty);
+    expect(d.addsEdges, isFalse);
+    expect(d.isEmpty, isFalse);
+    expect(d.scorecard!.worse, greaterThan(0));
   });
 }
