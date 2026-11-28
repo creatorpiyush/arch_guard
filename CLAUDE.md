@@ -56,6 +56,7 @@ Pipeline (see `ARCHITECTURE.md` for detail): `bin/arch_guard.dart` → `lib/src/
 - If HTML report or terminal output changes, regenerate screenshots: `dart run tool/screenshots.dart` (needs Chrome).
 - CI (`.github/workflows/verify.yml`) tests on Dart 3.8.0 and stable across Linux/macOS/Windows, so paths must work with Windows separators. It also self-tests `action.yml` against `example/cases/sample_project`.
 - `skills/arch-guard/SKILL.md` is the agent skill shipped to users; keep it in sync with CLI behaviour.
+- Dev workflows for agents live in `.claude/`: skills `new-rule`, `new-cli-surface`, `fix-bug`, `write-tests`, `verify-feature`, `review-change`, `release`, and the agents `arch-guard-feature-tester` (end-to-end), `arch-guard-reviewer` (correctness) and `arch-guard-conventions` (repo checklist). Run `verify-feature` then `review-change` before opening a PR. Update them when a convention here changes.
 
 ## Releases
 
