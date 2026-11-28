@@ -115,7 +115,7 @@ With `-f markdown`, `-f json`, `-f all` or `--json`, `--since` also compares the
 - packages a layer, module or member starts to import (`dart:` libraries are left out);
 - the files whose fan-in or fan-out grew most (files on both sides only).
 
-The merge base is checked out in a temporary git worktree and scanned with your current `arch_guard.yaml`, so a layer means the same files on both sides. Files git ignores, such as generated `*.config.dart` files, are left out of the comparison. The report also gets a **Whole project, before and after** table: whole-project totals at the merge base and at the PR head, with ▲ for worse and ▼ for better. These totals cover the whole project, while the summary table at the top counts only the files the change touches. A row appears only when its value changed, and the section is left out when nothing changed. It is advice only and never affects the exit code.
+The merge base is checked out in a temporary git worktree and scanned with your current `arch_guard.yaml`, so a layer means the same files on both sides. Files git ignores, such as generated `*.config.dart` files, are left out of the comparison. The report also gets a **Whole project, before and after** table: whole-project totals at the merge base and at the PR head, with ▲ for worse and ▼ for better. These totals cover the whole project, while the summary table at the top counts only the files the change touches. Dart files and circular dependency groups are always listed; other rows only when non-zero on either side. Rows that did not change get no mark. The section is left out when no row changed. It is advice only and never affects the exit code.
 
 ```markdown
 ### Whole project, before and after
@@ -132,7 +132,7 @@ Worse on 2, better on 1. Compared with `abc1234` (merge base).
 | Average fan-out | 4.1 | 4.3 ▲ |
 ```
 
-In JSON, `diff.scorecard` has `worse`, `better` and `rows` (`metric`, `before`, `after`) for every row, changed or not. The metric ids are `dartFiles`, `cycleGroups`, `filesInCycles`, `largestCycle`, `layerViolations`, `moduleViolations`, `workspaceViolations`, `forbiddenPackageImports`, `metricViolations`, `unusedFiles`, `averageFanOut` (one decimal) and `highestFanIn`.
+In JSON, `diff.scorecard` has `worse`, `better` and `rows` (`metric`, `before`, `after`), the same rows as the table. The metric ids are `dartFiles`, `cycleGroups`, `filesInCycles`, `largestCycle`, `layerViolations`, `moduleViolations`, `workspaceViolations`, `forbiddenPackageImports`, `metricViolations`, `unusedFiles`, `averageFanOut` (one decimal) and `highestFanIn`.
 
 A PR that adds nothing gets no section. In JSON, `diff` is absent without `--since` and `null` when the base could not be scanned (a warning says why).
 

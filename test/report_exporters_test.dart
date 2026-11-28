@@ -752,6 +752,7 @@ void main() {
                 row('cycleGroups', 'Circular dependency groups', 3, 4),
                 row('layerViolations', 'Layer violations', 12, 11),
                 row('dartFiles', 'Dart files', 210, 214),
+                row('largestCycle', 'Largest cycle', 2, 2),
               ],
             ),
           ),
@@ -765,6 +766,7 @@ void main() {
           '| Circular dependency groups | 3 | 4 ▲ |',
           '| Layer violations | 12 | 11 ▼ |',
           '| Dart files | 210 | 214 |',
+          '| Largest cycle | 2 | 2 |',
         ];
         var at = 0;
         for (final w in wanted) {

@@ -418,8 +418,7 @@ class MarkdownExporter {
       ..writeln()
       ..writeln('| Metric | Base | This change |')
       ..writeln('| :--- | ---: | ---: |');
-    // Unchanged rows are left out; JSON keeps every row.
-    for (final r in card.rows.where((r) => r.changed)) {
+    for (final r in card.rows) {
       final mark = switch (r.direction) {
         1 => ' ▲',
         -1 => ' ▼',
