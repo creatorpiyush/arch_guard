@@ -1,3 +1,7 @@
+# 1.25.0
+
+- **New: whole-project before/after table in PR comments.** With `--since`, the Markdown report gets a **Whole project, before and after** table that compares the merge base with the change, using today's config: cycles, rule violations, file counts and coupling. It is advice only and never changes the exit code. It is left out when nothing changed, and it is in the JSON report under `diff.scorecard`. See [What this change adds](https://creatorpiyush.github.io/arch_guard/cli.html#what-this-change-adds). Library: `Scorecard`, `ScorecardRow`, `GraphDiff.scorecard`, `GraphDiff.addsEdges`.
+
 # 1.24.0
 
 - **Fix: GitHub Action `args` with globs.** `args: --exclude lib/**/*.g.dart` reached arch_guard expanded by bash into whatever files matched. Globs are now passed as written. Don't quote values in `args`.

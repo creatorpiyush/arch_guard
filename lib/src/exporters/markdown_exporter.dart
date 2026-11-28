@@ -6,6 +6,7 @@ import '../checker/package_validator.dart';
 import '../checker/pubspec_check.dart';
 import '../checker/workspace_validator.dart';
 import '../graph/graph_diff.dart';
+import '../graph/scorecard.dart';
 import '../models/cycle.dart';
 import '../models/file_metrics.dart';
 import '../models/scan_result.dart';
@@ -28,8 +29,9 @@ class MarkdownExporter {
   /// Renders the report as Markdown, listing problems not in [baseline] first.
   ///
   /// [since] and [changedFileCount] add a note that the lists only hold
-  /// problems touching files changed since that git ref. A non-empty
-  /// [graphDiff] adds the advisory "What this change adds" section. With
+  /// problems touching files changed since that git ref. The [graphDiff]
+  /// scorecard section appears when the scorecard changed; "What this change
+  /// adds" appears when the diff adds edges, packages or coupling growth. With
   /// [churn] (commits per file since [churnSince]), the hotspot table gets a
   /// Commits column.
   static String export({
@@ -283,7 +285,13 @@ class MarkdownExporter {
       b.writeln();
     }
 
-    if (graphDiff != null && !graphDiff.isEmpty) _writeDiff(b, graphDiff);
+    if (graphDiff != null) {
+      final card = graphDiff.scorecard;
+      if (card != null && card.changed) {
+        _writeScorecard(b, graphDiff.base, card);
+      }
+      if (graphDiff.addsEdges) _writeDiff(b, graphDiff);
+    }
 
     if (hotspots.isNotEmpty) {
       if (churn == null) {
@@ -384,6 +392,46 @@ class MarkdownExporter {
 
   /// Most imports listed under one new group edge.
   static const maxImportsPerEdge = 5;
+
+  static void _writeScorecard(StringBuffer b, String base, Scorecard card) {
+    final sha = base.length > 7 ? base.substring(0, 7) : base;
+    final compared = 'Compared with `$sha` (merge base).';
+    final counts = [
+      if (card.worse > 0) 'worse on ${card.worse}',
+      if (card.better > 0) 'better on ${card.better}',
+    ].join(', ');
+    String show(ScorecardRow r, num v) =>
+        r.metric == 'averageFanOut' ? v.toStringAsFixed(1) : '$v';
+    b
+      ..writeln('### Whole project, before and after')
+      ..writeln()
+      ..writeln(
+        '_Totals for the whole project, without files git ignores. The table '
+        'above counts problems only in files this change touches. Advice '
+        'only: this does not affect the result._',
+      )
+      ..writeln();
+    if (counts.isEmpty) {
+      b.writeln(compared);
+    } else {
+      b.writeln('${counts[0].toUpperCase()}${counts.substring(1)}. $compared');
+    }
+    b
+      ..writeln()
+      ..writeln('| Metric | Base | This change |')
+      ..writeln('| :--- | ---: | ---: |');
+    for (final r in card.rows) {
+      final mark = switch (r.direction) {
+        1 => ' ▲',
+        -1 => ' ▼',
+        _ => '',
+      };
+      b.writeln(
+        '| ${r.label} | ${show(r, r.before)} | ${show(r, r.after)}$mark |',
+      );
+    }
+    b.writeln();
+  }
 
   static void _writeDiff(StringBuffer b, GraphDiff diff) {
     b

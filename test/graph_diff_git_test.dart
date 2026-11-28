@@ -87,6 +87,7 @@ layers:
       final analysis = await run();
       expect(analysis.scan.files, contains('lib/ui/di.config.dart'));
       expect(analysis.graphDiff!.isEmpty, isTrue);
+      expect(analysis.graphDiff!.scorecard!.changed, isFalse);
     });
 
     test('off by default and without since', () async {
@@ -148,6 +149,7 @@ layers:
       ]);
       final data = jsonDecode(r.stdout as String) as Map;
       expect((data['diff'] as Map)['groupEdges'], hasLength(1));
+      expect(((data['diff'] as Map)['scorecard'] as Map)['rows'], isNotEmpty);
     });
 
     test('CLI: --no-graph-diff leaves the section out', () async {
@@ -166,6 +168,7 @@ layers:
       ]);
       final md = File(p.join(out, 'arch_guard_report.md')).readAsStringSync();
       expect(md, isNot(contains('What this change adds')));
+      expect(md, isNot(contains('Whole project, before and after')));
     });
 
     test('watch re-runs skip the graph diff', () {
