@@ -20,12 +20,13 @@ class ArgsConfig {
         'mermaid',
         'sarif',
         'markdown',
+        'codequality',
         'all',
       ],
       defaultsTo: ['text'],
       help:
           'Export format(s) to generate (text, dot, html, json, mermaid, '
-          'sarif, markdown, or all).',
+          'sarif, markdown, codequality, or all).',
     );
 
     parser.addOption(

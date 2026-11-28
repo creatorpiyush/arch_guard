@@ -86,6 +86,48 @@ void main() {
         outDir.path,
       ]);
       expect(code, equals(0));
+      expect(
+        File(p.join(outDir.path, 'gl-code-quality-report.json')).existsSync(),
+        isTrue,
+      );
+    });
+
+    test('writes a GitLab Code Quality report', () async {
+      final code = await runCli([
+        'example/cases/sample_project',
+        '--no-fail-on-cycle',
+        '--no-color',
+        '-f',
+        'codequality',
+        '-o',
+        outDir.path,
+      ]);
+      expect(code, equals(0));
+      final entries =
+          (jsonDecode(
+                    File(
+                      p.join(outDir.path, 'gl-code-quality-report.json'),
+                    ).readAsStringSync(),
+                  )
+                  as List)
+              .cast<Map>();
+      expect(entries, isNotEmpty);
+      expect(
+        entries.map((e) => e['check_name']).toSet(),
+        containsAll(['circular-dependency', 'layer-violation']),
+      );
+      expect(
+        entries.every(
+          (e) => (e['location']['path'] as String).startsWith(
+            'example/cases/sample_project/lib/',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        File(p.join(outDir.path, 'arch_guard.sarif')).existsSync(),
+        isFalse,
+      );
     });
 
     test('writes export files to the requested output directory', () async {

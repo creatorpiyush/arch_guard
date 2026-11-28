@@ -26,6 +26,7 @@ export 'src/checker/package_validator.dart';
 export 'src/checker/pubspec_check.dart';
 export 'src/checker/unused_files.dart';
 export 'src/checker/workspace_validator.dart';
+export 'src/exporters/code_quality_exporter.dart';
 export 'src/exporters/dot_exporter.dart';
 export 'src/exporters/html_exporter.dart';
 export 'src/exporters/json_exporter.dart';

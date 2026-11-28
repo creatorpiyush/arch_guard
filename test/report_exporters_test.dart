@@ -400,6 +400,129 @@ void main() {
     });
   });
 
+  group('CodeQualityExporter', () {
+    List<Map<String, dynamic>> export({BaselineComparison? baseline}) =>
+        (jsonDecode(
+                  CodeQualityExporter.fromSarif(
+                    SarifExporter.export(
+                      result: result,
+                      cycles: [cycle],
+                      layerViolations: [violation],
+                      baseline: baseline,
+                      failOnLayerViolation: false,
+                      uriPrefix: 'packages/app/',
+                    ),
+                  ),
+                )
+                as List)
+            .cast<Map<String, dynamic>>();
+
+    Map<String, dynamic> sarifResult(String key, {int? line}) => {
+      'ruleId': 'layer-violation',
+      'level': 'error',
+      'message': {'text': 'm'},
+      'locations': [
+        {
+          'physicalLocation': {
+            'artifactLocation': {'uri': 'lib/a.dart'},
+            'region': ?(line == null ? null : {'startLine': line}),
+          },
+        },
+      ],
+      'partialFingerprints': {'archGuard/v1': key},
+    };
+
+    String sarifLog(List<Map<String, dynamic>> results) => jsonEncode({
+      'version': '2.1.0',
+      'runs': [
+        {'results': results},
+      ],
+    });
+
+    test('fingerprint is FNV-1a 64-bit as 16 hex digits', () {
+      expect(CodeQualityExporter.fingerprint(''), equals('cbf29ce484222325'));
+      expect(CodeQualityExporter.fingerprint('a'), equals('af63dc4c8601ec8c'));
+    });
+
+    test('maps each SARIF result to one Code Quality entry', () {
+      final entries = export();
+      expect(entries, hasLength(2));
+      expect(
+        entries.map((e) => e['check_name']),
+        equals(['layer-violation', 'circular-dependency']),
+      );
+      expect(entries.map((e) => e['severity']), equals(['minor', 'major']));
+      expect(
+        entries[0]['location'],
+        equals({
+          'path': 'packages/app/lib/c.dart',
+          'lines': {'begin': 2},
+        }),
+      );
+      expect(entries[0]['description'], contains('lib/c.dart'));
+      expect(entries[1]['location']['lines']['begin'], equals(3));
+    });
+
+    test('fingerprints are stable across runs and differ per problem', () {
+      final first = export().map((e) => e['fingerprint']).toList();
+      final second = export().map((e) => e['fingerprint']).toList();
+      expect(first, equals(second));
+      expect(first.toSet(), hasLength(2));
+    });
+
+    test('with a baseline, only new problems are exported', () {
+      const comparison = BaselineComparison(
+        newCycles: [],
+        knownCycles: [cycle],
+        newViolations: [violation],
+        knownViolations: [],
+      );
+      expect(
+        export(baseline: comparison).map((e) => e['check_name']),
+        equals(['layer-violation']),
+      );
+    });
+
+    test('keyPrefix keeps fingerprints apart across project folders', () {
+      final log = sarifLog([sarifResult('k')]);
+      String fp(String prefix) =>
+          (jsonDecode(CodeQualityExporter.fromSarif(log, keyPrefix: prefix))
+                      as List)
+                  .single['fingerprint']
+              as String;
+      expect(fp('packages/a/'), isNot(equals(fp('packages/b/'))));
+      expect(fp(''), equals(CodeQualityExporter.fingerprint('k')));
+      expect(
+        fp('packages/a/'),
+        equals(CodeQualityExporter.fingerprint('packages/a/k')),
+      );
+    });
+
+    test('a log with no results gives an empty array', () {
+      expect(jsonDecode(CodeQualityExporter.fromSarif(sarifLog([]))), isEmpty);
+    });
+
+    test('repeated keys get distinct fingerprints; no region means line 1', () {
+      final entries =
+          (jsonDecode(
+                    CodeQualityExporter.fromSarif(
+                      sarifLog([sarifResult('k', line: 4), sarifResult('k')]),
+                    ),
+                  )
+                  as List)
+              .cast<Map>();
+      expect(
+        entries.map((e) => e['fingerprint']),
+        equals([
+          CodeQualityExporter.fingerprint('k'),
+          CodeQualityExporter.fingerprint('k#2'),
+        ]),
+      );
+      expect(entries[0]['location']['lines']['begin'], equals(4));
+      expect(entries[1]['location']['lines']['begin'], equals(1));
+    });
+  });
+
   group('MarkdownExporter', () {
     test('lists new problems and embeds the cycle graph', () {
       final md = MarkdownExporter.export(
