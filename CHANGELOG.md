@@ -1,3 +1,14 @@
+# Unreleased
+
+- **Fix: GitHub Action `args` with globs.** `args: --exclude lib/**/*.g.dart` reached arch_guard expanded by bash into whatever files matched. Globs are now passed as written. Don't quote values in `args`.
+- **Fix: `forbidden_packages: ["package:dio"]` matched nothing.** A `package:` entry without a path is now shortened to the package name, like `package:dio/dio.dart` already was.
+- **Change: an `arch_guard.yaml` that is not valid YAML stops the run with exit `2`.** Before, it was ignored with a warning, so every rule was off and CI passed. `expectArchitecture()` and the MCP `check` tool fail too. A broken file no longer falls back to `pubspec.yaml`'s `arch_guard:` section. Wrong keys and values are still warnings. Library: `ArchGuardConfig.loadError`.
+- **Fix: `--explain` with a file that isn't scanned exits `64`** instead of `0`, and the MCP `explain` tool returns `isError`. A short path now matches whole folder names only: `user.dart` no longer picks `lib/superuser.dart`. Library: `DependencyExplainer.findFile`.
+- **Fix: a known cycle that grew is no longer counted as fixed.** It shows as one new cycle, without "1 cycle group(s) in the baseline are fixed".
+- **Fix: `*_test.dart` files inside `lib/` are no `unused_files` entry points.** `lib/src/ab_test.dart` is reported when nothing imports it, like any other `lib/` file.
+- **Fix: the GitHub Action only updates its own PR comment**, never a person's comment that starts with the report marker.
+- Passing a file instead of the project folder now says so, and a `|` in a file name no longer breaks the Markdown report's table.
+
 # 1.23.1
 
 - **Fix: `--since` no longer reports the root package's unused or misplaced dependencies when only workspace members changed.** Before, any change anywhere in a workspace kept the root's `pubspec_check:` problems, so every merge request showed them (and failed with `fail: true`). Library: `PubspecCheckResult.packageDirs`.

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../graph/affected_files.dart';
 import '../scanner/git_changes.dart';
 import '../scanner/project_scanner.dart';
+import 'analyze_command.dart' show checkProjectDir;
 
 const _scanDirs = ['lib', 'test', 'integration_test'];
 
@@ -20,12 +21,7 @@ Future<int> runAffected(ArgResults args) async {
   }
   final projectPath = args.rest.isNotEmpty ? args.rest.first : '.';
   final absProjectPath = p.canonicalize(projectPath);
-  if (!Directory(absProjectPath).existsSync()) {
-    stderr.writeln(
-      'Error: Project directory "$absProjectPath" does not exist.',
-    );
-    return 2;
-  }
+  if (!checkProjectDir(absProjectPath)) return 2;
 
   final AffectedResult result;
   final Set<String> changed;

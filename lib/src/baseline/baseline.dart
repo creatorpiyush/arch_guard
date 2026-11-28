@@ -344,7 +344,15 @@ class Baseline {
       newCycleReasons: newCycleReasons,
       newViolations: newViolations,
       knownViolations: knownViolations,
-      fixedCycleCount: this.cycles.length - matchedBaselineCycles.length,
+      // A baseline cycle swallowed by a bigger new one still loops: not fixed.
+      fixedCycleCount: [
+        for (var i = 0; i < this.cycles.length; i++)
+          if (!matchedBaselineCycles.contains(i) &&
+              !newCycles.any(
+                (c) => c.files.toSet().containsAll(this.cycles[i]),
+              ))
+            i,
+      ].length,
       shrunkCycleCount: shrunkCycleCount,
       improvedMetricCount: improvedMetricCount,
       fixedViolationCount: this.layerViolations
@@ -461,7 +469,8 @@ class BaselineComparison {
   /// Layer violations that the baseline already lists.
   final List<LayerViolation> knownViolations;
 
-  /// Baseline cycles that no longer occur at all.
+  /// Baseline cycles that no longer occur at all (one that grew into a
+  /// bigger new cycle still occurs).
   final int fixedCycleCount;
 
   /// Baseline cycles that still occur but lost files or split, so updating

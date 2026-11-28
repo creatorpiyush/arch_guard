@@ -38,6 +38,28 @@ void main() {
       expect(code, equals(1));
     });
 
+    test('returns exit code 2 for a file instead of a folder', () async {
+      expect(await runCli(['pubspec.yaml']), equals(2));
+    });
+
+    test('returns exit code 2 for an unparseable arch_guard.yaml', () async {
+      Directory(p.join(outDir.path, 'lib')).createSync();
+      File(p.join(outDir.path, 'pubspec.yaml')).writeAsStringSync('name: x\n');
+      File(
+        p.join(outDir.path, 'arch_guard.yaml'),
+      ).writeAsStringSync('layers: [unclosed\n');
+      expect(await runCli([outDir.path]), equals(2));
+    });
+
+    test('returns exit code 64 when --explain matches no file', () async {
+      final code = await runCli([
+        'example/cases/sample_project',
+        '--explain',
+        'lib/nope.dart',
+      ]);
+      expect(code, equals(64));
+    });
+
     test('returns exit code 0 when --explain passed', () async {
       final code = await runCli([
         'example/cases/sample_project',

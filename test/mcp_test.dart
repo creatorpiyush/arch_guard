@@ -244,6 +244,15 @@ void main() {
       ]);
     });
 
+    test('explain of an unknown file returns isError', () async {
+      final r = await send(server, 'tools/call', {
+        'name': 'explain',
+        'arguments': {'file': 'lib/nope.dart'},
+      });
+      expect(r['result']['isError'], isTrue);
+      expect(r['result']['content'][0]['text'], contains('lib/nope.dart'));
+    });
+
     test('explain matches the CLI --explain text', () async {
       final text = await call(server, 'explain', {
         'file': 'lib/models/user.dart',

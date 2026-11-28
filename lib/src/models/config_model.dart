@@ -5,7 +5,6 @@ import 'package:yaml/yaml.dart';
 
 import 'layer_definition.dart';
 import 'layer_presets.dart';
-import 'scan_result.dart';
 
 export 'layer_definition.dart';
 
@@ -132,6 +131,12 @@ class ArchGuardConfig {
   /// Path of the file the configuration was loaded from, if any.
   final String? sourcePath;
 
+  /// Set when `arch_guard.yaml` (or `dep_graph.yaml`) exists but can't be
+  /// read as a YAML map. Its rules are then all missing, so a run must not
+  /// pass on it: `ArchAnalysis.run` throws a [FormatException] with this text.
+  /// The same problem is also in [warnings].
+  final String? loadError;
+
   /// Creates a configuration; usually built with [ArchGuardConfig.parse] or [ArchGuardConfig.load].
   const ArchGuardConfig({
     this.ignorePatterns = const [],
@@ -156,6 +161,7 @@ class ArchGuardConfig {
     this.failOnDependencyProblems = false,
     this.warnings = const [],
     this.sourcePath,
+    this.loadError,
   });
 
   /// Loads configuration from project root directory.
@@ -177,6 +183,7 @@ class ArchGuardConfig {
   ) {
     final absRoot = p.canonicalize(rootPath);
     final warnings = <String>[];
+    String? loadError;
 
     Map? readYamlMap(String fileName) {
       String? text;
@@ -191,9 +198,15 @@ class ArchGuardConfig {
         if (doc is Map) return doc;
         if (doc != null) {
           warnings.add('$fileName: expected a YAML map at the top level.');
+          if (fileName != 'pubspec.yaml') {
+            loadError ??= '$fileName: expected a YAML map at the top level.';
+          }
         }
       } catch (e) {
         warnings.add('$fileName: could not be parsed and was ignored ($e).');
+        if (fileName != 'pubspec.yaml') {
+          loadError ??= '$fileName could not be parsed: $e';
+        }
       }
       return null;
     }
@@ -205,6 +218,11 @@ class ArchGuardConfig {
     if (archGuardYaml != null) {
       rawConfig = archGuardYaml;
       sourceName = 'arch_guard.yaml';
+    }
+
+    if (loadError != null) {
+      // Don't fall back to another source: the user meant this file.
+      return ArchGuardConfig(warnings: warnings, loadError: loadError);
     }
 
     if (rawConfig == null) {
@@ -242,7 +260,7 @@ class ArchGuardConfig {
     }
 
     if (rawConfig == null) {
-      return ArchGuardConfig(warnings: warnings);
+      return ArchGuardConfig(warnings: warnings, loadError: loadError);
     }
 
     return _parse(
@@ -265,16 +283,19 @@ class ArchGuardConfig {
   }) {
     final warnings = <String>[];
     Object? doc;
+    String? loadError;
     try {
       doc = loadYaml(yaml);
     } catch (e) {
       warnings.add('$source: could not be parsed and was ignored ($e).');
+      loadError = '$source could not be parsed: $e';
     }
     if (doc is! Map) {
       if (doc != null) {
         warnings.add('$source: expected a YAML map at the top level.');
+        loadError = '$source: expected a YAML map at the top level.';
       }
-      return ArchGuardConfig(warnings: warnings);
+      return ArchGuardConfig(warnings: warnings, loadError: loadError);
     }
     final absRoot = p.canonicalize(rootPath);
     return _parse(
@@ -724,11 +745,14 @@ ModuleRules? _parseModules(Object? raw, String source, List<String> warnings) {
   );
 }
 
-/// `package:http/http.dart` → `http`; everything else is kept as written.
+/// `package:http/http.dart` and `package:http` → `http`; everything else is
+/// kept as written.
 List<String> _packageEntries(List raw) => [
   for (final e in raw)
     if (e.toString().trim() case final s when s.isNotEmpty)
-      s.startsWith('package:') ? (PackageImport.packageOf(s) ?? s) : s,
+      s.startsWith('package:')
+          ? s.substring('package:'.length).split('/').first
+          : s,
 ];
 
 /// Keeps the entries that are valid globs and warns about the others, so a

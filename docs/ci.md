@@ -44,7 +44,7 @@ The action downloads the release binary (checksum-verified, no Dart SDK needed),
 | Input | Default | Description |
 | :--- | :--- | :--- |
 | `path` | `.` | Project folder to scan, relative to the repository root. |
-| `args` | | Extra CLI flags, e.g. `--scan-dir lib --since origin/main`. |
+| `args` | | Extra CLI flags, e.g. `--scan-dir lib --since origin/main` or `--exclude lib/**/*.g.dart`. Split on spaces; globs reach arch_guard as written. Don't quote values: quotes are passed on literally. |
 | `version` | the action's tag | Release to run, e.g. `v1.23.1`. Without a version tag, the latest release. `source` builds from the action's checkout and needs Dart on the runner. |
 | `comment` | `true` | Post and update the PR comment. Needs `pull-requests: write`. |
 | `upload-sarif` | `false` | Upload SARIF to GitHub Code Scanning. Needs `security-events: write`. Free for public repositories; private ones need GitHub Advanced Security. |

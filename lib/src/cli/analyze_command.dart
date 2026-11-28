@@ -33,12 +33,7 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
   final projectPath = rest.isNotEmpty ? rest.first : '.';
   final absProjectPath = p.canonicalize(projectPath);
 
-  if (!Directory(absProjectPath).existsSync()) {
-    stderr.writeln(
-      'Error: Project directory "$absProjectPath" does not exist.',
-    );
-    return 2;
-  }
+  if (!checkProjectDir(absProjectPath)) return 2;
 
   final formats = (argResults['format'] as List<String>).toSet();
   final outputDir = argResults['output'] as String;
@@ -231,6 +226,12 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
 
   // If explain target is specified, print explanation and exit
   if (explainTarget != null && explainTarget.isNotEmpty) {
+    if (DependencyExplainer.findFile(graph, explainTarget) == null) {
+      stderr.writeln(
+        'Error: --explain: no scanned file matches "$explainTarget".',
+      );
+      return 64;
+    }
     stdout.write(
       DependencyExplainer.explainFile(
         targetFile: explainTarget,
@@ -758,6 +759,18 @@ String _repoRelativePrefix(String absProjectPath) {
     if (parent.path == dir.path) return '';
     dir = parent;
   }
+}
+
+/// Prints an error to stderr and returns false when [absProjectPath] is not
+/// a folder (missing, or a file).
+bool checkProjectDir(String absProjectPath) {
+  if (Directory(absProjectPath).existsSync()) return true;
+  stderr.writeln(
+    File(absProjectPath).existsSync()
+        ? 'Error: "$absProjectPath" is a file; pass the project folder.'
+        : 'Error: Project directory "$absProjectPath" does not exist.',
+  );
+  return false;
 }
 
 /// Prints a yellow `Warning:` line to stderr.
