@@ -84,7 +84,28 @@ jobs:
         run: dart pub get
 
       - name: Run unit tests
+        if: ${{ !(matrix.os == 'ubuntu-latest' && matrix.sdk == 'stable') }}
         run: dart test
+
+      # Coverage on one job only: Linux, stable SDK.
+      - name: Run unit tests with coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.sdk == 'stable'
+        run: |
+          dart test --coverage=coverage
+          dart pub global activate coverage
+          dart pub global run coverage:format_coverage --lcov --in=coverage \
+            --out=coverage/lcov.info --report-on=lib \
+            --packages=.dart_tool/package_config.json
+          awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2}
+            END{printf "### Test coverage\n\n%.1f%% of lines in `lib/` (%d of %d)\n", 100*h/f, h, f}' \
+            coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: matrix.os == 'ubuntu-latest' && matrix.sdk == 'stable'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
 
   action:
     name: GitHub Action self-test (${{ matrix.os }}, ${{ matrix.version }})
