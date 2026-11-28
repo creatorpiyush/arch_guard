@@ -144,7 +144,7 @@ class ProjectRules {
   }
 
   static ProjectRules? _forPackage(Folder packageRoot) {
-    final root = _configRoot(packageRoot);
+    final root = configRoot(packageRoot);
 
     final baselineFile = _child(root, defaultBaselineFileName);
     int stamp(String name) {
@@ -203,7 +203,7 @@ class ProjectRules {
   /// [packageRoot], unless it has no config file of its own and the nearest
   /// ancestor with one is the root of a workspace this package belongs to.
   /// That matches what the CLI scans when run at that root.
-  static Folder _configRoot(Folder packageRoot) {
+  static Folder configRoot(Folder packageRoot) {
     bool hasConfig(Folder f) =>
         _child(f, 'arch_guard.yaml').exists ||
         _child(f, 'dep_graph.yaml').exists;

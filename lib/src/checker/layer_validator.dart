@@ -1,4 +1,5 @@
 import 'package:glob/glob.dart';
+import 'package:path/path.dart' as p;
 import '../models/config_model.dart';
 import '../models/scan_result.dart';
 import '../scanner/ignore_comments.dart';
@@ -230,7 +231,9 @@ class LayerValidator {
   static String? Function(String path) layerResolver(ArchGuardConfig config) {
     final layerGlobs = <String, List<Glob>>{};
     config.layers.forEach((layerName, layerDef) {
-      layerGlobs[layerName] = layerDef.patterns.map((p) => Glob(p)).toList();
+      layerGlobs[layerName] = [
+        for (final g in layerDef.patterns) Glob(g, context: p.posix),
+      ];
     });
 
     final cache = <String, String?>{};

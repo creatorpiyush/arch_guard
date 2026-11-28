@@ -37,7 +37,7 @@ dart run arch_guard example/cases/presets
 ```text
 [!] LAYER BOUNDARY VIOLATIONS DETECTED (1):
   ❌ Layer Violation: [presentation] lib/features/auth/presentation/login_page.dart:2 -> [data] lib/features/auth/data/session_dto.dart
-     Rule: `presentation` may only import `core`, `domain`, `presentation`.
+     Rule: `presentation` may only import `core`, `domain`, `presentation`, `l10n`.
   (Using preset `clean_architecture`: to change a layer's rules, list it under `layers:` with only the keys to change, e.g. `allowed_imports`.)
 ```
 

@@ -58,6 +58,21 @@ final _subcommands =
 
 /// Entry point logic for CLI execution.
 Future<int> runCli(List<String> args) async {
+  try {
+    return await _dispatch(args);
+  } on FileSystemException catch (e) {
+    // An unreadable folder, an unwritable -o path or baseline: a scan error
+    // (exit 2), not a crash with a stack trace.
+    final detail = e.osError?.message;
+    stderr.writeln(
+      'Error: ${e.message}${e.path == null ? '' : ': ${e.path}'}'
+      '${detail == null || detail.isEmpty ? '' : ' ($detail)'}',
+    );
+    return 2;
+  }
+}
+
+Future<int> _dispatch(List<String> args) async {
   final parser = ArgsConfig.buildParser();
 
   ArgResults argResults;

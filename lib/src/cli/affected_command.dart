@@ -35,9 +35,6 @@ Future<int> runAffected(ArgResults args) async {
   } on GitException catch (e) {
     stderr.writeln('Error: ${e.message}');
     return 2;
-  } on FileSystemException catch (e) {
-    stderr.writeln('Error: ${e.message}: ${e.path}');
-    return 2;
   }
 
   if (args['json'] as bool) {

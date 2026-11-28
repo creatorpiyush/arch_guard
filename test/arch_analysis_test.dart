@@ -253,6 +253,25 @@ layers:
       );
       expect(a.unusedFiles, ['lib/new_dead.dart']);
     });
+
+    test('keeps a file left unused by a changed or deleted importer', () async {
+      write('arch_guard.yaml', 'unused_files: true\n');
+      write('lib/main.dart', "import 'helper.dart';\nimport 'gone.dart';\n");
+      write('lib/helper.dart', '');
+      write('lib/gone.dart', "import 'util.dart';\n");
+      write('lib/util.dart', '');
+      write('lib/old.dart', '');
+      git(['add', '.']);
+      git(['commit', '-qm', 'used helpers']);
+      // main drops helper and gone; gone (deleted) was util's only importer.
+      write('lib/main.dart', '');
+      File(p.join(project.path, 'lib/gone.dart')).deleteSync();
+      final a = await ArchAnalysis.run(
+        projectPath: project.path,
+        since: 'main',
+      );
+      expect(a.unusedFiles, ['lib/helper.dart', 'lib/util.dart']);
+    });
   });
 
   group('unused files', () {

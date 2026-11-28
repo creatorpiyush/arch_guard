@@ -347,7 +347,13 @@ class McpServer {
       case 'explain':
         final analysis = await _analyse();
         final file = arg('file');
-        if (DependencyExplainer.findFile(analysis.graph, file) == null) {
+        final String? found;
+        try {
+          found = DependencyExplainer.findFile(analysis.graph, file);
+        } on ArgumentError catch (e) {
+          throw FormatException('${e.message}. Give a longer path.');
+        }
+        if (found == null) {
           throw FormatException('no scanned file matches "$file".');
         }
         return DependencyExplainer.explainFile(

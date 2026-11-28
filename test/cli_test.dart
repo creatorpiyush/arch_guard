@@ -27,6 +27,20 @@ void main() {
       expect(code, equals(2));
     });
 
+    test('returns exit code 2 when the output dir cannot be written', () async {
+      // A path under a regular file can't be created on any platform.
+      final blocker = File(p.join(outDir.path, 'file'))..writeAsStringSync('');
+      final code = await runCli([
+        'example/cases/sample_project',
+        '--no-fail-on-cycle',
+        '-f',
+        'json',
+        '-o',
+        p.join(blocker.path, 'out'),
+      ]);
+      expect(code, equals(2));
+    });
+
     test('returns exit code 1 when cycles found on sample_project', () async {
       final code = await runCli([
         'example/cases/sample_project',

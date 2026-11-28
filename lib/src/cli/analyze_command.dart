@@ -226,7 +226,14 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
 
   // If explain target is specified, print explanation and exit
   if (explainTarget != null && explainTarget.isNotEmpty) {
-    if (DependencyExplainer.findFile(graph, explainTarget) == null) {
+    final String? found;
+    try {
+      found = DependencyExplainer.findFile(graph, explainTarget);
+    } on ArgumentError catch (e) {
+      stderr.writeln('Error: --explain: ${e.message}. Give a longer path.');
+      return 64;
+    }
+    if (found == null) {
       stderr.writeln(
         'Error: --explain: no scanned file matches "$explainTarget".',
       );

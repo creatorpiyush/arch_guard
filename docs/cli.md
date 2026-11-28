@@ -56,7 +56,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `-f`, `--format` | `text` | `text`, `html`, `mermaid`, `dot`, `json`, `sarif`, `markdown`, `codequality` or `all`. Repeatable. See [Output formats](#output-formats). |
-| `-o`, `--output` | `arch_guard_output` | Folder for report files. |
+| `-o`, `--output` | `arch_guard_output` | Folder for report files. A relative path is relative to the project folder, not the current folder. |
 | `--no-graph-diff` | | With `--since`, skip the [What this change adds](#what-this-change-adds) comparison (and its checkout of the merge base). `--watch` re-runs always skip it. |
 | `--json` | off | Print the JSON report (the same as `-f json`) to stdout and nothing else, for scripts and AI agents. The usual report and warnings go to stderr. The exit code is unchanged. |
 | `--scope` | `cycles` | What graphs show: `cycles` (each cycle plus the files one import away) or `all` (the full graph). |
@@ -104,6 +104,7 @@ The report ends with `Only problems touching 7 file(s) changed since origin/main
 
 - The whole project is still scanned, because a cycle needs the full graph.
 - A `max_fan_in` violation counts when a changed file imports the over-limit file.
+- An unused file counts when a changed or deleted file imported it at the merge base, so a change that drops a file's last import is caught.
 - In CI, check out with full history (`fetch-depth: 0`). See [CI](ci.md#large-repositories-only-changed-files).
 - When git fails, for example on an unknown ref, the run exits `2`.
 

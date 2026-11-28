@@ -69,6 +69,30 @@ class CircularDependencyRuleTest extends AnalysisRuleTest {
     await assertNoDiagnosticsInFile(_aPath);
   }
 
+  void test_workspaceRootBaselineCycleIsQuiet() async {
+    // The CLI runs at the workspace root, so its baseline lists member paths.
+    newFile(
+      '$workspaceRootPath/pubspec.yaml',
+      'name: root\nworkspace: [test]\n',
+    );
+    newFile('$workspaceRootPath/arch_guard.yaml', 'layers: []\n');
+    newFile(
+      '$workspaceRootPath/arch_guard_baseline.json',
+      jsonEncode({
+        'version': 1,
+        'cycles': [
+          {
+            'files': ['test/lib/a.dart', 'test/lib/b.dart'],
+          },
+        ],
+        'layerViolations': [],
+      }),
+    );
+    newFile(_aPath, _a);
+    newFile(_bPath, _b);
+    await assertNoDiagnosticsInFile(_aPath);
+  }
+
   void test_breakingTheCycleClearsTheWarning() async {
     newFile(_aPath, _a);
     newFile(_bPath, _b);

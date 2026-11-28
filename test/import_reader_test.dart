@@ -3,6 +3,17 @@ import 'package:test/test.dart';
 
 void main() {
   group('ImportReader.extractDirectives', () {
+    test('skips annotations with type arguments', () {
+      const code = '''
+        @Foo<Map<String, int>>(1)
+        library;
+        import 'a.dart';
+      ''';
+      expect(ImportReader.extractDirectives(code).map((d) => d.uri), [
+        'a.dart',
+      ]);
+    });
+
     test('extracts single and double quoted imports', () {
       const code = '''
         import 'package:foo/a.dart';
@@ -192,6 +203,17 @@ export r'c.dart';
   });
 
   group('ImportReader.resolveUri', () {
+    test('decodes percent escapes', () {
+      String? resolve(String uri) => ImportReader.resolveUri(
+        uri: uri,
+        packageName: 'my_app',
+        importingFileRelativePath: 'lib/main.dart',
+      );
+      expect(resolve('my%20file.dart'), 'lib/my file.dart');
+      expect(resolve('package:my_app/a%20b.dart'), 'lib/a b.dart');
+      expect(resolve('100%.dart'), 'lib/100%.dart');
+    });
+
     test('drops dart: imports', () {
       final res = ImportReader.resolveUri(
         uri: 'dart:async',
