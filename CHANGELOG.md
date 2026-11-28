@@ -1,4 +1,4 @@
-# Unreleased
+# 1.24.0
 
 - **Fix: GitHub Action `args` with globs.** `args: --exclude lib/**/*.g.dart` reached arch_guard expanded by bash into whatever files matched. Globs are now passed as written. Don't quote values in `args`.
 - **Fix: `forbidden_packages: ["package:dio"]` matched nothing.** A `package:` entry without a path is now shortened to the package name, like `package:dio/dio.dart` already was.
