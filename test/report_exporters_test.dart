@@ -733,6 +733,97 @@ void main() {
       ],
     );
 
+    group('scorecard', () {
+      ScorecardRow row(String m, String l, num a, num b) =>
+          ScorecardRow(metric: m, label: l, before: a, after: b);
+      String render(GraphDiff d) => MarkdownExporter.export(
+        result: result,
+        cycles: [cycle],
+        graphDiff: d,
+      );
+      const base = 'abcdef1234567890';
+
+      test('scorecard section, worse and better', () {
+        final md = render(
+          GraphDiff(
+            base: base,
+            scorecard: Scorecard(
+              rows: [
+                row('cycleGroups', 'Circular dependency groups', 3, 4),
+                row('layerViolations', 'Layer violations', 12, 11),
+                row('dartFiles', 'Dart files', 210, 214),
+              ],
+            ),
+          ),
+        );
+        final wanted = [
+          '### Whole project, before and after',
+          '_Totals for the whole project. The table above counts only files '
+              'this change touches. Advice only: this does not affect the '
+              'result._',
+          'Worse on 1, better on 1. Compared with `abcdef1` (merge base).',
+          '| Circular dependency groups | 3 | 4 ▲ |',
+          '| Layer violations | 12 | 11 ▼ |',
+          '| Dart files | 210 | 214 |',
+        ];
+        var at = 0;
+        for (final w in wanted) {
+          final i = md.indexOf(w, at);
+          expect(i, greaterThanOrEqualTo(0), reason: w);
+          at = i;
+        }
+        expect(md, contains('| Metric | Base | This change |'));
+        expect(md, contains('| :--- | ---: | ---: |'));
+      });
+
+      test('only Dart files changed', () {
+        final md = render(
+          GraphDiff(
+            base: base,
+            scorecard: Scorecard(rows: [row('dartFiles', 'Dart files', 1, 2)]),
+          ),
+        );
+        expect(md, contains('### Whole project, before and after'));
+        expect(md, isNot(contains('Worse on')));
+        expect(md, contains('Compared with `abcdef1` (merge base).'));
+      });
+
+      test('fan-out shows one decimal', () {
+        final md = render(
+          GraphDiff(
+            base: 'abc',
+            scorecard: Scorecard(
+              rows: [row('averageFanOut', 'Average fan-out', 4.1, 4.34)],
+            ),
+          ),
+        );
+        expect(md, contains('| Average fan-out | 4.1 | 4.3 ▲ |'));
+        expect(md, contains('Worse on 1. Compared with `abc` (merge base).'));
+      });
+
+      test('scorecard without new edges', () {
+        final md = render(
+          GraphDiff(
+            base: base,
+            scorecard: Scorecard(rows: [row('cycleGroups', 'Cycles', 0, 1)]),
+          ),
+        );
+        expect(md, contains('### Whole project, before and after'));
+        expect(md, isNot(contains('### What this change adds')));
+      });
+
+      test('unchanged scorecard and no edges', () {
+        final md = render(
+          GraphDiff(
+            base: base,
+            scorecard: Scorecard(rows: [row('cycleGroups', 'Cycles', 1, 1)]),
+          ),
+        );
+        expect(md, isNot(contains('Whole project, before and after')));
+        expect(md, isNot(contains('What this change adds')));
+      });
+    });
+
     test('Markdown section lists what the change adds', () {
       final md = MarkdownExporter.export(
         result: result,

@@ -115,7 +115,26 @@ With `-f markdown`, `-f json`, `-f all` or `--json`, `--since` also compares the
 - packages a layer, module or member starts to import (`dart:` libraries are left out);
 - the files whose fan-in or fan-out grew most (files on both sides only).
 
-The merge base is checked out in a temporary git worktree and scanned with your current `arch_guard.yaml`, so a layer means the same files on both sides. Files git ignores, such as generated `*.config.dart` files, are left out of the comparison. A PR that adds nothing gets no section. In JSON, `diff` is absent without `--since` and `null` when the base could not be scanned (a warning says why).
+The merge base is checked out in a temporary git worktree and scanned with your current `arch_guard.yaml`, so a layer means the same files on both sides. Files git ignores, such as generated `*.config.dart` files, are left out of the comparison. The report also gets a **Whole project, before and after** table: whole-project totals at the merge base and at the PR head, with ▲ for worse and ▼ for better. These totals cover the whole project, while the summary table at the top counts only the files the change touches. A row appears only when its value changed, and the section is left out when nothing changed. It is advice only and never affects the exit code.
+
+```markdown
+### Whole project, before and after
+
+_Totals for the whole project. The table above counts only files this change touches. Advice only: this does not affect the result._
+
+Worse on 2, better on 1. Compared with `abc1234` (merge base).
+
+| Metric | Base | This change |
+| :--- | ---: | ---: |
+| Dart files | 210 | 214 |
+| Circular dependency groups | 3 | 4 ▲ |
+| Layer violations | 12 | 11 ▼ |
+| Average fan-out | 4.1 | 4.3 ▲ |
+```
+
+In JSON, `diff.scorecard` has `worse`, `better` and `rows` (`metric`, `before`, `after`) for every row, changed or not. The metric ids are `dartFiles`, `cycleGroups`, `filesInCycles`, `largestCycle`, `layerViolations`, `moduleViolations`, `workspaceViolations`, `forbiddenPackageImports`, `metricViolations`, `unusedFiles`, `averageFanOut` (one decimal) and `highestFanIn`.
+
+A PR that adds nothing gets no section. In JSON, `diff` is absent without `--since` and `null` when the base could not be scanned (a warning says why).
 
 ## Watch mode
 

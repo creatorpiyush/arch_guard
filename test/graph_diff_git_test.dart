@@ -168,6 +168,7 @@ layers:
       ]);
       final md = File(p.join(out, 'arch_guard_report.md')).readAsStringSync();
       expect(md, isNot(contains('What this change adds')));
+      expect(md, isNot(contains('Whole project, before and after')));
     });
 
     test('watch re-runs skip the graph diff', () {

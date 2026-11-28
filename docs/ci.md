@@ -68,7 +68,7 @@ Prebuilt binaries cover Linux x64/arm64, macOS arm64 and Windows x64. On other r
           args: --since origin/${{ github.base_ref }}
 ```
 
-With `--since`, the PR comment also shows **What this change adds**: the new layer, module and workspace member dependencies, new packages per layer, and the files whose coupling grew. It is advice for the reviewer and never fails the check:
+With `--since`, the PR comment also shows **What this change adds**: the new layer, module and workspace member dependencies, new packages per layer, and the files whose coupling grew. It is advice for the reviewer and never fails the check. It also adds a whole-project before/after table of cycles, violations and coupling (see [Whole project, before and after](cli.md#what-this-change-adds)):
 
 ```markdown
 ### What this change adds
