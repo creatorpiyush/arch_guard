@@ -1,182 +1,185 @@
-# `arch_guard` — Architecture & Technical Design Specification
+# arch_guard architecture
 
-This document provides a comprehensive technical overview of the system architecture, component design, data flow, algorithmic implementations, and scalability mechanics of `arch_guard`.
+How arch_guard is put together: the pipeline from files to exit code, what each folder under `lib/src/` does, and the rules that keep the CLI, the test helper, the MCP server and the IDE plugin in agreement. For commands and conventions, see [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md).
 
----
+## Goals
 
-## 1. System Overview & Architecture Goals
+1. **Fast, dependency-light scanning.** Directives are read with regular expressions, not the `analyzer` AST, so the package stays pure Dart and scans thousands of files quickly.
+2. **One answer everywhere.** The CLI exit code, `expectArchitecture()`, the MCP `check` tool and the reports all come from one `ArchAnalysis` result.
+3. **Adoptable on existing code.** A baseline records known problems, and `--since` limits a run to what a branch changed, so only new problems fail.
+4. **Advice separate from failures.** Hotspots, the graph diff and the before/after scorecard inform reviews but never change the exit code.
 
-`arch_guard` is a high-performance Dart library and CLI tool engineered for static architecture analysis, circular dependency detection, and architectural boundary governance in Dart/Flutter monorepos and single-package projects.
-
-### Key Architectural Objectives:
-1. **High-Throughput Static Scanning**: Parse import/export directives rapidly across 1,000+ Dart files without relying on heavy, slow analyzer AST trees.
-2. **Mathematically Accurate Cycle Analysis**: Utilize Tarjan's Strongly Connected Component (SCC) algorithm to identify complete dependency clusters rather than isolated loops.
-3. **Architectural Governance**: Enforce Clean Architecture layer rules and directional boundary constraints configured via `arch_guard.yaml` or `pubspec.yaml`.
-4. **Scalable Multi-Format Visualization**: Render interactive HTML visualizers, Mermaid.js diagrams, JSON payloads, and Graphviz DOT graphs with scope filtering to eliminate browser freezes on massive codebases.
-
----
-
-## 2. High-Level Architecture
-
-The system is designed with strict separation of concerns, decoupling static file scanning, graph construction, cycle detection, rule validation, and multi-format exporting.
+## Big picture
 
 ```mermaid
 flowchart TD
-    subgraph CLI Engine
-        A[CLI Args Parser\nargs_config.dart] --> B[Runner Entry Point\nrun.dart + analyze_command.dart]
-        C[Config Loader\nconfig_model.dart] --> B
-    end
-
-    subgraph Scanner Subsystem
-        B --> D[ProjectScanner\nproject_scanner.dart]
-        D --> E[PubspecReader\npubspec_reader.dart]
-        D --> F[ImportReader\nimport_reader.dart]
-    end
-
-    subgraph Core Graph Engine
-        D --> G[ScanResult\nscan_result.dart]
-        G --> H[DependencyGraph\ndependency_graph.dart]
-        H --> I[TarjanScc Engine\ntarjan_scc.dart]
-        I --> J[CyclePathFinder\ncycle_path_finder.dart]
-        I --> K[SccComponent Metrics\nscc_component.dart]
-    end
-
-    subgraph Governance & Explainer
-        G & H & K --> L[LayerValidator\nlayer_validator.dart]
-        H & K --> M[DependencyExplainer\ndependency_explainer.dart]
-    end
-
-    subgraph Exporters & Output
-        K & L --> N[TextReporter]
-        K & L --> O[JsonExporter]
-        K & L --> P[MermaidExporter]
-        K & L --> Q[HtmlExporter]
-        K & L --> R[DotExporter]
-        K & L --> S[SarifExporter]
-        K & L --> T[MarkdownExporter]
-    end
+    bin[bin/arch_guard.dart] --> run[cli/run.dart<br/>runCli: flags + subcommand table]
+    run --> analyze[cli/analyze_command.dart<br/>default command]
+    run --> sub[init · affected · why · mcp<br/>cli/*_command.dart]
+    analyze --> watch[cli/watch_command.dart<br/>--watch re-runs]
+    test[lib/testing.dart<br/>expectArchitecture] --> AA
+    analyze --> AA[analysis/arch_analysis.dart<br/>ArchAnalysis.run]
+    sub --> AA
+    AA --> cfg[models/config_model.dart<br/>ArchGuardConfig]
+    AA --> scan[scanner/<br/>ProjectScanner, GitChanges]
+    AA --> graph[graph/<br/>DependencyGraph, TarjanScc, GraphDiff]
+    AA --> check[checker/<br/>validators, UnusedFiles, PubspecCheck]
+    AA --> base[baseline/baseline.dart]
+    analyze --> out[exporters/ + reporters/<br/>text, HTML, Mermaid, DOT, JSON,<br/>SARIF, Markdown, Code Quality]
+    lint[arch_guard_lint plugin] --> scan
+    lint --> check
 ```
 
----
+`lib/arch_guard.dart` is the public library. It exports the models, validators, graph classes and exporters, and the IDE plugin builds on it. `lib/testing.dart` adds `expectArchitecture()`.
 
-## 3. Subsystem Breakdown
+## The pipeline: `ArchAnalysis.run`
 
-### 3.1 Scanner Subsystem (`lib/src/scanner/`)
-- **`ProjectScanner`**: Coordinates project scanning. Employs bounded parallel file reading via `Future.wait` (in chunks of 64 files) to maximize disk I/O throughput.
-- **`ImportReader`**: Lightweight regex directive extractor that identifies `import`, `export`, and conditional quoted URIs (`if (dart.library.html) ...`) without building full AST trees. Resolves relative paths, `package:` URIs, and cross-package workspace dependencies.
-- **`PubspecReader`**: Discovers Dart 3.6+ workspace packages (`workspace: [...]`) and Melos repositories (`packages/*`, `apps/*`), mapping member package names to lib paths.
+`lib/src/analysis/arch_analysis.dart` is the single source of truth for a run. New rules go here, not in the CLI. In order, it:
 
-### 3.2 Graph & Cycle Engine (`lib/src/graph/` & `lib/src/models/`)
-- **`ScanResult`**: Read-only snapshot of scanned file nodes and directed graph edges.
-- **`DependencyGraph`**: Constructs incoming and outgoing adjacency edge maps from `ScanResult`.
-- **`TarjanScc`**: Implements Tarjan's non-recursive algorithm to partition graph nodes into Strongly Connected Components (SCCs) in $O(V + E)$ linear time.
-- **`CyclePathFinder`**: Finds shortest representative cycle paths within multi-node SCCs using breadth-first traversal.
-- **`SccComponent`**: Calculates architectural severity metrics for each SCC group:
-  - **Internal Edges Count**: Total edges connecting files inside the component.
-  - **Average Fan-In / Fan-Out**: Average incoming and outgoing dependencies.
-  - **Instability Metric ($I$)**: $I = \frac{\text{Fan-Out}}{\text{Fan-In} + \text{Fan-Out}}$ (0.0 = stable, 1.0 = unstable).
-  - **Architectural Density ($D$)**: $D = \frac{\text{InternalEdges}}{N(N - 1)}$ for $N > 1$.
-  - **Hub File Identification**: File node with highest combined degree ($in + out$) in the SCC.
+1. **Asks git first** when `since` is set (`GitChanges.since`), so a bad ref fails before the slow scan (CLI exit `2`).
+2. **Loads config** (`ArchGuardConfig.load`). A `loadError` (unparseable `arch_guard.yaml`) throws `FormatException`: a broken file would otherwise turn every rule off and pass.
+3. **Scans** with `ProjectScanner` (scan dirs, `--exclude` plus config `ignore`, workspace members).
+4. **Builds the graph and finds cycles**: `DependencyGraph.fromScanResult`, then `findCircularDependencies()` (Tarjan SCC, with metrics and a `CycleBreaker` hint per group).
+5. **Runs every validator** on the full scan: layers, forbidden packages, file metrics, workspace rules, modules, unused files (if enabled).
+6. **Collects warnings** for setups that would silently pass: empty scan, `workspace_rules` without a workspace, patterns that match no member, unused files with no entry point, module misconfiguration.
+7. **Counts churn** (`metrics: churn_since`, `GitChanges.commitCounts`) to rank hotspots. Git errors become warnings.
+8. **Computes the graph diff** when `since` and `graphDiff` are set (see [Comparing with the merge base](#comparing-with-the-merge-base)). Failure adds a warning, never an error.
+9. **Runs the pubspec check** (`dependencies:` nothing imports, or only tests import) when `pubspec_check:` is set.
+10. **Compares with the baseline** on the full lists, so "fixed" counts stay right.
+11. **Filters to the change** when `since` is set: a problem is kept only if its importing file (or a re-exporting barrel, or for a cycle any member) changed. A `max_fan_in` violation also counts when a changed file started importing the over-limit file. A dependency problem counts when its package's files or pubspec changed.
 
-### 3.3 Governance & Checker Subsystem (`lib/src/checker/` & `lib/src/models/config_model.dart`)
-- **`ArchGuardConfig`**: Loads project configuration from `arch_guard.yaml` or `pubspec.yaml -> arch_guard:` (legacy `dep_graph.yaml` / `dep_graph_visualizer:` still read, with a deprecation warning). Reports wrong keys and values as warnings instead of failing silently; a config file that is not valid YAML sets `loadError`, and `ArchAnalysis.run` fails on it.
-- **`LayerPresets`** (`lib/src/models/layer_presets.dart`): Expands `preset:` into predefined layers (`clean_architecture`, `feature_first`, `bloc`, `riverpod`). `layers:` entries override preset layers key by key. `feature_first` lists `lib/features/*` at load time.
-- **`LayoutDetector`** (`lib/src/scanner/layout_detector.dart`): Guesses a preset from folder names under `lib/` and the pubspec dependencies; used by `arch_guard init` (`lib/src/cli/init_command.dart`), which writes the starter config and previews the first scan.
-- **`LayerValidator`**: Compiles layer glob patterns (e.g. `lib/domain/**`) and validates dependency edges against declared `allowed_imports`. Detects directional violations (e.g., Domain layer importing Presentation or Data layers). Each `LayerViolation` carries the source layer's `allowedImports`, so reports can state the broken rule and a fix.
-- **`Baseline`** (`lib/src/baseline/baseline.dart`): Captures known cycles and layer violations into `arch_guard_baseline.json` and splits later results into new and known (`BaselineComparison`). A cycle is known when its files are a subset of one baseline cycle; layer violations are keyed by `source -> target`. Exit codes are computed from new problems only.
+`failures()` turns the `new*` lists (baseline-filtered) into readable lines. The CLI exits `1` when it is non-empty, `expectArchitecture()` fails on it, and the MCP `check` tool returns it. Exit codes: `0` clean, `1` problems, `2` scan or config error, `64` bad flags.
 
-### 3.4 Inspection & Explainer Subsystem (`lib/src/graph/dependency_explainer.dart`)
-- **`DependencyExplainer`**: Provides targeted file analysis via CLI `--explain <file>`. Resolves exact target files, reports SCC membership, metrics, representative cycle paths, and direct incoming/outgoing dependency lists.
+## Folders under `lib/src/`
 
-### 3.5 Exporters & Reporters Subsystem (`lib/src/exporters/` & `lib/src/reporters/`)
-- **`TextReporter`**: Formats ANSI-colored or plain text terminal output displaying scan stats, SCC metrics, hub files, cycle chains, and layer boundary violations.
-- **`JsonExporter`**: Produces machine-readable JSON structure for CI/CD pipelines and external dashboards.
-- **`MermaidExporter`**: Exports Mermaid.js markdown flowchart syntax (`.mmd`) with highlighted cyclic nodes.
-- **`HtmlExporter`**: Generates single-file interactive HTML graph visualizers using `vis-network`. Implements physics stabilization freeze and `--scope cycles` graph trimming.
-- **`DotExporter`**: Exports Graphviz DOT files (`.dot`) with clustered subgraphs for each SCC.
-- **`SarifExporter`**: Emits SARIF 2.1.0 (`arch_guard.sarif`) with rules `layer-violation`, `circular-dependency` and `scc-size-limit`. Locations use the directive line recorded by the scanner and paths relative to the git repository root; `baselineState` is set when a baseline is in use.
-- **`MarkdownExporter`**: Emits a PR-comment summary (`arch_guard_report.md`) with new problems first and a collapsible Mermaid cycle graph. Used by the GitHub Action (`action.yml`) for the job summary and sticky PR comment.
+### `scanner/`: files to edges
 
----
+| File | Role |
+| :--- | :--- |
+| `project_scanner.dart` | `ProjectScanner.scan()` walks the scan dirs and reads Dart files in parallel batches of 64. `scanSources()` scans in-memory content (unsaved editor buffers in the plugin, and most unit tests). Edges to files outside the scan are dropped. |
+| `import_reader.dart` | Regex extraction of `import` / `export` / `part` directives, including conditional imports (`if (dart.library.io) '...'`), with line numbers. Resolves relative and `package:` URIs. |
+| `pubspec_reader.dart` | Package name, Dart workspace members (`workspace:`) and Melos layouts (`packages/*`, `apps/*`), so cross-member `package:` imports resolve to files. |
+| `default_excludes.dart` | Generated and tool files skipped by default. |
+| `ignore_comments.dart` | `// ignore: arch_guard_lint/<code>` and `ignore_for_file` comments, honoured by the CLI as well as the plugin. |
+| `git_changes.dart` | Git access: changed files since a ref, merge base, `knownFiles` (tracked plus untracked, not ignored), commit counts for churn, and `withBaseCheckout` (a temporary worktree at the merge base, removed afterwards). |
+| `layout_detector.dart` | Guesses a preset from folder names and dependencies, for `arch_guard init`. |
 
-## 4. Execution Trajectory & Data Flow
+Output is a `ScanResult` (`models/scan_result.dart`): `FileNode`s, `GraphEdge`s (file to file, with kind and line), `PackageImport`s (`package:` and `dart:` targets outside the scan) and workspace packages.
+
+### `models/`: data and config
+
+- `config_model.dart`: `ArchGuardConfig`, read from `arch_guard.yaml` or `pubspec.yaml` → `arch_guard:`. Legacy `dep_graph.yaml` / `dep_graph_visualizer:` still load with a deprecation warning. Wrong keys or values become `warnings`, not failures. `docs/arch_guard.schema.json` describes the same keys, and a test keeps them in step.
+- `layer_presets.dart`: `preset:` expands to layers (`clean_architecture`, `feature_first`, `bloc`, `riverpod`). `layers:` entries override preset layers by key.
+- `cycle.dart`, `scc_component.dart`: a cycle group and its metrics (see [Metrics](#metrics)).
+- `file_metrics.dart`: per-file fan-in, fan-out and coupling, from import/export edges between scanned files.
+- `layer_definition.dart`, `workspace_package.dart`, `file_node.dart`, `scan_result.dart`.
+
+### `graph/`: graph algorithms and comparisons
+
+| File | Role |
+| :--- | :--- |
+| `dependency_graph.dart` | Adjacency maps from a `ScanResult`. `findCircularDependencies()` returns one `Cycle` per multi-file SCC. |
+| `tarjan_scc.dart` | Iterative Tarjan SCC, O(V + E), no recursion limit on deep graphs. |
+| `cycle_path_finder.dart` | A readable example chain inside an SCC. |
+| `cycle_breaker.dart` | Tries removing each edge inside a group and suggests the one that breaks it, or shrinks it most. |
+| `dependency_explainer.dart` | `--explain <file>`: SCC membership, metrics, incoming and outgoing imports. |
+| `import_path.dart` | Shortest import path from files to a file, folder or package (`arch_guard why`, MCP `why`). |
+| `affected_files.dart` | Reverse reachability from changed files to tests, files and packages (`arch_guard affected`). |
+| `grouped_graph.dart` | One node per layer, module, workspace package or folder (`--group-by`), with edge counts and violations. |
+| `graph_diff.dart` | What a branch adds between groups (`NewGroupEdge`, `NewGroupPackage`, `CouplingGrowth`), plus the scorecard. |
+| `scorecard.dart` | Whole-project totals (cycles, violations, files, coupling) at the merge base and at the head. |
+
+### `checker/`: rules
+
+Each validator is a pure function over the scan (and config) that returns typed violations with `toJson()`:
+
+| Validator | Config key | Violation |
+| :--- | :--- | :--- |
+| `layer_validator.dart` | `layers:` / `preset:` | `LayerViolation` (carries the source layer's allowed imports, so reports can state the fix), plus `LayerCoverage` |
+| `package_validator.dart` | `forbidden_packages:` | `PackageViolation` |
+| `metric_validator.dart` | `metrics:` | `MetricViolation` |
+| `workspace_validator.dart` | `workspace_rules:` | `WorkspaceViolation` |
+| `module_validator.dart` | `modules:` | `ModuleViolation` |
+| `unused_files.dart` | `unused_files:` | file paths no entry point reaches |
+| `pubspec_check.dart` | `pubspec_check:` | `DependencyProblem` (unused or misplaced `dependencies:`) |
+
+### `baseline/`
+
+`Baseline` reads and writes `arch_guard_baseline.json`. `compare()` splits each problem list into new and known, and counts fixed ones. Matching:
+
+- A cycle is known if its files are a subset of one baseline cycle. A cycle that grew is new, not fixed. One that shrank counts as shrunk.
+- Violations use stable keys (`source -> target` for layers, similar keys for the other kinds), with posix paths so a baseline written on macOS matches on Windows.
+
+### `exporters/` and `reporters/`
+
+| Class | Output |
+| :--- | :--- |
+| `TextReporter` (and the text printing in `analyze_command.dart`) | Terminal report, colour optional |
+| `HtmlExporter` | Single-file interactive graph (bundled vis-network, works offline). Physics freezes after the first layout. `--scope cycles` (default) draws SCCs plus one hop of context. |
+| `MermaidExporter`, `DotExporter` | Diagrams, file-level or grouped (`exportGrouped`) |
+| `JsonExporter` | Everything, including `diff` (graph diff and `diff.scorecard`) |
+| `SarifExporter` | SARIF 2.1.0, one rule per problem kind, 1-based lines, paths relative to the git root, `baselineState` with a baseline |
+| `CodeQualityExporter` | GitLab Code Quality JSON, derived from the SARIF log |
+| `MarkdownExporter` | PR comment and job summary: new problems first, then "What this change adds" and "Whole project, before and after" with `--since` |
+
+`lib/src/assets/vis_network_asset.dart` is generated by `tool/bundle_vis_network.dart`. Don't edit it by hand.
+
+### `cli/`
+
+- `run.dart`: `runCli` parses flags and dispatches subcommands from one table (`init`, `affected`, `why`, `mcp`). Each has a parser in `args_config.dart`.
+- `analyze_command.dart`: the default command. It calls `ArchAnalysis.run`, prints the text report, writes the `-f` formats to `-o`, and handles `--update-baseline` and `--explain`.
+- `watch_command.dart`: `--watch` re-runs after debounced changes to Dart, config or baseline files, without the graph diff.
+- `init_command.dart`: detects the layout, writes a starter `arch_guard.yaml` and previews the first scan.
+- `affected_command.dart`, `why_command.dart`: thin wrappers over `AffectedFiles` and `ImportPath`.
+- `mcp_command.dart`: `McpServer`, a Model Context Protocol server on stdin/stdout (JSON-RPC, one message per line). Tools: `check`, `check_import`, `layer_of`, `why`, `affected`, `explain`. Bad arguments return `isError` results, not crashes.
+
+## Comparing with the merge base
+
+With `--since <ref>` and a Markdown or JSON report, `ArchAnalysis.run` also measures the project before the change:
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    participant CLI as runAnalyze (analyze_command.dart)
-    participant Config as ArchGuardConfig
-    participant Scanner as ProjectScanner
-    participant Reader as ImportReader
-    participant Graph as DependencyGraph
-    participant Tarjan as TarjanScc
-    participant Validator as LayerValidator
-    participant Exporters as Exporter Engines
-
-    CLI->>Config: load(rootPath)
-    Config-->>CLI: ArchGuardConfig (ignore globs, layer rules)
-
-    CLI->>Scanner: scan()
-    Scanner->>Reader: extractDirectives() & resolveUri() (parallel batches)
-    Reader-->>Scanner: FileNodes & GraphEdges
-    Scanner-->>CLI: ScanResult
-
-    CLI->>Graph: fromScanResult(ScanResult)
-    Graph->>Tarjan: findSCCs(adjacencyList)
-    Tarjan-->>Graph: List of SCC node groups
-    Graph-->>CLI: List<Cycle> with SccComponent metrics
-
-    CLI->>Validator: validate(ScanResult, ArchGuardConfig)
-    Validator-->>CLI: List<LayerViolation>
-
-    CLI->>CLI: Baseline.compare() (if arch_guard_baseline.json exists)
-    CLI->>Exporters: export(Text, JSON, Mermaid, HTML, DOT, SARIF, Markdown)
-    Exporters-->>CLI: Formatted output files & terminal reports
+    participant A as ArchAnalysis.run
+    participant G as GitChanges
+    participant S as ProjectScanner
+    participant D as GraphDiff
+    A->>G: mergeBase(ref)
+    A->>G: withBaseCheckout(sha)
+    G->>S: scan() in temp worktree (tracked files only)
+    S-->>A: before ScanResult
+    A->>G: knownFiles()
+    A->>D: compute(before, restrictTo(head scan, knownFiles), today's config)
+    D-->>A: new group edges, packages, coupling growth, Scorecard
 ```
 
----
+Both sides are measured with today's config and on comparable file sets. The base worktree holds tracked files only, and the head is cut down to `knownFiles`, so git-ignored generated files don't show up as changes. The result is advice: it is reported in Markdown and JSON and never reaches `failures()`.
 
-## 5. Algorithmic Deep Dive
+## Metrics
 
-### 5.1 Tarjan's Strongly Connected Components (SCC)
-Tarjan's algorithm partitions a directed graph $G = (V, E)$ into maximal strongly connected subgraphs where every vertex in an SCC is reachable from any other vertex in the same SCC.
+For an SCC with N files:
 
-- **Time Complexity**: $O(|V| + |E|)$ linear time.
-- **Space Complexity**: $O(|V|)$ auxiliary stack depth.
+- **Internal edges**: edges with both ends inside the group.
+- **Instability**: I = fan-out / (fan-in + fan-out). 0 is stable, 1 is unstable.
+- **Density**: D = internal edges / (N × (N − 1)), for N > 1.
+- **Hub file**: the member with the highest in-degree plus out-degree.
 
-### 5.2 Architectural Severity Calculations
-Given an SCC component containing node set $V_{scc} \subseteq V$ with size $N = |V_{scc}|$:
+Per file (`FileMetrics`): fan-in, fan-out and coupling over import/export edges between scanned files. `part` edges and external packages don't count. Hotspots are the most coupled files. With `churn_since`, they are ranked by commits × coupling instead.
 
-1. **Internal Edges**:
-   $$E_{int} = |\{(u, v) \in E \mid u \in V_{scc} \land v \in V_{scc}\}|$$
+## The IDE plugin (`arch_guard_lint/`)
 
-2. **Instability Metric ($I$)**:
-   $$I = \frac{\text{Fan-Out}}{\text{Fan-In} + \text{Fan-Out}}$$
+A separate package (Dart 3.10+) using the analyzer plugin API. It depends on `arch_guard` through `pubspec_overrides.yaml` during development and on the published version when released.
 
-3. **Coupling Density ($D$)**:
-   $$D = \frac{E_{int}}{N(N - 1)} \quad \text{for } N > 1$$
+- `project_rules.dart` loads the config and baseline for a project once, and checks single imports against the same validators the CLI uses.
+- Rules: `LayerViolationRule`, `ForbiddenPackageRule`, `CircularDependencyRule`, `WorkspaceViolationRule`, `ModuleViolationRule`. Known baseline problems are not reported.
+- Fixes (`lib/src/fixes/`): remove the directive, or allow the layer import in `arch_guard.yaml`.
+- Unsaved buffers are scanned with `ProjectScanner.scanSources()`.
 
-4. **Hub Node Selection**:
-   $$\text{Hub} = \arg\max_{v \in V_{scc}} \left( \text{in\_degree}(v) + \text{out\_degree}(v) \right)$$
+Changing the public API in `lib/arch_guard.dart` can break the plugin. It only picks up a change once that `arch_guard` version is published.
 
----
+## Design choices
 
-## 6. Performance & Scalability Design Choices
-
-1. **Bounded Parallel File I/O**:
-   Sequential file reads accumulate latency on large repositories. `ProjectScanner` processes Dart files using a bounded concurrency worker queue (`Future.wait` in chunks of 64), maximizing SSD read throughput while preventing file descriptor exhaustion.
-
-2. **Scope-Based Graph Trimming (`--scope cycles`)**:
-   In enterprise monorepos with 5,000+ files, 95%+ of files are acyclic leaf nodes. Exporting the entire un-filtered graph causes $O(N^2)$ force-directed physics calculations in Vis-network and crashes browser rendering tabs.
-   Setting `--scope cycles` (default) trims the export canvas to **only SCC cyclic nodes plus 1-hop boundary context**, reducing node count from 5,000 to ~30 nodes.
-
-3. **Physics Stabilization Freezing**:
-   In the HTML visualizer, physics simulation is allowed to stabilize for 100 iterations on paint, after which physics calculation is explicitly frozen (`network.setOptions({ physics: false })`). This eliminates background CPU spin and maintains 60fps browser interactions.
-
----
-
-## 7. Extensibility & Future Evolution
-
-The modular design allows straightforward future extensions:
-- **Minimum Cut Refactoring Heuristic**: Computing minimum edge cuts in SCC subgraphs to recommend exact imports to break or abstract with minimum code refactoring effort.
-- **IDE Extensions**: Exposing the Dart programmatic API (`DependencyGraph`, `DependencyExplainer`) to VS Code and IntelliJ plugins for real-time inline cycle warnings.
+- **Regex over AST.** It keeps the dependency tree small and the scan fast. The cost is directive edge cases, which `import_reader.dart` handles and `test/import_reader_test.dart` pins.
+- **Warnings over failures for config.** A typo in `arch_guard.yaml` prints a warning instead of failing CI. The exception is a file that isn't valid YAML, because it would disable every rule.
+- **Posix paths in keys and output.** CI runs Linux, macOS and Windows. Baselines and reports must match across them.
+- **Bounded parallel reads.** Batches of 64 keep disk throughput high without running out of file handles.
+- **Advisory output never fails a run.** Hotspots, the graph diff and the scorecard can't turn a green build red.
