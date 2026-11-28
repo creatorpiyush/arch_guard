@@ -40,8 +40,9 @@ class ScorecardRow {
   /// `1` when the head is worse, `-1` when better, `0` when the same. A
   /// higher number is worse for every metric except `dartFiles`, which is
   /// always `0`.
-  int get direction =>
-      metric == 'dartFiles' || !changed ? 0 : (after > before ? 1 : -1);
+  int get direction => metric == 'dartFiles' || !changed
+      ? 0
+      : (_shown(after) > _shown(before) ? 1 : -1);
 
   num _shown(num v) => _isFanOut ? double.parse(v.toStringAsFixed(1)) : v;
 
