@@ -9,6 +9,7 @@ import '../models/config_model.dart';
 import '../models/layer_presets.dart';
 import '../scanner/layout_detector.dart';
 import '../scanner/project_scanner.dart';
+import 'analyze_command.dart' show checkProjectDir;
 
 /// Default ignore patterns written by `arch_guard init`.
 const _defaultIgnores = [
@@ -24,12 +25,7 @@ const _defaultIgnores = [
 Future<int> runInit(ArgResults args) async {
   final projectPath = args.rest.isNotEmpty ? args.rest.first : '.';
   final absProjectPath = p.canonicalize(projectPath);
-  if (!Directory(absProjectPath).existsSync()) {
-    stderr.writeln(
-      'Error: Project directory "$absProjectPath" does not exist.',
-    );
-    return 2;
-  }
+  if (!checkProjectDir(absProjectPath)) return 2;
 
   final configFile = File(p.join(absProjectPath, 'arch_guard.yaml'));
   final dryRun = args['dry-run'] as bool;

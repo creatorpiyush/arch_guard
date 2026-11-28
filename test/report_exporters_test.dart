@@ -281,6 +281,17 @@ void main() {
       expect(md, contains('| `lib/a.dart` | 3 | 25 | 0.89 |'));
     });
 
+    test('Markdown escapes | in a file name inside a table cell', () {
+      final md = MarkdownExporter.export(
+        result: result,
+        cycles: const [],
+        hotspots: const [
+          FileMetrics(file: 'lib/a|b.dart', fanIn: 1, fanOut: 1),
+        ],
+      );
+      expect(md, contains(r'| `lib/a\|b.dart` | 1 | 1 |'));
+    });
+
     test('JSON', () {
       final json = jsonDecode(
         JsonExporter.export(

@@ -6,6 +6,8 @@ title: Configuration
 
 arch_guard reads `arch_guard.yaml` in the project root, or an `arch_guard:` section in `pubspec.yaml`. The quickest start is `arch_guard init`, which writes the file for you (see [Presets](presets.md)).
 
+A wrong key or value gives a warning and is skipped. An `arch_guard.yaml` that is not valid YAML stops the run with exit `2` (and fails `expectArchitecture()`), because none of its rules could be checked.
+
 ## Layers in one minute
 
 A **layer** is a set of files picked by glob patterns. Each layer lists the layers it may import. Any other import between layers is a violation.
@@ -139,7 +141,7 @@ layers:
     forbidden_packages: [flutter, "flutter_*", "dart:ui", "dart:io"]
 ```
 
-- Entries are **package names**, not URIs: `http`, not `package:http/http.dart` (a URI is shortened to its package name).
+- Entries are **package names**, not URIs: `http`, not `package:http/http.dart` (a URI, or `package:http`, is shortened to its package name).
 - Entries are globs on the whole name: `flutter` matches only `package:flutter/...`; `flutter*` also matches `flutter_bloc`.
 - Core libraries are written as `dart:io`; `dart:*` matches all of them.
 - `import` and `export` directives both count, including every URI of a conditional import. `part` directives don't.
@@ -255,7 +257,7 @@ These apply to the project root and, in a workspace, to each member (`packages/c
 | `lib/main.dart`, `lib/main_*.dart` | The app and its flavours (`main_dev.dart`, `main_prod.dart`). `lib/maintenance.dart` is not an entry point. |
 | `lib/<package_name>.dart` | The package's public library, which other packages import. |
 | `bin/**` | Command-line entry points. |
-| `test/**`, `integration_test/**`, `*_test.dart` | Tests. A `test/` folder inside `lib/` is not an entry point. |
+| `test/**`, `integration_test/**`, `*_test.dart` | Tests. A `test/` folder or a `*_test.dart` file inside `lib/` is not an entry point. |
 | `tool/**`, `example/**` | Scripts and examples. |
 
 When no scanned file is an entry point, nothing is reported and you get a warning instead. Add your app's entry file under `entry_points`.

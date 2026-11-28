@@ -3,6 +3,38 @@ import 'package:test/test.dart';
 
 void main() {
   group('DependencyExplainer', () {
+    test('findFile matches whole path segments only', () {
+      final graph = DependencyGraph.fromScanResult(
+        const ScanResult(
+          packageName: 'p',
+          files: {
+            'lib/superuser.dart': FileNode(
+              relativePath: 'lib/superuser.dart',
+              absolutePath: '/abs/lib/superuser.dart',
+            ),
+            'lib/models/user.dart': FileNode(
+              relativePath: 'lib/models/user.dart',
+              absolutePath: '/abs/lib/models/user.dart',
+            ),
+          },
+          edges: [],
+        ),
+      );
+      expect(
+        DependencyExplainer.findFile(graph, 'user.dart'),
+        'lib/models/user.dart',
+      );
+      expect(
+        DependencyExplainer.findFile(graph, r'models\user.dart'),
+        'lib/models/user.dart',
+      );
+      expect(
+        DependencyExplainer.findFile(graph, 'lib/superuser.dart'),
+        'lib/superuser.dart',
+      );
+      expect(DependencyExplainer.findFile(graph, 'ser.dart'), isNull);
+    });
+
     test('explains target file dependencies and SCC membership', () {
       final mockResult = const ScanResult(
         packageName: 'explainer_pkg',

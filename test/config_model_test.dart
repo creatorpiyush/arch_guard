@@ -65,6 +65,20 @@ layers:
         final config = ArchGuardConfig.load(root.path);
         expect(config.layers, isEmpty);
         expect(config.warnings.single, contains('could not be parsed'));
+        expect(config.loadError, contains('could not be parsed'));
+      });
+
+      test('a broken arch_guard.yaml does not fall back to pubspec.yaml', () {
+        write('arch_guard.yaml', 'layers: [unclosed');
+        write('pubspec.yaml', 'name: x\narch_guard:\n  max_scc_size: 3\n');
+        final config = ArchGuardConfig.load(root.path);
+        expect(config.loadError, isNotNull);
+        expect(config.maxSccSize, isNull);
+      });
+
+      test('a valid config has no loadError', () {
+        write('arch_guard.yaml', 'max_scc_size: 3\n');
+        expect(ArchGuardConfig.load(root.path).loadError, isNull);
       });
 
       test('warns on unknown keys and wrongly typed values', () {
@@ -118,13 +132,14 @@ layers:
 forbidden_packages:
   - "dart:mirrors"
   - "package:http/http.dart"
+  - "package:dio"
 layers:
   domain:
     patterns: ["lib/domain/**"]
     forbidden_packages: [flutter, "dart:ui"]
 ''');
       expect(config.warnings, isEmpty);
-      expect(config.forbiddenPackages, ['dart:mirrors', 'http']);
+      expect(config.forbiddenPackages, ['dart:mirrors', 'http', 'dio']);
       expect(config.layers['domain']!.forbiddenPackages, [
         'flutter',
         'dart:ui',

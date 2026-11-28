@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import '../analysis/arch_analysis.dart';
 import '../graph/import_path.dart';
 import '../scanner/git_changes.dart';
-import 'analyze_command.dart' show printWarning;
+import 'analyze_command.dart' show checkProjectDir, printWarning;
 
 /// Runs `arch_guard why <from> <to> [project_path]`: prints the shortest
 /// import path from a file or folder to a file, folder or package. Exits 1
@@ -18,12 +18,7 @@ Future<int> runWhy(ArgResults args) async {
     return 64;
   }
   final absProjectPath = p.canonicalize(rest.length == 3 ? rest[2] : '.');
-  if (!Directory(absProjectPath).existsSync()) {
-    stderr.writeln(
-      'Error: Project directory "$absProjectPath" does not exist.',
-    );
-    return 2;
-  }
+  if (!checkProjectDir(absProjectPath)) return 2;
   final useColor = args['color'] as bool;
 
   final ArchAnalysis analysis;

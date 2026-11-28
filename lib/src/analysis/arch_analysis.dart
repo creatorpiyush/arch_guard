@@ -243,6 +243,8 @@ class ArchAnalysis {
         ? null
         : GitChanges.since(since, projectRoot: root);
     final config = ArchGuardConfig.load(root);
+    // A broken config file would turn every rule off and pass.
+    if (config.loadError case final error?) throw FormatException(error);
     final scan = await ProjectScanner(
       rootPath: root,
       scanDirs: scanDirs,

@@ -305,7 +305,9 @@ class MarkdownExporter {
       for (final m in hotspots) {
         final commits = churn == null ? '' : ' ${churn[m.file] ?? 0} |';
         b.writeln(
-          '| `${m.file}` |$commits ${m.fanIn} | ${m.fanOut} | '
+          // `\|` keeps a `|` in a file name from splitting the table cell.
+          '| `${m.file.replaceAll('|', r'\|')}` |$commits ${m.fanIn} | '
+          '${m.fanOut} | '
           '${m.instability} |',
         );
       }

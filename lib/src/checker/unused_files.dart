@@ -8,7 +8,8 @@ import '../models/scan_result.dart';
 class UnusedFiles {
   /// Entry-point globs that always apply, relative to the project root and to
   /// each workspace member. Each package's public library
-  /// (`lib/<name>.dart`) and any `*_test.dart` are entry points too.
+  /// (`lib/<name>.dart`) and any `*_test.dart` outside `lib/` are entry
+  /// points too.
   static const defaultEntryPoints = [
     // main.dart and flavours (main_dev.dart), not lib/maintenance.dart.
     'lib/main.dart',
@@ -35,7 +36,12 @@ class UnusedFiles {
         if (pkg.packagePath != '.') '${pkg.packagePath}/',
     };
     Glob glob(String g) => Glob(g, context: p.posix);
-    final defaults = [...defaultEntryPoints.map(glob), glob('**/*_test.dart')];
+    final defaults = defaultEntryPoints.map(glob).toList();
+    // Any *_test.dart is a test, except under lib/ (e.g. lib/src/ab_test.dart).
+    final testFile = glob('**/*_test.dart');
+    bool isDefault(String rel) =>
+        defaults.any((g) => g.matches(rel)) ||
+        (!'/$rel'.contains('/lib/') && testFile.matches(rel));
     final extra = entryPoints.map(glob).toList();
     final barrels = {
       'lib/${result.packageName}.dart',
@@ -52,7 +58,7 @@ class UnusedFiles {
           // folder, not one per member).
           for (var i = f.indexOf('/'); i != -1; i = f.indexOf('/', i + 1))
             if (memberRoots.contains(f.substring(0, i + 1))) f.substring(i + 1),
-        ].any((rel) => defaults.any((g) => g.matches(rel)));
+        ].any(isDefault);
     final queue = result.files.keys.where(isEntry).toList();
     if (queue.isEmpty) return (files: const [], noEntryPoint: true);
 

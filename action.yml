@@ -16,7 +16,9 @@ inputs:
       `source` builds the action's own checkout instead (needs Dart on the runner).
     default: ''
   args:
-    description: Extra arch_guard arguments, e.g. `--no-fail-on-cycle --scan-dir lib`.
+    description: >-
+      Extra arch_guard arguments, e.g. `--no-fail-on-cycle --scan-dir lib`.
+      Split on spaces; globs are passed as written. Don't quote values.
     default: ''
   comment:
     description: >-
@@ -88,10 +90,14 @@ runs:
         EXTRA_ARGS: ${{ inputs.args }}
       run: |
         set -uo pipefail
-        # Word-split EXTRA_ARGS on purpose so several flags can be passed.
+        # Word-split EXTRA_ARGS on purpose so several flags can be passed,
+        # with globbing off so `--exclude lib/**/*.g.dart` reaches arch_guard
+        # as written instead of being expanded by bash.
+        set -f
         # shellcheck disable=SC2086
         "$EXE" . -f text -f sarif -f markdown -o "$OUTPUT_DIR" $EXTRA_ARGS
         code=$?
+        set +f
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         case "$OUTPUT_DIR" in
           /*|?:*) out="$OUTPUT_DIR" ;;
@@ -122,8 +128,11 @@ runs:
       run: |
         set -euo pipefail
         marker='<!-- arch_guard-report -->'
+        # Only update a comment this token (or a bot) posted, never one a
+        # person wrote. GITHUB_TOKEN and app tokens can't read /user.
+        me=$(gh api user --jq .login 2>/dev/null || true)
         comment_id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-          --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          --jq ".[] | select((.user.login == \"$me\" or .user.type == \"Bot\") and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
         if [ -n "$comment_id" ]; then
           gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -F "body=@$BODY_FILE" > /dev/null
         else

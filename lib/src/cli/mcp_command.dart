@@ -16,18 +16,14 @@ import '../scanner/git_changes.dart';
 import '../scanner/import_reader.dart';
 import '../version.dart';
 import 'affected_command.dart';
+import 'analyze_command.dart' show checkProjectDir;
 
 /// Runs `arch_guard mcp [project_path]`: a Model Context Protocol server on
 /// stdin/stdout. Returns `0` when stdin closes.
 Future<int> runMcp(ArgResults args) async {
   final projectPath = args.rest.isNotEmpty ? args.rest.first : '.';
   final absProjectPath = p.canonicalize(projectPath);
-  if (!Directory(absProjectPath).existsSync()) {
-    stderr.writeln(
-      'Error: Project directory "$absProjectPath" does not exist.',
-    );
-    return 2;
-  }
+  if (!checkProjectDir(absProjectPath)) return 2;
   final server = McpServer(
     absProjectPath,
     scanDirs: args['scan-dir'] as List<String>,
@@ -350,8 +346,12 @@ class McpServer {
         return json.convert(affectedJson(since, changed, result));
       case 'explain':
         final analysis = await _analyse();
+        final file = arg('file');
+        if (DependencyExplainer.findFile(analysis.graph, file) == null) {
+          throw FormatException('no scanned file matches "$file".');
+        }
         return DependencyExplainer.explainFile(
-          targetFile: arg('file'),
+          targetFile: file,
           graph: analysis.graph,
           cycles: analysis.cycles,
           color: false,

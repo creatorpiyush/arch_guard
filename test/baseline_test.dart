@@ -61,6 +61,8 @@ void main() {
       );
       expect(comparison.newCycles, equals([grown, merged, fresh]));
       expect(comparison.isNewCycle(fresh), isTrue);
+      // a/b/c still loops inside `grown`, so only x/y counts as fixed.
+      expect(comparison.fixedCycleCount, 1);
       expect(
         comparison.newCycleReasons[grown],
         'grew from a known 3-file cycle, adding lib/z.dart',

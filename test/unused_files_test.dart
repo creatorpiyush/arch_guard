@@ -102,11 +102,15 @@ void main() {
     write('packages/core/lib/core.dart', '');
     write('packages/core/lib/src/util.dart', '');
     write('packages/core/lib/src/dead.dart', '');
+    write('packages/core/lib/src/ab_test.dart', '');
     write('apps/shop/lib/main.dart', "import 'package:core/src/util.dart';\n");
 
     final result = await ProjectScanner(rootPath: dir.path).scan();
     final r = UnusedFiles.find(result: result);
-    expect(r.files, ['packages/core/lib/src/dead.dart']);
+    expect(r.files, [
+      'packages/core/lib/src/ab_test.dart',
+      'packages/core/lib/src/dead.dart',
+    ]);
   });
 
   test('main-like names are not entry points', () {
@@ -152,6 +156,15 @@ void main() {
       'lib/src/dead.dart': '',
     });
     expect(r.files, ['lib/src/dead.dart']);
+  });
+
+  test('a *_test.dart file inside lib/ is no entry point', () {
+    final r = find({
+      'lib/main.dart': '',
+      'lib/src/ab_test.dart': "import 'used_by_ab.dart';",
+      'lib/src/used_by_ab.dart': '',
+    });
+    expect(r.files, ['lib/src/ab_test.dart', 'lib/src/used_by_ab.dart']);
   });
 
   test('entry point globs can name a folder', () {

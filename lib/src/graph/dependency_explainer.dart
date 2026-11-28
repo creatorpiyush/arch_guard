@@ -3,6 +3,16 @@ import 'dependency_graph.dart';
 
 /// Explains dependency paths and SCC membership for individual target files.
 class DependencyExplainer {
+  /// The scanned path [targetFile] refers to: an exact match, or a path
+  /// ending in `/<targetFile>`. Null when no scanned file matches.
+  static String? findFile(DependencyGraph graph, String targetFile) {
+    final target = targetFile.replaceAll('\\', '/');
+    final paths = graph.scanResult.nodePaths;
+    return paths.contains(target)
+        ? target
+        : paths.where((path) => path.endsWith('/$target')).firstOrNull;
+  }
+
   /// Explains a target file within the given dependency graph and detected cycles.
   static String explainFile({
     required String targetFile,
@@ -11,14 +21,8 @@ class DependencyExplainer {
     bool color = true,
   }) {
     final buffer = StringBuffer();
-    final normalizedTarget = targetFile.replaceAll('\\', '/');
-
-    final matchedPath = graph.scanResult.nodePaths.firstWhere(
-      (path) => path == normalizedTarget || path.endsWith(normalizedTarget),
-      orElse: () => '',
-    );
-
-    if (matchedPath.isEmpty) {
+    final matchedPath = findFile(graph, targetFile);
+    if (matchedPath == null) {
       return 'File not found in scan graph: $targetFile';
     }
 
