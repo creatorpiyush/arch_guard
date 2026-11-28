@@ -62,8 +62,16 @@ class PubspecCheckResult {
   /// Packages that could not be checked, and unused `ignore:` entries.
   final List<String> warnings;
 
+  /// Project-relative `/` folders of the packages checked (`.` for the
+  /// root), whether or not they have problems.
+  final List<String> packageDirs;
+
   /// Creates a result.
-  const PubspecCheckResult(this.problems, this.warnings);
+  const PubspecCheckResult(
+    this.problems,
+    this.warnings, {
+    this.packageDirs = const [],
+  });
 }
 
 /// Finds `dependencies:` entries that no Dart file of their package imports
@@ -175,7 +183,11 @@ class PubspecCheck {
       final c = a.pubspecPath.compareTo(b.pubspecPath);
       return c != 0 ? c : a.dependency.compareTo(b.dependency);
     });
-    return PubspecCheckResult(problems, warnings);
+    return PubspecCheckResult(
+      problems,
+      warnings,
+      packageDirs: packageDirs.toList()..sort(),
+    );
   }
 
   /// Packages imported or exported from [dirs] of the package at [pkgRoot],

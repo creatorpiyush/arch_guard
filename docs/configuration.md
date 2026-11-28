@@ -296,7 +296,7 @@ pubspec_check:
 - Also used: a package named in an `analysis_options.yaml` `include:`; a federated plugin's `default_package` entries under `flutter: plugin: platforms:`; `intl` with `flutter: generate: true`; and packages referenced as `packages/<name>/...` in `flutter: assets:` or `fonts:`.
 - Never reported: `dev_dependencies`, entries with `sdk:` (`flutter`, `flutter_localizations`), `cupertino_icons`, and the `ignore:` list. An `ignore:` name that no pubspec declares gives a warning.
 - Imports of packages that aren't declared are not reported here: the `depend_on_referenced_packages` lint (in `package:lints` core) already reports them in your editor.
-- With a baseline, known problems pass, and `--since` keeps a problem when its `pubspec.yaml` or any file of its package changed. Each problem appears in the terminal, JSON (`dependencyProblems`), SARIF (rule `dependency-problem`, at the pubspec line) and Markdown.
+- With a baseline, known problems pass, and `--since` keeps a problem when its `pubspec.yaml` or any file of its package changed. For the root package, changes inside workspace members don't count. Each problem appears in the terminal, JSON (`dependencyProblems`), SARIF (rule `dependency-problem`, at the pubspec line) and Markdown.
 
 ## Warnings
 

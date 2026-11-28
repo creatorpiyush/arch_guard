@@ -323,5 +323,46 @@ flutter:
         ],
       );
     });
+
+    test(
+      '--since keeps root problems only for changes outside members',
+      () async {
+        void git(List<String> args) {
+          final r = Process.runSync('git', args, workingDirectory: dir.path);
+          if (r.exitCode != 0) fail('git ${args.join(' ')}: ${r.stderr}');
+        }
+
+        write(
+          'pubspec.yaml',
+          'name: root\nworkspace:\n  - packages/a\ndependencies:\n  dio: any\n',
+        );
+        write('arch_guard.yaml', 'pubspec_check: {}\n');
+        write('lib/root.dart', '');
+        write('packages/a/pubspec.yaml', 'name: a\n');
+        write('packages/a/lib/a.dart', '');
+        git(['init', '-q', '-b', 'main']);
+        git(['config', 'user.email', 't@example.com']);
+        git(['config', 'user.name', 'T']);
+        git(['add', '.']);
+        git(['commit', '-qm', 'base']);
+
+        write('packages/a/lib/a.dart', '// changed\n');
+        final memberOnly = await ArchAnalysis.run(
+          projectPath: dir.path,
+          since: 'main',
+        );
+        expect(memberOnly.dependencyProblems, isEmpty);
+
+        write('lib/root.dart', '// changed\n');
+        final rootToo = await ArchAnalysis.run(
+          projectPath: dir.path,
+          since: 'main',
+        );
+        expect(
+          [for (final x in rootToo.dependencyProblems) x.key],
+          ['pubspec.yaml: dio (unused)'],
+        );
+      },
+    );
   });
 }

@@ -1,3 +1,7 @@
+# Unreleased
+
+- **Fix: `--since` no longer reports the root package's unused or misplaced dependencies when only workspace members changed.** Before, any change anywhere in a workspace kept the root's `pubspec_check:` problems, so every merge request showed them (and failed with `fail: true`). Library: `PubspecCheckResult.packageDirs`.
+
 # 1.23.0
 
 - **New: GitLab Code Quality report.** `-f codequality` writes `gl-code-quality-report.json`, which GitLab shows in the merge request's Code Quality widget (`artifacts: reports: codequality:`). It has one entry per problem, for every rule that the SARIF report covers, at the file and line SARIF points to. Paths are relative to the repository root. Problems that fail the run are `major`, and report-only ones are `minor`. With a baseline, only new problems are listed. Fingerprints stay the same from run to run, so GitLab can tell new issues from fixed ones. `-f all` includes it. See [GitLab CI](https://creatorpiyush.github.io/arch_guard/ci.html#gitlab-ci). Library: `CodeQualityExporter`.

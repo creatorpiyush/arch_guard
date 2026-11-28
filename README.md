@@ -177,6 +177,7 @@ arch_guard . -f html -o build/reports                      # interactive graph
 arch_guard . -f mermaid --group-by layer -o build/reports  # one node per layer
 arch_guard . --explain lib/services/auth_service.dart      # one file's dependencies
 arch_guard . -f sarif -f markdown -o build/reports         # for CI
+arch_guard . -f codequality -o reports                     # GitLab Code Quality
 arch_guard . --watch                                       # re-run on every save
 arch_guard why lib/domain flutter                          # which imports lead there
 arch_guard affected --since origin/main                    # tests a branch can affect
