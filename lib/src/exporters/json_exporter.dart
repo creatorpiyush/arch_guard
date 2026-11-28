@@ -1,9 +1,50 @@
 import 'dart:convert';
 import '../models/cycle.dart';
 import '../models/scan_result.dart';
+import '../analysis/arch_analysis.dart';
 
 /// Exports scan results and detected circular dependency SCCs to machine-readable JSON format.
 class JsonExporter {
+  /// [export] with every field taken from [analysis], as the CLI writes it.
+  /// [graphDiffRequested] says whether a `--since` run asked for the diff.
+  static String fromAnalysis(
+    ArchAnalysis analysis, {
+    bool graphDiffRequested = false,
+  }) {
+    final config = analysis.config;
+    return export(
+      result: analysis.scan,
+      cycles: analysis.cycles,
+      layerViolations: [for (final v in analysis.layerViolations) v.toJson()],
+      packageViolations: [
+        for (final v in analysis.packageViolations) v.toJson(),
+      ],
+      metricViolations: [for (final v in analysis.metricViolations) v.toJson()],
+      hotspots: [
+        for (final m in analysis.hotspots)
+          {
+            ...m.toJson(),
+            if (analysis.churn case final churn?) 'commits': churn[m.file] ?? 0,
+          },
+      ],
+      churnSince: analysis.churn == null ? null : config.churnSince,
+      workspaceViolations: [
+        for (final v in analysis.workspaceViolations) v.toJson(),
+      ],
+      moduleViolations: config.modules == null
+          ? null
+          : [for (final v in analysis.moduleViolations) v.toJson()],
+      unusedFiles: config.unusedFilesEnabled ? analysis.unusedFiles : null,
+      dependencyProblems: config.pubspecCheckEnabled
+          ? [for (final d in analysis.dependencyProblems) d.toJson()]
+          : null,
+      since: analysis.since,
+      changedFiles: analysis.changedFiles,
+      graphDiffRequested: graphDiffRequested,
+      graphDiff: analysis.graphDiff?.toJson(),
+    );
+  }
+
   /// Serializes scan details, nodes, edges, and detected SCC cycles to a formatted JSON string.
   ///
   /// With [graphDiffRequested], writes [graphDiff] (`null` when the base scan

@@ -10,10 +10,39 @@ import '../checker/workspace_validator.dart';
 import '../models/cycle.dart';
 import '../models/scan_result.dart';
 import '../version.dart';
+import '../analysis/arch_analysis.dart';
 
 /// Exports cycles and layer violations as SARIF 2.1.0, the format read by
 /// GitHub Code Scanning, Azure DevOps and most IDE SARIF viewers.
 class SarifExporter {
+  /// [export] with every field taken from [analysis], as the CLI writes it.
+  static String fromAnalysis(
+    ArchAnalysis analysis, {
+    bool failOnCycle = true,
+    String uriPrefix = '',
+  }) {
+    final config = analysis.config;
+    return export(
+      result: analysis.scan,
+      cycles: analysis.cycles,
+      layerViolations: analysis.layerViolations,
+      packageViolations: analysis.packageViolations,
+      metricViolations: analysis.metricViolations,
+      workspaceViolations: analysis.workspaceViolations,
+      moduleViolations: analysis.moduleViolations,
+      baseline: analysis.baseline,
+      oversizedCycles: analysis.oversizedCycles,
+      maxSccSize: config.maxSccSize,
+      failOnCycle: failOnCycle,
+      failOnLayerViolation: config.failOnLayerViolation,
+      unusedFiles: analysis.unusedFiles,
+      failOnUnusedFiles: config.failOnUnusedFiles,
+      dependencyProblems: analysis.dependencyProblems,
+      failOnDependencyProblems: config.failOnDependencyProblems,
+      uriPrefix: uriPrefix,
+    );
+  }
+
   static const _infoUri = 'https://github.com/creatorpiyush/arch_guard';
   static const _docsUri = 'https://creatorpiyush.github.io/arch_guard';
 

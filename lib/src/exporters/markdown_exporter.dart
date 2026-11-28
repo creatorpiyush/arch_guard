@@ -11,12 +11,42 @@ import '../models/cycle.dart';
 import '../models/file_metrics.dart';
 import '../models/scan_result.dart';
 import 'mermaid_exporter.dart';
+import '../analysis/arch_analysis.dart';
 
 /// Exports a Markdown summary for pull request comments and CI job summaries.
 ///
 /// Leads with what is new relative to the baseline, then embeds the Mermaid
 /// graph of the cycles (GitHub and GitLab render it natively).
 class MarkdownExporter {
+  /// [export] with every field taken from [analysis], as the CLI writes it.
+  static String fromAnalysis(ArchAnalysis analysis) {
+    final config = analysis.config;
+    return export(
+      result: analysis.scan,
+      cycles: analysis.cycles,
+      layerViolations: analysis.layerViolations,
+      packageViolations: analysis.packageViolations,
+      metricViolations: analysis.metricViolations,
+      hotspots: analysis.hotspots,
+      workspaceViolations: analysis.workspaceViolations,
+      moduleViolations: analysis.moduleViolations,
+      baseline: analysis.baseline,
+      oversizedCycles: analysis.oversizedCycles,
+      maxSccSize: config.maxSccSize,
+      since: analysis.since,
+      changedFileCount: analysis.changedFiles?.length,
+      unusedFiles: config.unusedFilesEnabled ? analysis.unusedFiles : null,
+      failOnUnusedFiles: config.failOnUnusedFiles,
+      dependencyProblems: config.pubspecCheckEnabled
+          ? analysis.dependencyProblems
+          : null,
+      failOnDependencyProblems: config.failOnDependencyProblems,
+      graphDiff: analysis.graphDiff,
+      churn: analysis.churn,
+      churnSince: config.churnSince,
+    );
+  }
+
   /// Hidden marker so CI can find and update its previous comment.
   static const marker = '<!-- arch_guard-report -->';
 

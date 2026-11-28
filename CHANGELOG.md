@@ -7,6 +7,7 @@
 - **Fix: an annotation with type arguments (`@Foo<int>()`) before the imports hid them all**, and percent-escaped URIs (`import 'my%20file.dart'`) gave no edge. Both are now read.
 - **Fix: `--explain user.dart` picked one file when several match.** It now exits `64` and lists the matches, like `why`. The MCP `explain` tool returns `isError`. Library: `DependencyExplainer.findFile` throws `ArgumentError` for an ambiguous name.
 - **Fix: the `churn_since` warning outside a git repository mentioned `--since`**, a flag the user hadn't passed.
+- **New: `JsonExporter.fromAnalysis`, `SarifExporter.fromAnalysis` and `MarkdownExporter.fromAnalysis`** write a report straight from an `ArchAnalysis`, the same way the CLI does. Library: `JsonExporter.fromAnalysis`, `SarifExporter.fromAnalysis`, `MarkdownExporter.fromAnalysis`.
 - Docs: `-o` is relative to the project folder; the reports example lists `-f codequality`.
 - **Change: glob patterns in `layers:`, `--exclude` and the root `workspace:` list are case-sensitive on Windows too**, as every other glob in the config already was, and as the IDE plugin matched them. Before, the CLI and the IDE could disagree on Windows.
 

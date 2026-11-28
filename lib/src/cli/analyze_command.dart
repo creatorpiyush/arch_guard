@@ -394,7 +394,6 @@ Future<int> runAnalyze(
     out.writeln();
   }
 
-  final unusedFiles = analysis.unusedFiles;
   final newUnusedFiles = analysis.newUnusedFiles;
   if (newUnusedFiles.isNotEmpty) {
     // Report-only by default: not red unless it fails the run.
@@ -436,7 +435,6 @@ Future<int> runAnalyze(
   }
 
   final maxSccSize = config.maxSccSize;
-  final oversizedSccs = analysis.oversizedCycles;
   final newOversizedSccs = analysis.newOversizedCycles;
 
   if (comparison != null) {
@@ -513,33 +511,8 @@ Future<int> runAnalyze(
     out.writeln();
   }
 
-  String jsonReport() => JsonExporter.export(
-    result: scanResult,
-    cycles: cycles,
-    layerViolations: layerViolations.map((v) => v.toJson()).toList(),
-    packageViolations: packageViolations.map((v) => v.toJson()).toList(),
-    metricViolations: metricViolations.map((v) => v.toJson()).toList(),
-    hotspots: [
-      for (final m in analysis.hotspots)
-        {
-          ...m.toJson(),
-          if (analysis.churn case final churn?) 'commits': churn[m.file] ?? 0,
-        },
-    ],
-    churnSince: analysis.churn == null ? null : config.churnSince,
-    workspaceViolations: workspaceViolations.map((v) => v.toJson()).toList(),
-    moduleViolations: config.modules == null
-        ? null
-        : moduleViolations.map((v) => v.toJson()).toList(),
-    unusedFiles: config.unusedFilesEnabled ? unusedFiles : null,
-    dependencyProblems: config.pubspecCheckEnabled
-        ? [for (final d in analysis.dependencyProblems) d.toJson()]
-        : null,
-    since: since,
-    changedFiles: analysis.changedFiles,
-    graphDiffRequested: diffWanted,
-    graphDiff: analysis.graphDiff?.toJson(),
-  );
+  String jsonReport() =>
+      JsonExporter.fromAnalysis(analysis, graphDiffRequested: diffWanted);
   if (jsonStdout) stdout.writeln(jsonReport());
 
   final exportAll = formats.contains('all');
@@ -608,23 +581,9 @@ Future<int> runAnalyze(
     }
 
     String? sarif;
-    String sarifReport() => sarif ??= SarifExporter.export(
-      result: scanResult,
-      cycles: cycles,
-      layerViolations: layerViolations,
-      packageViolations: packageViolations,
-      metricViolations: metricViolations,
-      workspaceViolations: workspaceViolations,
-      moduleViolations: moduleViolations,
-      baseline: comparison,
-      oversizedCycles: oversizedSccs,
-      maxSccSize: maxSccSize,
+    String sarifReport() => sarif ??= SarifExporter.fromAnalysis(
+      analysis,
       failOnCycle: failOnCycle,
-      failOnLayerViolation: config.failOnLayerViolation,
-      unusedFiles: unusedFiles,
-      failOnUnusedFiles: config.failOnUnusedFiles,
-      dependencyProblems: analysis.dependencyProblems,
-      failOnDependencyProblems: config.failOnDependencyProblems,
       uriPrefix: _repoRelativePrefix(absProjectPath),
     );
 
@@ -647,30 +606,7 @@ Future<int> runAnalyze(
 
     if (exportAll || formats.contains('markdown')) {
       final markdownPath = p.join(absOutputDir, 'arch_guard_report.md');
-      final markdownContent = MarkdownExporter.export(
-        result: scanResult,
-        cycles: cycles,
-        layerViolations: layerViolations,
-        packageViolations: packageViolations,
-        metricViolations: metricViolations,
-        hotspots: analysis.hotspots,
-        workspaceViolations: workspaceViolations,
-        moduleViolations: moduleViolations,
-        baseline: comparison,
-        oversizedCycles: oversizedSccs,
-        maxSccSize: maxSccSize,
-        since: since,
-        changedFileCount: analysis.changedFiles?.length,
-        unusedFiles: config.unusedFilesEnabled ? unusedFiles : null,
-        failOnUnusedFiles: config.failOnUnusedFiles,
-        dependencyProblems: config.pubspecCheckEnabled
-            ? analysis.dependencyProblems
-            : null,
-        failOnDependencyProblems: config.failOnDependencyProblems,
-        graphDiff: analysis.graphDiff,
-        churn: analysis.churn,
-        churnSince: config.churnSince,
-      );
+      final markdownContent = MarkdownExporter.fromAnalysis(analysis);
       File(markdownPath).writeAsStringSync(markdownContent);
       out.writeln('Exported Markdown summary to: $markdownPath');
     }
