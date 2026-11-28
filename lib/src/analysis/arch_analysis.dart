@@ -411,12 +411,17 @@ class ArchAnalysis {
         l.where((v) => touches(v.sourceFile)).toList();
     List<String> unusedIn(List<String> l) => l.where(touches).toList();
     // A dependency problem is about its package: keep it when the pubspec
-    // or any file of that package changed.
+    // or any file of that package changed. Files of nested member packages
+    // don't count for the root.
+    final memberDirs = [
+      for (final d in pubspecCheck?.packageDirs ?? const <String>[])
+        if (d != '.') d,
+    ];
     bool packageTouched(DependencyProblem d) {
       if (changed == null) return true;
       final dir = p.posix.dirname(d.pubspecPath);
       return dir == '.'
-          ? changed.isNotEmpty
+          ? changed.any((f) => !memberDirs.any((m) => f.startsWith('$m/')))
           : changed.any((f) => f.startsWith('$dir/'));
     }
 
