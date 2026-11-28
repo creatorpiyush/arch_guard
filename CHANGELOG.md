@@ -1,4 +1,4 @@
-# Unreleased
+# 1.25.1
 
 - **Docs: `GraphDiff.isEmpty` changed meaning in 1.25.0.** Since 1.25.0 it is also `false` when only a whole-project total moved, for example a change that adds one file with no imports. Use `GraphDiff.addsEdges` for the old meaning: the change adds group dependencies, packages or coupling growth.
 - **Docs: the JSON report always has `diff.scorecard` with `--since`.** Only the Markdown section is left out when no total changed; in JSON, `worse` and `better` are then `0`.
