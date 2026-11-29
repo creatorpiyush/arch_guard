@@ -23,19 +23,20 @@ With a layer preset and feature folders in `lib/features` (or `lib/modules`), `i
 
 After writing the file, `init` scans the project and prints how many files fall into each layer, how many violations and cycles exist, and what to do next.
 
-If it picks `riverpod` or `clean_architecture` and also finds `bloc/` or `cubit/` folders (a Riverpod app with Bloc leftovers, say), it adds them as a `bloc` layer that may import what `presentation` may, and lets `presentation` import it:
+If it picks `riverpod` or `clean_architecture` and also finds `bloc/` or `cubit/` folders outside `presentation/` (shared app-wide blocs, or a Riverpod app with Bloc leftovers), it adds them to the `presentation` layer, since blocs hold UI logic:
 
 ```yaml
 preset: riverpod
 layers:
-  bloc:
-    patterns: ["lib/**/bloc/**"]
-    allowed_imports: [bloc, application, domain, data]
   presentation:
-    allowed_imports: [presentation, application, domain, data, bloc]
+    patterns: ["lib/**/presentation/**", "lib/**/bloc/**"]
 ```
 
-Blocs inside a `presentation/` folder still count as `presentation`, because a file belongs to the first layer that matches.
+Blocs inside a `presentation/` folder already count as `presentation`. To check blocs as a layer of their own instead, remove the bloc pattern and add a `bloc` layer under `layers:`.
+
+With `clean_architecture`, `init` leaves out the `core` layer when `core/` folders hold under 2% of the Dart files in `lib/`: a folder that happens to be called `core` (say `lib/widgets/core/`) is rarely a layer the rest of the app builds on. It then writes the other layers out in full instead of `preset:`, and the comment says how many files were in `core/`.
+
+`init` also reads the first lines of each Dart file. A folder whose files all start with a generated-code header (`GENERATED CODE`, `AUTO-GENERATED`, `DO NOT EDIT`), at least three of them, goes under `ignore:` as `folder/**`, or as `folder/*.dart` when a sub-folder has hand-written code. A folder that is at least 90% generated is only suggested in a comment that names the hand-written files, because ignoring it would hide them too. Files named like `*.g.dart` are ignored by name already and don't count.
 
 ## How preset patterns match
 

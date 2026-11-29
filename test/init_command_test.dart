@@ -39,7 +39,7 @@ void main() {
     expect(await runCli([root.path, '--no-color']), equals(1));
   });
 
-  test('adds a bloc layer for blocs next to a riverpod layout', () async {
+  test('puts blocs next to a riverpod layout in presentation', () async {
     File(
       p.join(root.path, 'pubspec.yaml'),
     ).writeAsStringSync('name: app\ndependencies:\n  flutter_riverpod: any\n');
@@ -58,18 +58,15 @@ void main() {
     final loaded = ArchGuardConfig.load(root.path);
     expect(loaded.warnings, isEmpty);
     expect(loaded.preset, equals('riverpod'));
-    expect(loaded.layers['bloc']!.patterns, equals(['lib/**/bloc/**']));
+    expect(loaded.layers.keys, isNot(contains('bloc')));
     expect(
-      loaded.layers['bloc']!.allowedImports,
-      equals(['bloc', 'application', 'domain', 'data']),
+      loaded.layers['presentation']!.patterns,
+      equals(['lib/**/presentation/**', 'lib/**/bloc/**']),
     );
-    expect(loaded.layers['presentation']!.allowedImports, contains('bloc'));
 
-    // UI -> bloc is fine; bloc -> UI is the one violation.
+    // UI -> bloc and bloc -> UI are both inside presentation.
     final scan = await ProjectScanner(rootPath: root.path).scan();
-    final violations = LayerValidator.validate(result: scan, config: loaded);
-    expect(violations, hasLength(1));
-    expect(violations.single.sourceLayer, equals('bloc'));
+    expect(LayerValidator.validate(result: scan, config: loaded), isEmpty);
   });
 
   test('refuses to overwrite without --force', () async {
@@ -158,6 +155,92 @@ void main() {
         '# Reference: '
         'https://creatorpiyush.github.io/arch_guard/configuration.html\n',
       ),
+    );
+  });
+
+  group('init heuristics', () {
+    void write(String path, [String content = '']) {
+      final file = File(p.join(root.path, path));
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(content);
+    }
+
+    test('bloc folders outside presentation/ join presentation', () async {
+      write('lib/bloc/auth_bloc.dart', "import '../data/repo.dart';\n");
+      expect(await runCli(['init', root.path]), 0);
+      final loaded = ArchGuardConfig.load(root.path);
+      expect(loaded.warnings, isEmpty);
+      expect(loaded.layers.keys, isNot(contains('bloc')));
+      expect(
+        loaded.layers['presentation']!.patterns,
+        contains('lib/**/bloc/**'),
+      );
+      // presentation may not import data, so the bloc's import fails.
+      final a = await ArchAnalysis.run(projectPath: root.path);
+      expect(
+        a.layerViolations.map((v) => '${v.sourceFile} ${v.sourceLayer}'),
+        contains('lib/bloc/auth_bloc.dart presentation'),
+      );
+    });
+
+    test('a core/ folder with under 2% of the files is not a layer', () async {
+      for (var i = 0; i < 60; i++) {
+        write('lib/domain/e$i.dart');
+      }
+      write('lib/widgets/core/helpers.dart');
+      final detected = LayoutDetector.detect(root.path);
+      expect(detected.droppedLayers, ['core']);
+      expect(await runCli(['init', root.path]), 0);
+      final yaml = config.readAsStringSync();
+      expect(yaml, isNot(contains('\npreset:')));
+      expect(yaml, contains('`core/` folders hold only 1 of 63 Dart files.'));
+      final loaded = ArchGuardConfig.load(root.path);
+      expect(loaded.warnings, isEmpty);
+      expect(loaded.layers.keys, ['domain', 'data', 'presentation']);
+      expect(loaded.layers['domain']!.allowedImports, ['domain']);
+    });
+
+    test('a real core/ layer is kept', () {
+      write('lib/core/a.dart');
+      write('lib/core/b.dart');
+      final detected = LayoutDetector.detect(root.path);
+      expect(detected.preset, 'clean_architecture');
+      expect(detected.droppedLayers, isEmpty);
+    });
+
+    test(
+      'generated folders are ignored, mostly generated ones suggested',
+      () async {
+        const header = '// AUTO-GENERATED FILE, DO NOT MODIFY!\n';
+        write('lib/api/client.dart', '// Hand-written.\n');
+        for (var i = 0; i < 3; i++) {
+          write('lib/api/model/m$i.dart', header);
+          write('lib/api/model/nested/n$i.dart', header);
+        }
+        for (var i = 0; i < 9; i++) {
+          write('lib/schema/s$i.dart', header);
+        }
+        write('lib/schema/hand_written.dart', '// Hand-written.\n');
+        write('lib/schema/custom/c.dart', '// Hand-written.\n');
+        // Named like generated files: already ignored, never counted.
+        write('lib/data/x.g.dart', header);
+
+        final detected = LayoutDetector.detect(root.path);
+        expect(detected.generatedFolders, ['lib/api/model/**']);
+        expect(detected.partlyGeneratedFolders.single.glob, 'lib/schema/*.dart');
+        expect(detected.partlyGeneratedFolders.single.handWritten, [
+          'lib/schema/hand_written.dart',
+        ]);
+
+        expect(await runCli(['init', root.path]), 0);
+        final yaml = config.readAsStringSync();
+        expect(yaml, contains('  - "lib/api/model/**"\n'));
+        expect(yaml, contains('  # - "lib/schema/*.dart"\n'));
+        final loaded = ArchGuardConfig.load(root.path);
+        expect(loaded.warnings, isEmpty);
+        expect(loaded.ignorePatterns, contains('lib/api/model/**'));
+        expect(loaded.ignorePatterns, isNot(contains('lib/schema/*.dart')));
+      },
     );
   });
 }

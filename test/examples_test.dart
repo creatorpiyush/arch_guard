@@ -56,7 +56,7 @@ void main() {
   });
 
   test(
-    'hybrid_layout: init writes the committed config; bloc -> UI fails',
+    'hybrid_layout: init writes the committed config; data -> bloc fails',
     () async {
       const dir = 'example/cases/hybrid_layout';
       final detected = LayoutDetector.detect(dir);
@@ -74,9 +74,12 @@ void main() {
 
       final a = await run('hybrid_layout');
       expect(
-        a.layerViolations.map((v) => '${v.sourceLayer} ${v.targetLayer}'),
-        ['bloc presentation'],
+        a.layerViolations.map(
+          (v) => '${v.sourceLayer} ${v.targetLayer} ${v.targetFile}',
+        ),
+        ['data presentation lib/features/auth/bloc/auth_state.dart'],
       );
+      expect(a.cycles, isEmpty);
     },
   );
 

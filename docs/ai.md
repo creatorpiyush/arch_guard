@@ -13,11 +13,13 @@ Paste this into your agent, in the root of your Dart or Flutter project:
 ```text
 Set up arch_guard (https://pub.dev/packages/arch_guard) in this project, following
 https://raw.githubusercontent.com/creatorpiyush/arch_guard/main/skills/arch-guard/SKILL.md.
-Show me the preset `arch_guard init --dry-run` detects before writing the config, and
-ask me before you create a baseline or loosen any rule.
+Show me the preset and layers `arch_guard init --dry-run` detects before writing the
+config, and ask me before you create a baseline, ignore a folder or loosen any rule.
 ```
 
 The agent installs the package, picks a preset, writes `arch_guard.yaml`, runs the first check, and offers an architecture test, a CI workflow and IDE warnings.
+
+The skill has the agent check what `init` adjusted against how you describe your architecture: `bloc/` folders it put in `presentation`, a `core` layer it left out because few files are in `core/` folders, and folders of generated code it ignores or only suggests ignoring. Tell the agent your layers (for example "we have domain, data and presentation") and it edits `layers:` to match. See [Presets](presets.md) for the rules `init` follows.
 
 ## Install the skill
 
