@@ -1,4 +1,4 @@
-# Unreleased
+# 1.28.0
 
 - **New: loops between workspace members are reported, even when no file is in a cycle.** When `cart` imports `checkout` and `checkout` imports `cart` through different files, the run lists `WORKSPACE MEMBER CYCLES` with one import per member and exits `1`, like a file cycle (`--no-fail-on-cycle` turns it off). Workspaces that have such loops fail after upgrading until you fix them or run `--update-baseline` once, which records them under `memberCycles`. That includes file cycles across members that your baseline already accepts, because an older baseline has no `memberCycles`. They appear in JSON (`memberCycles`), Markdown, SARIF (`workspace-member-cycle`), GitLab Code Quality and the MCP `check` tool, and work with `--since`. See the new [member_cycles](example/cases/member_cycles/README.md) example. Library: `MemberCycles`, `MemberCycle`, `MemberImport`, `ArchAnalysis.memberCycles`, `BaselineComparison.newMemberCycles`.
 - **Docs: the IDE plugin in a pub workspace.** `plugins:` goes in the workspace root's `analysis_options.yaml`, and each member with its own options file must `include:` the root file, or that member shows no warnings.
