@@ -19,9 +19,10 @@ Hunt for these, in this codebase:
 7. **Paths**: Windows separators, `p.relative` vs canonical paths, glob matching on `\`, case.
 8. **Config**: wrong keys/values give warnings, never throws. Unparseable `arch_guard.yaml` sets `loadError`. Legacy `dep_graph.yaml` still loads.
 9. **Outputs**: text, JSON, SARIF, Markdown, Code Quality report the same problem set. Advisory sections (graph diff, scorecard, hotspots) are exempt: they show only where `docs/cli.md` says and never reach `failures()`. SARIF/Code Quality line numbers are 1-based. Escaping in HTML/Markdown/Mermaid/DOT for odd file names.
-10. **Lint plugin**: unsaved buffers go through `scanSources()`. A change to exported API in `lib/arch_guard.dart` can break `arch_guard_lint/`.
-11. **Public API meaning**: an existing public member that now behaves differently (e.g. `isEmpty` true in fewer cases) silently changes library users' code. Flag it unless the CHANGELOG line says so.
-12. **Tests**: does a test exercise the new branch and fail without the change?
+10. **`init` heuristics** (`lib/src/scanner/layout_detector.dart`, `lib/src/cli/init_command.dart`): generated output must parse with no warnings (`ArchGuardConfig.parse`). Check the `core` share counts only `core` segments below `lib/` (a member *named* `core` doesn't count), generated-header detection skips `*.g.dart`-style files and never ignores a hand-written file, and bloc patterns go into `presentation` rather than a new layer. The committed `example/cases/hybrid_layout/arch_guard.yaml` must still equal `buildInitConfig` output.
+11. **Lint plugin**: unsaved buffers go through `scanSources()`. A change to exported API in `lib/arch_guard.dart` can break `arch_guard_lint/`.
+12. **Public API meaning**: an existing public member that now behaves differently (e.g. `isEmpty` true in fewer cases) silently changes library users' code. Flag it unless the CHANGELOG line says so.
+13. **Tests**: does a test exercise the new branch and fail without the change?
 
 Verify each suspected bug: trace the code path, or write a throwaway repro in the scratchpad (never in `tool/` or `test/`). Drop anything you can't back with a concrete input.
 

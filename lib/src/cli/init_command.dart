@@ -52,6 +52,11 @@ Future<int> runInit(ArgResults args) async {
     reason: detection.reason,
     rootPath: absProjectPath,
     blocFolders: detection.blocFolders,
+    droppedLayers: detection.droppedLayers,
+    coreFileCount: detection.coreFileCount,
+    libFileCount: detection.libFileCount,
+    generatedFolders: detection.generatedFolders,
+    partlyGeneratedFolders: detection.partlyGeneratedFolders,
   );
 
   if (dryRun) {
@@ -84,12 +89,21 @@ Future<int> runInit(ArgResults args) async {
 /// Builds the starter configuration text for `arch_guard init`.
 ///
 /// [blocFolders] (e.g. `bloc`, `cubit`) found next to a preset with a
-/// `presentation` layer become a `bloc` layer that the UI may import.
+/// `presentation` layer join that layer. [droppedLayers] (with
+/// [coreFileCount] of [libFileCount] files, for the comment) are left out of
+/// the preset, so its layers are written out without `preset:`.
+/// [generatedFolders] are added to `ignore:`; [partlyGeneratedFolders] are
+/// suggested there in comments.
 String buildInitConfig({
   required String? preset,
   required String reason,
   required String rootPath,
   List<String> blocFolders = const [],
+  List<String> droppedLayers = const [],
+  int coreFileCount = 0,
+  int libFileCount = 0,
+  List<String> generatedFolders = const [],
+  List<PartlyGeneratedFolder> partlyGeneratedFolders = const [],
 }) {
   final b = StringBuffer()
     ..writeln('# yaml-language-server: \$schema=${ArchGuardConfig.schemaUrl}')
@@ -103,57 +117,79 @@ String buildInitConfig({
 
   if (preset != null) {
     final layers = LayerPresets.expand(preset, rootPath: rootPath) ?? {};
-    b
-      ..writeln('# ${LayerPresets.descriptions[preset]}')
-      ..writeln('preset: $preset')
-      ..writeln()
-      ..writeln('# The preset expands to the layers below. To change a layer,')
-      ..writeln('# list it under `layers:` with just the keys to change (e.g.')
-      ..writeln('# `allowed_imports`); new layer names are added.');
-    if (preset == LayerPresets.featureFirst) {
-      b.writeln(
-        '# Feature layers are rediscovered from the folders on every run.',
-      );
-    }
-    b.writeln('#');
-    b.writeln('# layers:');
-    for (final layer in layers.values) {
-      b
-        ..writeln('#   ${layer.name}:')
-        ..writeln('#     patterns: [${layer.patterns.map(_quote).join(', ')}]')
-        ..writeln(
-          '#     allowed_imports: [${layer.allowedImports.join(', ')}]',
-        );
-    }
     final presentation = layers['presentation'];
-    if (blocFolders.isNotEmpty && presentation != null) {
-      final uiImports = presentation.allowedImports
-          .where((l) => l != 'presentation')
-          .toList();
+    final blocPatterns = presentation == null
+        ? const <String>[]
+        : [for (final f in blocFolders) 'lib/**/$f/**'];
+    if (droppedLayers.isEmpty) {
       b
+        ..writeln('# ${LayerPresets.descriptions[preset]}')
+        ..writeln('preset: $preset')
         ..writeln()
         ..writeln(
-          '# Bloc/cubit folders sit next to the preset\'s layers, so they',
+          '# The preset expands to the layers below. To change a layer,',
         )
         ..writeln(
-          '# get their own `bloc` layer: it may import what the UI may,',
+          '# list it under `layers:` with just the keys to change (e.g.',
         )
-        ..writeln(
-          '# and the UI may use it. Blocs inside a presentation/ folder',
-        )
-        ..writeln(
-          '# still count as `presentation` (the first matching layer wins).',
-        )
-        ..writeln('layers:')
-        ..writeln('  bloc:')
-        ..writeln(
-          '    patterns: [${blocFolders.map((f) => _quote('lib/**/$f/**')).join(', ')}]',
-        )
-        ..writeln('    allowed_imports: [${['bloc', ...uiImports].join(', ')}]')
-        ..writeln('  presentation:')
-        ..writeln(
-          '    allowed_imports: [${[...presentation.allowedImports, 'bloc'].join(', ')}]',
+        ..writeln('# `allowed_imports`); new layer names are added.');
+      if (preset == LayerPresets.featureFirst) {
+        b.writeln(
+          '# Feature layers are rediscovered from the folders on every run.',
         );
+      }
+      b.writeln('#');
+      b.writeln('# layers:');
+      for (final layer in layers.values) {
+        b
+          ..writeln('#   ${layer.name}:')
+          ..writeln(
+            '#     patterns: [${layer.patterns.map(_quote).join(', ')}]',
+          )
+          ..writeln(
+            '#     allowed_imports: [${layer.allowedImports.join(', ')}]',
+          );
+      }
+      if (blocPatterns.isNotEmpty) {
+        b
+          ..writeln()
+          ..writeln('# Bloc/cubit folders outside presentation/ hold UI logic,')
+          ..writeln('# so they belong to `presentation` too.')
+          ..writeln('layers:')
+          ..writeln('  presentation:')
+          ..writeln(
+            '    patterns: [${[...presentation!.patterns, ...blocPatterns].map(_quote).join(', ')}]',
+          );
+      }
+    } else {
+      final dropped = droppedLayers.map((l) => '`$l`').join(', ');
+      b
+        ..writeln('# The `$preset` preset without its $dropped layer:')
+        ..writeln(
+          '# `core/` folders hold only $coreFileCount of $libFileCount Dart '
+          'files.',
+        )
+        ..writeln('# For the full preset, replace `layers:` with')
+        ..writeln('# `preset: $preset`.')
+        ..writeln('layers:');
+      for (final layer in layers.values) {
+        if (droppedLayers.contains(layer.name)) continue;
+        final patterns = [
+          ...layer.patterns,
+          if (layer.name == 'presentation') ...blocPatterns,
+        ];
+        b
+          ..writeln('  ${layer.name}:')
+          ..writeln('    patterns: [${patterns.map(_quote).join(', ')}]')
+          ..writeln(
+            '    allowed_imports: [${layer.allowedImports.where((l) => !droppedLayers.contains(l)).join(', ')}]',
+          );
+      }
+      if (blocPatterns.isNotEmpty) {
+        b.writeln(
+          '# Bloc/cubit folders outside presentation/ belong to `presentation`.',
+        );
+      }
     }
     final featureRoot = preset == LayerPresets.featureFirst
         ? null
@@ -195,6 +231,26 @@ String buildInitConfig({
     ..writeln('ignore:');
   for (final pattern in _defaultIgnores) {
     b.writeln('  - ${_quote(pattern)}');
+  }
+  if (generatedFolders.isNotEmpty) {
+    b.writeln('  # Every file here starts with a generated-code header.');
+    for (final glob in generatedFolders) {
+      b.writeln('  - ${_quote(glob)}');
+    }
+  }
+  for (final folder in partlyGeneratedFolders) {
+    final hand = folder.handWritten;
+    final names = [
+      for (final f in hand.take(3)) p.posix.basename(f),
+      if (hand.length > 3) '+${hand.length - 3} more',
+    ].join(', ');
+    b
+      ..writeln(
+        '  # ${folder.generatedCount} generated files, but this would also '
+        'hide',
+      )
+      ..writeln('  # ${hand.length} hand-written one(s) ($names):')
+      ..writeln('  # - ${_quote(folder.glob)}');
   }
   b
     ..writeln()

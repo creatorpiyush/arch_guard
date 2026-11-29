@@ -5,14 +5,15 @@ A Riverpod app that still has a `bloc/` folder from before the migration:
 ```text
 lib/features/auth/
   domain/user.dart
-  data/auth_repository.dart
+  data/auth_repository.dart              ← imports bloc/auth_state.dart
   application/auth_service.dart
   bloc/auth_bloc.dart                    ← imports presentation/widgets/error_banner.dart
+  bloc/auth_state.dart
   presentation/login_page.dart           ← imports bloc/auth_bloc.dart
   presentation/widgets/error_banner.dart
 ```
 
-No preset has a layer for `bloc/`, so with `preset: riverpod` alone those files would belong to no layer and go unchecked.
+No preset pattern matches `bloc/` outside `presentation/`, so with `preset: riverpod` alone those files would belong to no layer and go unchecked.
 
 ## Let `init` write the config
 
@@ -22,27 +23,23 @@ Run from a clone of the repository (`git clone https://github.com/creatorpiyush/
 dart run arch_guard init example/cases/hybrid_layout --dry-run
 ```
 
-`init` finds the Riverpod layout (`application/` plus a `flutter_riverpod` dependency) and the `bloc/` folder next to it. It adds a `bloc` layer that may import what the UI may, and lets the UI import it. The generated [`arch_guard.yaml`](arch_guard.yaml) contains:
+`init` finds the Riverpod layout (`application/` plus a `flutter_riverpod` dependency) and the `bloc/` folder next to it. Blocs hold UI logic, so it adds `bloc/` to the `presentation` layer. The generated [`arch_guard.yaml`](arch_guard.yaml) contains:
 
 ```yaml
 # Layout: found domain/, data/, presentation/, application/ folders and a Riverpod dependency, plus bloc/ folders.
 preset: riverpod
 
 layers:
-  bloc:
-    patterns: ["lib/**/bloc/**"]
-    allowed_imports: [bloc, application, domain, data]
   presentation:
-    allowed_imports: [presentation, application, domain, data, bloc]
+    patterns: ["lib/**/presentation/**", "lib/**/bloc/**"]
 ```
 
 ```text
-First scan: 6 files
+First scan: 7 files
   domain        1 file(s)
   data          1 file(s)
   application   1 file(s)
-  presentation  2 file(s)
-  bloc          1 file(s)
+  presentation  4 file(s)
   1 layer violation(s), 0 circular dependency group(s)
 ```
 
@@ -56,12 +53,12 @@ dart run arch_guard example/cases/hybrid_layout
 
 ```text
 [!] LAYER BOUNDARY VIOLATIONS DETECTED (1):
-  ❌ Layer Violation: [bloc] lib/features/auth/bloc/auth_bloc.dart:2 -> [presentation] lib/features/auth/presentation/widgets/error_banner.dart
-     Rule: `bloc` may only import `bloc`, `application`, `domain`, `data`.
+  ❌ Layer Violation: [data] lib/features/auth/data/auth_repository.dart:1 -> [presentation] lib/features/auth/bloc/auth_state.dart
+     Rule: `data` may only import `data`, `domain`.
 ```
 
-Exit code `1`. `login_page.dart` using the bloc is fine; the bloc reaching back into a widget is not. Fix it by having the bloc emit an error state that the page shows.
+Exit code `1`. The bloc using a widget, and the page using the bloc, are both inside `presentation`, so they're fine. The repository building the old bloc state is not: data never sees the UI. Fix it by returning a domain `User` and letting the bloc build its own state.
 
-Blocs inside a `presentation/` folder (`presentation/bloc/`) still count as `presentation`: a file belongs to the first layer that matches, and the preset's layers come first.
+If you want blocs checked as a layer of their own, drop `"lib/**/bloc/**"` from `presentation` and add a `bloc` layer under `layers:` (for example `bloc: {patterns: ["lib/**/bloc/**"], allowed_imports: [bloc, application, domain]}`).
 
 Learn more: [Presets](https://creatorpiyush.github.io/arch_guard/presets.html)

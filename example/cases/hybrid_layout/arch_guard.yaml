@@ -24,16 +24,11 @@ preset: riverpod
 #     patterns: ["lib/**/presentation/**"]
 #     allowed_imports: [presentation, application, domain, data]
 
-# Bloc/cubit folders sit next to the preset's layers, so they
-# get their own `bloc` layer: it may import what the UI may,
-# and the UI may use it. Blocs inside a presentation/ folder
-# still count as `presentation` (the first matching layer wins).
+# Bloc/cubit folders outside presentation/ hold UI logic,
+# so they belong to `presentation` too.
 layers:
-  bloc:
-    patterns: ["lib/**/bloc/**"]
-    allowed_imports: [bloc, application, domain, data]
   presentation:
-    allowed_imports: [presentation, application, domain, data, bloc]
+    patterns: ["lib/**/presentation/**", "lib/**/bloc/**"]
 
 # lib/features/ holds feature folders. To also keep features
 # apart, so they import each other only through the files

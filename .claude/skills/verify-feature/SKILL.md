@@ -49,7 +49,7 @@ Check per surface, as relevant:
 | Workspace | Repeat on a copy of `example/cases/sample_workspace`. |
 | `expectArchitecture()` | Scenario with `test/architecture_test.dart` fails exactly when the CLI exits `1`. |
 | MCP | Pipe JSON-RPC into `$AG mcp <proj>`: `initialize`, then `tools/call` for `check` / `check_import` / `why` / `explain`. Errors come back as `isError`. |
-| Subcommands | `init --dry-run`, `why`, `affected` on the scenario if touched. |
+| Subcommands | `init --dry-run`, `why`, `affected` on the scenario if touched. For `init` changes, also run `init --dry-run` on a workspace copy with `bloc/` folders outside `presentation/`, a small `core/` folder, and a folder of files starting with `// GENERATED CODE`, and check the written config parses with no warnings. |
 | Binary | `dart compile exe bin/arch_guard.dart -o <scratch>/ag && <scratch>/ag <proj>`. Same output as `dart run`. |
 | IDE plugin | Scratch copy of `arch_guard_lint/` with `arch_guard` as a direct `path:` dependency (the analysis server ignores `pubspec_overrides.yaml`). Scratch app with `plugins: arch_guard_lint: path: <scratch plugin>` in `analysis_options.yaml`. `dart analyze` shows the diagnostic; quick fix applies. |
 | GitHub Action | Can't run locally. Read the `action.yml` change; CI self-tests it on `example/cases/sample_project`. Say so in the report. |
