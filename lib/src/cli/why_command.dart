@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import '../analysis/arch_analysis.dart';
 import '../graph/import_path.dart';
 import '../scanner/git_changes.dart';
-import 'analyze_command.dart' show checkProjectDir, printWarning;
+import 'cli_support.dart' show checkProjectDir, printWarning;
 
 /// Runs `arch_guard why <from> <to> [project_path]`: prints the shortest
 /// import path from a file or folder to a file, folder or package. Exits 1

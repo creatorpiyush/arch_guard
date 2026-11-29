@@ -16,7 +16,7 @@ import '../scanner/git_changes.dart';
 import '../scanner/import_reader.dart';
 import '../version.dart';
 import 'affected_command.dart';
-import 'analyze_command.dart' show checkProjectDir;
+import 'cli_support.dart' show checkProjectDir;
 
 /// Runs `arch_guard mcp [project_path]`: a Model Context Protocol server on
 /// stdin/stdout. Returns `0` when stdin closes.
@@ -347,7 +347,13 @@ class McpServer {
       case 'explain':
         final analysis = await _analyse();
         final file = arg('file');
-        if (DependencyExplainer.findFile(analysis.graph, file) == null) {
+        final String? found;
+        try {
+          found = DependencyExplainer.findFile(analysis.graph, file);
+        } on ArgumentError catch (e) {
+          throw FormatException('${e.message}. Give a longer path.');
+        }
+        if (found == null) {
           throw FormatException('no scanned file matches "$file".');
         }
         return DependencyExplainer.explainFile(

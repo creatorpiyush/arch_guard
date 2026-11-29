@@ -72,6 +72,22 @@ class GitChanges {
     ).trim();
   }
 
+  /// The content of project-relative [path] at commit [sha], or `null` when
+  /// the file did not exist there. Throws [GitException] when git is missing.
+  static String? fileAt(
+    String sha,
+    String path, {
+    required String projectRoot,
+  }) {
+    try {
+      // `./` makes the path relative to the project, not the repository.
+      return _git(['show', '$sha:./$path'], _real(projectRoot));
+    } on GitException catch (e) {
+      if (e.message.contains('needs git')) rethrow;
+      return null;
+    }
+  }
+
   /// Project-relative, `/`-separated paths of the files git knows under
   /// [projectRoot]: tracked, plus untracked files that are not ignored.
   /// Throws [GitException] when git fails.

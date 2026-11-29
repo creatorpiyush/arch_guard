@@ -51,7 +51,7 @@ To turn it off:
 # analysis_options.yaml
 plugins:
   arch_guard_lint:
-    version: ^0.2.0
+    version: ^0.4.0
     diagnostics:
       circular_dependency: false
 ```

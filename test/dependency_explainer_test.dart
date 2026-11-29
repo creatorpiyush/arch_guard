@@ -35,6 +35,35 @@ void main() {
       expect(DependencyExplainer.findFile(graph, 'ser.dart'), isNull);
     });
 
+    test('findFile rejects a short name that matches several files', () {
+      FileNode node(String path) =>
+          FileNode(relativePath: path, absolutePath: '/abs/$path');
+      final graph = DependencyGraph.fromScanResult(
+        ScanResult(
+          packageName: 'p',
+          files: {
+            'lib/models/user.dart': node('lib/models/user.dart'),
+            'lib/screens/user.dart': node('lib/screens/user.dart'),
+          },
+          edges: const [],
+        ),
+      );
+      expect(
+        () => DependencyExplainer.findFile(graph, 'user.dart'),
+        throwsA(
+          isA<ArgumentError>().having(
+            (e) => e.message,
+            'message',
+            contains('matches 2 files'),
+          ),
+        ),
+      );
+      expect(
+        DependencyExplainer.findFile(graph, 'models/user.dart'),
+        'lib/models/user.dart',
+      );
+    });
+
     test('explains target file dependencies and SCC membership', () {
       final mockResult = const ScanResult(
         packageName: 'explainer_pkg',

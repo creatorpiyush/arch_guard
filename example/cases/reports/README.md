@@ -1,4 +1,4 @@
-# Reports: HTML, Mermaid, DOT, JSON, SARIF, Markdown
+# Reports: HTML, Mermaid, DOT, JSON, SARIF, Markdown, Code Quality
 
 Every format, written for the [cycles](../cycles/README.md) case:
 
@@ -8,14 +8,17 @@ Run from a clone of the repository (`git clone https://github.com/creatorpiyush/
 dart run arch_guard example/cases/cycles -f all -o build/reports
 ```
 
+`-o` is relative to the project folder, so the files land in `example/cases/cycles/build/reports/`.
+
 | File | Format | Use it for |
 | :--- | :--- | :--- |
 | `dependency_graph.html` | `-f html` | Exploring the graph in a browser. Add `--offline` to inline every asset. |
 | `dependency_graph.mmd` | `-f mermaid` | Diagrams in GitHub or GitLab Markdown. |
-| `dependency_graph.dot` | `-f dot` | Graphviz: `dot -Tsvg build/reports/dependency_graph.dot > graph.svg`. |
+| `dependency_graph.dot` | `-f dot` | Graphviz: `dot -Tsvg example/cases/cycles/build/reports/dependency_graph.dot > graph.svg`. |
 | `dependency_graph.json` | `-f json` | Scripts and dashboards; cycles carry `scc.suggestedBreak`. |
 | `arch_guard.sarif` | `-f sarif` | GitHub Code Scanning; results point at the import line. |
 | `arch_guard_report.md` | `-f markdown` | PR comments and CI job summaries. |
+| `gl-code-quality-report.json` | `-f codequality` | GitLab merge request Code Quality widget. |
 
 `-f` can be repeated (`-f sarif -f markdown`). By default the graphs show only the cycles and the files next to them. Use `--scope all` for the full graph.
 

@@ -322,7 +322,9 @@ class ArchAnalysis {
         }
       } on GitException catch (e) {
         warnings.add(
-          'metrics: churn_since ignored: ${e.message}. Hotspots are ranked '
+          // GitChanges words its errors for --since, which wasn't passed.
+          'metrics: churn_since ignored: '
+          '${e.message.replaceFirst(RegExp(r'^--since:? '), '')}. Hotspots are ranked '
           'by coupling only.',
         );
       }
@@ -411,7 +413,14 @@ class ArchAnalysis {
         l.where((v) => touches(v.sourceFile)).toList();
     List<ModuleViolation> mod(List<ModuleViolation> l) =>
         l.where((v) => touches(v.sourceFile)).toList();
-    List<String> unusedIn(List<String> l) => l.where(touches).toList();
+    // A file also becomes unused when a changed (or deleted) file drops its
+    // last import of it, so keep files the changed files imported at the
+    // merge base.
+    final droppedImports = changed == null || (unused?.files.isEmpty ?? true)
+        ? const <String>{}
+        : _importedAtBase(root, since!, changed, scan);
+    List<String> unusedIn(List<String> l) =>
+        l.where((f) => touches(f) || droppedImports.contains(f)).toList();
     // A dependency problem is about its package: keep it when the pubspec
     // or any file of that package changed. Files of nested member packages
     // don't count for the root.
@@ -485,5 +494,36 @@ class ArchAnalysis {
               fixedModuleViolationCount: comparison.fixedModuleViolationCount,
             ),
     );
+  }
+
+  /// Files of [scan] that the [changed] files imported at the merge base of
+  /// [since]. Empty when git can't tell.
+  static Set<String> _importedAtBase(
+    String root,
+    String since,
+    Set<String> changed,
+    ScanResult scan,
+  ) {
+    try {
+      final sha = GitChanges.mergeBase(since, projectRoot: root);
+      final sources = {for (final f in scan.files.keys) f: ''};
+      for (final f in changed) {
+        if (!f.endsWith('.dart')) continue;
+        sources[f] = GitChanges.fileAt(sha, f, projectRoot: root) ?? '';
+      }
+      final before = ProjectScanner.scanSources(
+        packageName: scan.packageName,
+        sources: sources,
+        workspacePackages: {
+          for (final pkg in scan.packages) pkg.name: pkg.libPath,
+        },
+      );
+      return {
+        for (final e in before.edges)
+          if (changed.contains(e.from)) e.to,
+      };
+    } on GitException {
+      return const {};
+    }
   }
 }

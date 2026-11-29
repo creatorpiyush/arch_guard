@@ -95,6 +95,9 @@ class ProjectScanner {
       targetScanDirs.addAll(scanDirs);
     }
 
+    // Overlapping scan dirs (`lib` and `lib/src`) list the same file twice;
+    // read each file once so edges aren't counted twice.
+    final seenPaths = <String>{};
     for (final scanDir in targetScanDirs) {
       final dirPath = p.join(absRoot, scanDir);
       final dir = Directory(dirPath);
@@ -125,7 +128,7 @@ class ProjectScanner {
         final relPath = p
             .relative(entity.path, from: absRoot)
             .replaceAll('\\', '/');
-        if (!isExcluded(relPath)) {
+        if (!isExcluded(relPath) && seenPaths.add(relPath)) {
           dartFiles[entity] = relPath;
         }
       }
@@ -184,10 +187,14 @@ class ProjectScanner {
 
   /// Builds a [ScanResult] from file contents instead of the file system:
   /// [sources] maps project-relative `/` paths (e.g. `lib/a.dart`) to their
-  /// contents. A single package: no workspace discovery and no excludes.
+  /// contents. No workspace discovery and no excludes; pass
+  /// [workspacePackages] (member name -> lib path, e.g.
+  /// `{'core': 'packages/core/lib'}`) to resolve `package:` imports of
+  /// workspace members.
   static ScanResult scanSources({
     required String packageName,
     required Map<String, String> sources,
+    Map<String, String>? workspacePackages,
   }) {
     final files = <String, FileNode>{};
     final rawEdges = <_TempEdge>[];
@@ -198,7 +205,9 @@ class ProjectScanner {
         absolutePath: path,
         content: sources[path]!,
         packageName: packageName,
-        workspaceLibs: null,
+        workspaceLibs: workspacePackages == null || workspacePackages.isEmpty
+            ? null
+            : workspacePackages,
         files: files,
         edges: rawEdges,
         packageImports: packageImports,
@@ -231,7 +240,7 @@ class ProjectScanner {
         return (path) => '/$path'.contains(segment);
       }
     }
-    return Glob(pattern).matches;
+    return Glob(pattern, context: p.posix).matches;
   }
 
   /// Reads one file's directives into [files], [edges] and [packageImports].

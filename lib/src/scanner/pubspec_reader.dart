@@ -71,7 +71,10 @@ class PubspecReader {
             for (final entry in workspaceEntries) {
               // Normalized so `./packages/a` and `packages/a/` still match.
               workspaceGlobs.add(
-                Glob(p.posix.normalize(entry.toString().replaceAll('\\', '/'))),
+                Glob(
+                  p.posix.normalize(entry.toString().replaceAll('\\', '/')),
+                  context: p.posix,
+                ),
               );
             }
           }
@@ -87,7 +90,7 @@ class PubspecReader {
     final isExplicitWorkspace = workspaceGlobs.isNotEmpty;
     final memberGlobs = isExplicitWorkspace
         ? workspaceGlobs
-        : defaultMemberPatterns.map((pattern) => Glob(pattern)).toList();
+        : [for (final g in defaultMemberPatterns) Glob(g, context: p.posix)];
 
     final ignoredDirs = {
       '.dart_tool',

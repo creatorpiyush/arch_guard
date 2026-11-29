@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import '../graph/affected_files.dart';
 import '../scanner/git_changes.dart';
 import '../scanner/project_scanner.dart';
-import 'analyze_command.dart' show checkProjectDir;
+import 'cli_support.dart' show checkProjectDir;
 
 const _scanDirs = ['lib', 'test', 'integration_test'];
 
@@ -34,9 +34,6 @@ Future<int> runAffected(ArgResults args) async {
     );
   } on GitException catch (e) {
     stderr.writeln('Error: ${e.message}');
-    return 2;
-  } on FileSystemException catch (e) {
-    stderr.writeln('Error: ${e.message}: ${e.path}');
     return 2;
   }
 

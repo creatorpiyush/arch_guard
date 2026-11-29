@@ -56,7 +56,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `-f`, `--format` | `text` | `text`, `html`, `mermaid`, `dot`, `json`, `sarif`, `markdown`, `codequality` or `all`. Repeatable. See [Output formats](#output-formats). |
-| `-o`, `--output` | `arch_guard_output` | Folder for report files. |
+| `-o`, `--output` | `arch_guard_output` | Folder for report files. A relative path is relative to the project folder, not the current folder. |
 | `--no-graph-diff` | | With `--since`, skip the [What this change adds](#what-this-change-adds) comparison (and its checkout of the merge base). `--watch` re-runs always skip it. |
 | `--json` | off | Print the JSON report (the same as `-f json`) to stdout and nothing else, for scripts and AI agents. The usual report and warnings go to stderr. The exit code is unchanged. |
 | `--scope` | `cycles` | What graphs show: `cycles` (each cycle plus the files one import away) or `all` (the full graph). |
@@ -104,6 +104,7 @@ The report ends with `Only problems touching 7 file(s) changed since origin/main
 
 - The whole project is still scanned, because a cycle needs the full graph.
 - A `max_fan_in` violation counts when a changed file imports the over-limit file.
+- An unused file counts when a changed or deleted file imported it at the merge base, so a change that drops a file's last import is caught.
 - In CI, check out with full history (`fetch-depth: 0`). See [CI](ci.md#large-repositories-only-changed-files).
 - When git fails, for example on an unknown ref, the run exits `2`.
 
@@ -158,7 +159,7 @@ Why is this file in a cycle? What does it import, and what imports it?
 arch_guard --explain lib/services/auth_service.dart
 ```
 
-The path can be shortened to its last folders (`services/auth_service.dart`). When no scanned file matches, the run exits `64`.
+The path can be shortened to its last folders (`services/auth_service.dart`). When no scanned file matches, the run exits `64`. When the shortened path matches several files, it exits `64` and lists them; give a longer path.
 
 ## Output formats
 
@@ -287,7 +288,7 @@ See the [why example](https://github.com/creatorpiyush/arch_guard/tree/main/exam
 | :---: | :--- | :--- | :--- |
 | `0` | No problems (or none new, with a baseline). | Done, also when nothing is affected. | Found a chain. |
 | `1` | Cycles, layer violations or other rule failures. | – | No chain. |
-| `2` | Missing directory (or a file given instead), unreadable project, `arch_guard.yaml` that is not valid YAML, invalid baseline, or git failed for `--since`. | Git failed. | The project could not be scanned. |
+| `2` | Missing directory (or a file given instead), unreadable project, `arch_guard.yaml` that is not valid YAML, invalid baseline, git failed for `--since`, or a file system error (an unreadable folder, an `-o` folder that can't be created, a baseline that can't be written). | Git failed, or a file system error. | The project could not be scanned. |
 | `64` | Bad flags or arguments. | Bad flags, or no `--since`. | Bad arguments. |
 
 ## Standalone binaries

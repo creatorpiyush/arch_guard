@@ -90,6 +90,7 @@ void main() {
     final a = await analyse();
     expect(a.churn, isNull);
     expect(a.warnings, contains(startsWith('metrics: churn_since ignored: ')));
+    expect(a.warnings.where((w) => w.contains('--since')), isEmpty);
     expect(a.hotspots.first.file, 'lib/hub.dart');
   });
 

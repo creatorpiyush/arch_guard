@@ -24,6 +24,22 @@ void main() {
       expect(edges(mem), edges(disk));
     });
 
+    test('overlapping scan dirs read each file once', () async {
+      final dir = Directory.systemTemp.createTempSync('arch_guard_overlap_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync('name: app\n');
+      File(p.join(dir.path, 'lib', 'src', 'a.dart'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync("import 'b.dart';\n");
+      File(p.join(dir.path, 'lib', 'src', 'b.dart')).writeAsStringSync('');
+      final result = await ProjectScanner(
+        rootPath: dir.path,
+        scanDirs: ['lib', 'lib/src'],
+      ).scan();
+      expect(result.files, hasLength(2));
+      expect(result.edges, hasLength(1));
+    });
+
     test('scanSources attaches ignore codes to edges and package imports', () {
       final r = ProjectScanner.scanSources(
         packageName: 'app',

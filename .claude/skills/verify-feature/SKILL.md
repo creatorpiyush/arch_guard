@@ -42,7 +42,7 @@ Check per surface, as relevant:
 | :--- | :--- |
 | Text | Message names file, line, and the fix. Exit `0/1/2/64` correct. Bad flag value exits `64`. |
 | JSON | `jq . <out>/*.json` parses; new fields present. |
-| SARIF / Code Quality | Valid JSON, 1-based lines, only new problems when a baseline exists. |
+| SARIF / Code Quality | Valid JSON, 1-based lines. With a baseline, Code Quality lists only new problems; SARIF keeps known ones with `baselineState: unchanged`. |
 | Markdown | Read the raw Markdown: tables well formed, sections in order. Report GitHub rendering as not run unless you can render it. |
 | HTML | Open `<out>/*.html` in Chrome (chrome-devtools MCP or `open`). No console errors; works offline. |
 | `--since` | Run `--since main` on the change branch. Only changed files reported. The graph diff and scorecard appear only with `-f markdown`, `-f json` or `-f all`, not in text output. Negatives: a change that moves no totals, a run without `--since`, a git-ignored file. `git worktree list` shows no leftover worktree afterwards. |

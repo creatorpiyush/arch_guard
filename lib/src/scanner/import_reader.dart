@@ -55,6 +55,14 @@ class ImportReader {
     required String importingFileRelativePath,
     Map<String, String>? workspacePackages,
   }) {
+    // `my%20file.dart` names `my file.dart` on disk.
+    if (uri.contains('%')) {
+      try {
+        uri = Uri.decodeFull(uri);
+      } on ArgumentError {
+        // A stray `%` that isn't an escape: keep the URI as written.
+      }
+    }
     if (uri.startsWith('dart:')) {
       return null;
     }
@@ -257,7 +265,7 @@ class _DirectiveScanner {
     return (uris: uris, firstWord: firstWord);
   }
 
-  /// Skips `@name`, `@prefix.name` or `@name(...)` metadata.
+  /// Skips `@name`, `@prefix.name`, `@name<T>(...)` or `@name(...)` metadata.
   void _skipAnnotation() {
     pos++; // '@'
     while (true) {
@@ -273,6 +281,18 @@ class _DirectiveScanner {
       break;
     }
     _skipTrivia();
+    // Type arguments: `@Foo<Map<String, int>>()`.
+    if (src.startsWith('<', pos)) {
+      var depth = 0;
+      while (!_atEnd) {
+        _skipTrivia();
+        if (_atEnd) break;
+        final c = src[pos++];
+        if (c == '<') depth++;
+        if (c == '>' && --depth == 0) break;
+      }
+      _skipTrivia();
+    }
     if (src.startsWith('(', pos)) {
       var depth = 0;
       while (!_atEnd) {

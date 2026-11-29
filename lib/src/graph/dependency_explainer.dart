@@ -3,17 +3,28 @@ import 'dependency_graph.dart';
 
 /// Explains dependency paths and SCC membership for individual target files.
 class DependencyExplainer {
-  /// The scanned path [targetFile] refers to: an exact match, or a path
-  /// ending in `/<targetFile>`. Null when no scanned file matches.
+  /// The scanned path [targetFile] refers to: an exact match, or the one
+  /// path ending in `/<targetFile>`. Null when no scanned file matches.
+  /// Throws [ArgumentError] when several files end in `/<targetFile>`.
   static String? findFile(DependencyGraph graph, String targetFile) {
     final target = targetFile.replaceAll('\\', '/');
     final paths = graph.scanResult.nodePaths;
-    return paths.contains(target)
-        ? target
-        : paths.where((path) => path.endsWith('/$target')).firstOrNull;
+    if (paths.contains(target)) return target;
+    final matches = paths.where((path) => path.endsWith('/$target')).toList();
+    if (matches.length > 1) {
+      final more = matches.length > 5 ? ', ...' : '';
+      throw ArgumentError(
+        '"$targetFile" matches ${matches.length} files: '
+        '${matches.take(5).join(', ')}$more',
+      );
+    }
+    return matches.firstOrNull;
   }
 
   /// Explains a target file within the given dependency graph and detected cycles.
+  ///
+  /// Throws [ArgumentError] when [targetFile] is a short name that matches
+  /// several files, like [findFile].
   static String explainFile({
     required String targetFile,
     required DependencyGraph graph,

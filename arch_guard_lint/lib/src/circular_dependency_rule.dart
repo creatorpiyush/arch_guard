@@ -13,6 +13,8 @@ import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import 'project_rules.dart';
+
 /// Warns on the one import whose removal breaks (or shrinks most) each
 /// circular dependency in the package's `lib/`.
 class CircularDependencyRule extends AnalysisRule {
@@ -253,11 +255,30 @@ class _PackageCycles {
       scan,
     ).findCircularDependencies();
 
-    final baselineFile = _file(root, defaultBaselineFileName);
+    // In a workspace the CLI runs at the root, so the baseline lives there
+    // and lists paths like `packages/x/lib/a.dart`.
+    final baselineRoot = ProjectRules.configRoot(root);
+    final memberPrefix = baselineRoot == root
+        ? ''
+        : '${ctx.split(ctx.relative(root.path, from: baselineRoot.path)).join('/')}/';
+    final baselineFile = _file(baselineRoot, defaultBaselineFileName);
     if (baselineFile.exists) {
       try {
-        cycles = Baseline.fromJson(
+        final saved = Baseline.fromJson(
           jsonDecode(baselineFile.readAsStringSync()),
+        );
+        // A baseline cycle can span members; the lint sees only this
+        // member's part of it, which the CLI's subset rule also accepts.
+        final memberCycles = [
+          for (final c in saved.cycles)
+            {
+              for (final f in c)
+                if (f.startsWith(memberPrefix))
+                  f.substring(memberPrefix.length),
+            },
+        ]..removeWhere((c) => c.isEmpty);
+        cycles = Baseline(
+          cycles: memberCycles,
         ).compare(cycles: cycles, layerViolations: const []).newCycles;
       } catch (_) {
         // A broken baseline is reported by the CLI; ignore it here.

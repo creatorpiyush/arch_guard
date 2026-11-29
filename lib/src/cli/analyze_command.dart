@@ -15,6 +15,7 @@ import '../graph/dependency_explainer.dart';
 import '../graph/grouped_graph.dart';
 import '../reporters/text_reporter.dart';
 import '../scanner/git_changes.dart';
+import 'cli_support.dart';
 import 'watch_command.dart';
 
 /// The arguments of each `--watch` re-run: [args] without `--watch`, and
@@ -26,8 +27,13 @@ List<String> watchRunArgs(List<String> args) => [
 
 /// Runs the default command, `arch_guard [project_path] [options]`: analyses
 /// the project, prints the report, writes the requested exports and returns
-/// the exit code. [args] are the raw arguments, passed on to `--watch` runs.
-Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
+/// the exit code. [args] are the raw arguments, passed to [runOnce] on each
+/// `--watch` run.
+Future<int> runAnalyze(
+  ArgResults argResults,
+  List<String> args, {
+  required Future<int> Function(List<String>) runOnce,
+}) async {
   final watch = argResults['watch'] as bool;
   final rest = argResults.rest;
   final projectPath = rest.isNotEmpty ? rest.first : '.';
@@ -86,6 +92,7 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
       args: watchRunArgs(args),
       projectRoot: absProjectPath,
       baselineRelativePath: p.split(baseline).join('/'),
+      runOnce: runOnce,
     );
   }
 
@@ -226,7 +233,14 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
 
   // If explain target is specified, print explanation and exit
   if (explainTarget != null && explainTarget.isNotEmpty) {
-    if (DependencyExplainer.findFile(graph, explainTarget) == null) {
+    final String? found;
+    try {
+      found = DependencyExplainer.findFile(graph, explainTarget);
+    } on ArgumentError catch (e) {
+      stderr.writeln('Error: --explain: ${e.message}. Give a longer path.');
+      return 64;
+    }
+    if (found == null) {
       stderr.writeln(
         'Error: --explain: no scanned file matches "$explainTarget".',
       );
@@ -380,7 +394,6 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
     out.writeln();
   }
 
-  final unusedFiles = analysis.unusedFiles;
   final newUnusedFiles = analysis.newUnusedFiles;
   if (newUnusedFiles.isNotEmpty) {
     // Report-only by default: not red unless it fails the run.
@@ -422,7 +435,6 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
   }
 
   final maxSccSize = config.maxSccSize;
-  final oversizedSccs = analysis.oversizedCycles;
   final newOversizedSccs = analysis.newOversizedCycles;
 
   if (comparison != null) {
@@ -499,33 +511,8 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
     out.writeln();
   }
 
-  String jsonReport() => JsonExporter.export(
-    result: scanResult,
-    cycles: cycles,
-    layerViolations: layerViolations.map((v) => v.toJson()).toList(),
-    packageViolations: packageViolations.map((v) => v.toJson()).toList(),
-    metricViolations: metricViolations.map((v) => v.toJson()).toList(),
-    hotspots: [
-      for (final m in analysis.hotspots)
-        {
-          ...m.toJson(),
-          if (analysis.churn case final churn?) 'commits': churn[m.file] ?? 0,
-        },
-    ],
-    churnSince: analysis.churn == null ? null : config.churnSince,
-    workspaceViolations: workspaceViolations.map((v) => v.toJson()).toList(),
-    moduleViolations: config.modules == null
-        ? null
-        : moduleViolations.map((v) => v.toJson()).toList(),
-    unusedFiles: config.unusedFilesEnabled ? unusedFiles : null,
-    dependencyProblems: config.pubspecCheckEnabled
-        ? [for (final d in analysis.dependencyProblems) d.toJson()]
-        : null,
-    since: since,
-    changedFiles: analysis.changedFiles,
-    graphDiffRequested: diffWanted,
-    graphDiff: analysis.graphDiff?.toJson(),
-  );
+  String jsonReport() =>
+      JsonExporter.fromAnalysis(analysis, graphDiffRequested: diffWanted);
   if (jsonStdout) stdout.writeln(jsonReport());
 
   final exportAll = formats.contains('all');
@@ -594,23 +581,9 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
     }
 
     String? sarif;
-    String sarifReport() => sarif ??= SarifExporter.export(
-      result: scanResult,
-      cycles: cycles,
-      layerViolations: layerViolations,
-      packageViolations: packageViolations,
-      metricViolations: metricViolations,
-      workspaceViolations: workspaceViolations,
-      moduleViolations: moduleViolations,
-      baseline: comparison,
-      oversizedCycles: oversizedSccs,
-      maxSccSize: maxSccSize,
+    String sarifReport() => sarif ??= SarifExporter.fromAnalysis(
+      analysis,
       failOnCycle: failOnCycle,
-      failOnLayerViolation: config.failOnLayerViolation,
-      unusedFiles: unusedFiles,
-      failOnUnusedFiles: config.failOnUnusedFiles,
-      dependencyProblems: analysis.dependencyProblems,
-      failOnDependencyProblems: config.failOnDependencyProblems,
       uriPrefix: _repoRelativePrefix(absProjectPath),
     );
 
@@ -633,30 +606,7 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
 
     if (exportAll || formats.contains('markdown')) {
       final markdownPath = p.join(absOutputDir, 'arch_guard_report.md');
-      final markdownContent = MarkdownExporter.export(
-        result: scanResult,
-        cycles: cycles,
-        layerViolations: layerViolations,
-        packageViolations: packageViolations,
-        metricViolations: metricViolations,
-        hotspots: analysis.hotspots,
-        workspaceViolations: workspaceViolations,
-        moduleViolations: moduleViolations,
-        baseline: comparison,
-        oversizedCycles: oversizedSccs,
-        maxSccSize: maxSccSize,
-        since: since,
-        changedFileCount: analysis.changedFiles?.length,
-        unusedFiles: config.unusedFilesEnabled ? unusedFiles : null,
-        failOnUnusedFiles: config.failOnUnusedFiles,
-        dependencyProblems: config.pubspecCheckEnabled
-            ? analysis.dependencyProblems
-            : null,
-        failOnDependencyProblems: config.failOnDependencyProblems,
-        graphDiff: analysis.graphDiff,
-        churn: analysis.churn,
-        churnSince: config.churnSince,
-      );
+      final markdownContent = MarkdownExporter.fromAnalysis(analysis);
       File(markdownPath).writeAsStringSync(markdownContent);
       out.writeln('Exported Markdown summary to: $markdownPath');
     }
@@ -705,34 +655,9 @@ Future<int> runAnalyze(ArgResults argResults, List<String> args) async {
     return 0;
   }
 
-  if (newPackageViolations.isNotEmpty ||
-      newMetricViolations.isNotEmpty ||
-      newWorkspaceViolations.isNotEmpty ||
-      newModuleViolations.isNotEmpty) {
-    return 1;
-  }
-
-  if (newViolations.isNotEmpty && config.failOnLayerViolation) {
-    return 1;
-  }
-
-  if (newOversizedSccs.isNotEmpty) {
-    return 1;
-  }
-
-  if (config.failOnUnusedFiles && newUnusedFiles.isNotEmpty) {
-    return 1;
-  }
-
-  if (config.failOnDependencyProblems && newDependencyProblems.isNotEmpty) {
-    return 1;
-  }
-
-  if (newCycles.isNotEmpty && failOnCycle) {
-    return 1;
-  }
-
-  return 0;
+  // Same rules as expectArchitecture(), so a test passes exactly when
+  // the CLI exits 0.
+  return analysis.failures(failOnCycle: failOnCycle).isEmpty ? 0 : 1;
 }
 
 /// `a, b and c`.
@@ -759,23 +684,4 @@ String _repoRelativePrefix(String absProjectPath) {
     if (parent.path == dir.path) return '';
     dir = parent;
   }
-}
-
-/// Prints an error to stderr and returns false when [absProjectPath] is not
-/// a folder (missing, or a file).
-bool checkProjectDir(String absProjectPath) {
-  if (Directory(absProjectPath).existsSync()) return true;
-  stderr.writeln(
-    File(absProjectPath).existsSync()
-        ? 'Error: "$absProjectPath" is a file; pass the project folder.'
-        : 'Error: Project directory "$absProjectPath" does not exist.',
-  );
-  return false;
-}
-
-/// Prints a yellow `Warning:` line to stderr.
-void printWarning(String message, bool useColor) {
-  final cYellow = useColor ? '\x1B[33m' : '';
-  final cReset = useColor ? '\x1B[0m' : '';
-  stderr.writeln('${cYellow}Warning:$cReset $message');
 }
