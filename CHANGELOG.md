@@ -1,4 +1,4 @@
-# Unreleased
+# 1.27.1
 
 - **Fix: a relative import with more `../` than its folder depth was dropped.** Dart stops such an import at the package's `lib/` folder (`../../../common/x.dart` from `lib/a/b.dart` is `lib/common/x.dart`), but arch_guard resolved it to a path outside the package and lost the edge. Imported files were reported as unused, and cycles, layer and module violations through them were missed. This also affected `affected`, the MCP `check_import` tool and the IDE plugin. `package:app/../x.dart` resolves the same way.
 - **Fix: a cycle with hundreds of files printed every path on one line.** The text report now lists the first 10 additional files and `(+N more; -f json lists all)`.
