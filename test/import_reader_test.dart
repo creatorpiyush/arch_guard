@@ -249,5 +249,51 @@ export r'c.dart';
       );
       expect(res, equals('lib/models/user.dart'));
     });
+
+    test(
+      'a relative import climbing above lib/ stops at lib/, as Dart does',
+      () {
+        String? resolve(String from, String uri) => ImportReader.resolveUri(
+          uri: uri,
+          packageName: 'shop',
+          importingFileRelativePath: from,
+          workspacePackages: {'shop': 'apps/shop/lib'},
+        );
+        // Dart resolves package:shop/bootstrap.dart + this URI to
+        // package:shop/common/tracking/analytics.dart.
+        expect(
+          resolve(
+            'apps/shop/lib/bootstrap.dart',
+            '../../../../../../../../common/tracking/analytics.dart',
+          ),
+          'apps/shop/lib/common/tracking/analytics.dart',
+        );
+        expect(
+          resolve(
+            'apps/shop/lib/features/main/pages/main_page.dart',
+            '../../../../../../common/widgets/dialog.dart',
+          ),
+          'apps/shop/lib/common/widgets/dialog.dart',
+        );
+        expect(
+          resolve('apps/shop/lib/a.dart', 'package:shop/../b.dart'),
+          'apps/shop/lib/b.dart',
+        );
+        // Outside lib/ the URI is a file path, so nothing is clamped.
+        expect(
+          resolve('apps/shop/test/a_test.dart', '../lib/a.dart'),
+          'apps/shop/lib/a.dart',
+        );
+      },
+    );
+
+    test('clamps at lib/ in a single-package project too', () {
+      final res = ImportReader.resolveUri(
+        uri: '../../models/user.dart',
+        packageName: 'my_app',
+        importingFileRelativePath: 'lib/main.dart',
+      );
+      expect(res, 'lib/models/user.dart');
+    });
   });
 }

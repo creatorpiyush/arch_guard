@@ -74,7 +74,7 @@ t=$(arch_guard affected --since origin/main); [ -n "$t" ] && dart test $t
 
 Nothing reachable from an entry point imports it. Common reasons:
 
-- It is used only from a folder that isn't scanned, such as `bin/` or `test/`. Scan that folder too (`--scan-dir lib --scan-dir bin`).
+- It is used only from a folder that isn't scanned, such as `bin/` or `test/`. Scan that folder too (`--scan-dir lib --scan-dir bin`; in a workspace, give the member path: `--scan-dir packages/core/bin`).
 - Your app starts from a file that isn't a default entry point. Add it under `unused_files: entry_points`.
 - It is reached only through code generation or reflection. Add it under `entry_points`.
 

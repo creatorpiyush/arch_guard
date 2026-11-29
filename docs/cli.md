@@ -38,7 +38,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--scan-dir` | `lib` | Folder to scan, relative to the project root. Repeatable. |
+| `--scan-dir` | `lib` | Folder to scan, relative to the project root. Repeatable. In a workspace, members always scan `lib`; to add a member's tests, give its path (`--scan-dir packages/core/test`). A missing folder prints a warning. |
 | `--exclude` | generated files | Glob of files to leave out, on top of `*.g.dart`, `*.freezed.dart` and other generated files. Repeatable. |
 | `--[no-]workspace` | on | Find the members of a Dart workspace or Melos-style monorepo and scan them all. |
 
