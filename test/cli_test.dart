@@ -27,6 +27,34 @@ void main() {
       expect(code, equals(2));
     });
 
+    test('an unknown preset exits 2', () async {
+      File(p.join(outDir.path, 'pubspec.yaml')).writeAsStringSync('name: x\n');
+      File(
+        p.join(outDir.path, 'arch_guard.yaml'),
+      ).writeAsStringSync('preset: clean_architectur\n');
+      expect(await runCli([outDir.path]), equals(2));
+    });
+
+    test('SARIF paths keep the folder case of a subfolder project', () async {
+      Directory(p.join(outDir.path, '.git')).createSync();
+      final app = p.join(outDir.path, 'packages', 'MyApp');
+      File(p.join(app, 'pubspec.yaml'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('name: my_app\n');
+      File(p.join(app, 'lib', 'a.dart'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync("import 'b.dart';\n");
+      File(
+        p.join(app, 'lib', 'b.dart'),
+      ).writeAsStringSync("import 'a.dart';\n");
+      final reports = p.join(outDir.path, 'reports');
+      await runCli([app, '-f', 'sarif', '-o', reports]);
+      final sarif = File(
+        p.join(reports, 'arch_guard.sarif'),
+      ).readAsStringSync();
+      expect(sarif, contains('"uri": "packages/MyApp/lib/'));
+    });
+
     test('--explain with an ambiguous short name exits 64', () async {
       File(p.join(outDir.path, 'pubspec.yaml')).writeAsStringSync('name: x\n');
       for (final d in ['a', 'b']) {

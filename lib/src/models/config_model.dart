@@ -132,8 +132,9 @@ class ArchGuardConfig {
   final String? sourcePath;
 
   /// Set when `arch_guard.yaml` (or `dep_graph.yaml`) exists but can't be
-  /// read as a YAML map. Its rules are then all missing, so a run must not
-  /// pass on it: `ArchAnalysis.run` throws a [FormatException] with this text.
+  /// read as a YAML map, or names an unknown `preset:`. Rules are then
+  /// missing, so a run must not pass on it: `ArchAnalysis.run` throws a
+  /// [FormatException] with this text.
   /// The same problem is also in [warnings].
   final String? loadError;
 
@@ -314,6 +315,7 @@ class ArchGuardConfig {
     required String sourcePath,
     required List<String> warnings,
   }) {
+    String? loadError;
     for (final key in raw.keys) {
       if (!knownKeys.contains(key.toString())) {
         warnings.add(
@@ -540,10 +542,12 @@ class ArchGuardConfig {
         warnings: warnings,
       );
       if (presetLayers == null) {
-        warnings.add(
-          '$source: unknown preset `$rawPreset` (expected one of: '
-          '${LayerPresets.names.join(', ')}).',
-        );
+        // A typo here turns every preset layer off, so the run must not pass.
+        final message =
+            '$source: unknown preset `$rawPreset` (expected one of: '
+            '${LayerPresets.names.join(', ')}).';
+        warnings.add(message);
+        loadError = message;
       } else {
         preset = rawPreset;
         layersMap.addAll(presetLayers);
@@ -631,6 +635,7 @@ class ArchGuardConfig {
     }
 
     return ArchGuardConfig(
+      loadError: loadError,
       ignorePatterns: ignores,
       layers: layersMap,
       preset: preset,

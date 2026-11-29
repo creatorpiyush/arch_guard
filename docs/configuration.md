@@ -6,7 +6,7 @@ title: Configuration
 
 arch_guard reads `arch_guard.yaml` in the project root, or an `arch_guard:` section in `pubspec.yaml`. The quickest start is `arch_guard init`, which writes the file for you (see [Presets](presets.md)).
 
-A wrong key or value gives a warning and is skipped. An `arch_guard.yaml` that is not valid YAML stops the run with exit `2` (and fails `expectArchitecture()`), because none of its rules could be checked.
+A wrong key or value gives a warning and is skipped. An `arch_guard.yaml` that is not valid YAML, or that names an unknown `preset:`, stops the run with exit `2` (and fails `expectArchitecture()`), because its rules could not be checked.
 
 ## Layers in one minute
 

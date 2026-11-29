@@ -137,6 +137,9 @@ class GraphDiff {
         }(),
     };
 
+    // A member imported via `package:` is also a graph edge, listed under
+    // new member dependencies; don't list it again as a new package.
+    final members = {for (final pkg in after.packages) pkg.name};
     final groupEdges = <NewGroupEdge>[];
     final packages = <NewGroupPackage>[];
     for (final kind in graphDiffKinds) {
@@ -168,7 +171,7 @@ class GraphDiff {
 
       Set<(String, String)> used(ScanResult s) => {
         for (final i in s.packageImports)
-          if (!i.package.startsWith('dart:'))
+          if (!i.package.startsWith('dart:') && !members.contains(i.package))
             if (group(i.file) case final g?) (g, i.package),
       };
       for (final (g, pkg) in used(

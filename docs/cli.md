@@ -288,7 +288,7 @@ See the [why example](https://github.com/creatorpiyush/arch_guard/tree/main/exam
 | :---: | :--- | :--- | :--- |
 | `0` | No problems (or none new, with a baseline). | Done, also when nothing is affected. | Found a chain. |
 | `1` | Cycles, layer violations or other rule failures. | – | No chain. |
-| `2` | Missing directory (or a file given instead), unreadable project, `arch_guard.yaml` that is not valid YAML, invalid baseline, git failed for `--since`, or a file system error (an unreadable folder, an `-o` folder that can't be created, a baseline that can't be written). | Git failed, or a file system error. | The project could not be scanned. |
+| `2` | Missing directory (or a file given instead), unreadable project, `arch_guard.yaml` that is not valid YAML or names an unknown `preset:`, invalid baseline, git failed for `--since`, or a file system error (an unreadable folder, an `-o` folder that can't be created, a baseline that can't be written). | Git failed, or a file system error. | The project could not be scanned. |
 | `64` | Bad flags or arguments. | Bad flags, or no `--since`. | Bad arguments. |
 
 ## Standalone binaries

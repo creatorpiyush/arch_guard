@@ -159,6 +159,30 @@ void main() {
     expect(d.groupEdges.map((e) => '${e.kind} ${e.from} ${e.to}'), [
       'member a b',
     ]);
+
+    // Through `package:b`: one member edge, and b is not a new package.
+    ScanResult scanWs(Map<String, String> src) => withMembers(
+      ProjectScanner.scanSources(
+        packageName: 'root',
+        sources: src,
+        workspacePackages: {for (final m in members) m.name: m.libPath},
+      ),
+    );
+    final viaPackage = GraphDiff.compute(
+      base: 'abc',
+      before: scanWs({fa: '', fb: ''}),
+      after: scanWs({
+        fa: "import 'package:b/b.dart';\nimport 'package:http/http.dart';\n",
+        fb: '',
+      }),
+      config: _config(''),
+    );
+    expect(viaPackage.groupEdges.map((e) => '${e.kind} ${e.from} ${e.to}'), [
+      'member a b',
+    ]);
+    expect(viaPackage.packages.map((x) => '${x.group} ${x.package}'), [
+      'a http',
+    ]);
   });
 
   test('restrictTo drops files, edges and package imports', () {
