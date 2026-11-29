@@ -170,11 +170,16 @@ layers:
       expect(config.warnings.single, contains('found no feature folders'));
     });
 
-    test('unknown preset is reported and ignored', () {
+    test('unknown preset is a load error, so the run cannot pass', () {
       final config = parse('preset: hexagonal');
       expect(config.preset, isNull);
       expect(config.layers, isEmpty);
       expect(config.warnings.single, contains('unknown preset `hexagonal`'));
+      expect(config.loadError, contains('unknown preset `hexagonal`'));
+    });
+
+    test('a preset that is not a name is a load error too', () {
+      expect(parse('preset: [bloc]').loadError, contains('preset name'));
     });
   });
 

@@ -673,11 +673,14 @@ String _resolve(String absProjectPath, String path) =>
 /// so SARIF locations resolve from the repository root. Empty when the
 /// project is the repository root or not inside a git repository.
 String _repoRelativePrefix(String absProjectPath) {
-  var dir = Directory(absProjectPath);
+  // The real path keeps the folder names' case; `p.canonicalize` lowercases
+  // them on Windows, and GitHub matches SARIF paths case-sensitively.
+  final real = Directory(absProjectPath).resolveSymbolicLinksSync();
+  var dir = Directory(real);
   while (true) {
     final git = p.join(dir.path, '.git');
     if (FileSystemEntity.typeSync(git) != FileSystemEntityType.notFound) {
-      final rel = p.relative(absProjectPath, from: dir.path);
+      final rel = p.relative(real, from: dir.path);
       return rel == '.' ? '' : '${p.split(rel).join('/')}/';
     }
     final parent = dir.parent;
