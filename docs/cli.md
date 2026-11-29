@@ -25,7 +25,7 @@ arch_guard why <from> <to> [project_path]    # show the import chain from A to B
 | Command | What it does | Exits `1` when |
 | :--- | :--- | :--- |
 | [`arch_guard`](#options) | Scans the project and checks every rule. | There are problems (only new ones, with a baseline). |
-| [`init`](#init) | Detects your layout and writes `arch_guard.yaml`. | – |
+| [`init`](#init) | Detects your layout and writes `arch_guard.yaml`. | `arch_guard.yaml` already exists (pass `--force` to overwrite it or `--dry-run` to preview). |
 | [`affected`](#tests-affected-by-a-branch) | Prints the test files changed code can reach. | – |
 | [`why`](#why-does-a-depend-on-b) | Prints the shortest import chain between two files, folders or packages. | There is no such chain. |
 | [`mcp`](ai.html#mcp-server) | Runs an MCP server on stdin/stdout for AI coding agents. | – |
@@ -46,7 +46,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--[no-]fail-on-cycle` | on | Exit `1` when there are cycles. Other rules still fail the run when it is off. |
+| `--[no-]fail-on-cycle` | on | Exit `1` when there are cycles, including loops between workspace members. Other rules still fail the run when it is off. |
 | `--baseline <file>` | `arch_guard_baseline.json` | Problems in this file are known and don't fail the run. |
 | `--update-baseline` | | Write today's problems to the baseline and exit `0`. |
 | `--since <ref>` | | Report only problems in files changed since the merge base with `<ref>`. See [below](#only-files-changed-on-this-branch). |
@@ -169,7 +169,7 @@ The path can be shortened to its last folders (`services/auth_service.dart`). Wh
 | `html` | `dependency_graph.html` | Exploring the graph: search, click a cycle to focus it, see each file's imports. |
 | `mermaid` | `.mmd` | Diagrams in GitHub or GitLab Markdown. |
 | `dot` | `.dot` | Graphviz (`dot -Tsvg`), clustered by package. |
-| `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`. |
+| `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`, `memberCycles` in a workspace. |
 | `sarif` | `.sarif` | GitHub Code Scanning and SARIF viewers. Results point at the import line (for `pubspec_check:`, at the dependency's line in `pubspec.yaml`). |
 | `markdown` | `arch_guard_report.md` | PR comments and CI job summaries. |
 | `codequality` | `gl-code-quality-report.json` | GitLab merge request annotations ([Code Quality](https://docs.gitlab.com/ci/testing/code_quality/)). With a baseline, only new problems. |

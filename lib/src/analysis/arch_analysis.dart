@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../baseline/baseline.dart';
 import '../checker/layer_validator.dart';
+import '../checker/member_cycles.dart';
 import '../checker/metric_validator.dart';
 import '../checker/module_validator.dart';
 import '../checker/package_validator.dart';
@@ -53,6 +54,10 @@ class ArchAnalysis {
 
   /// Imports between modules that `modules:` forbids.
   final List<ModuleViolation> moduleViolations;
+
+  /// Loops between workspace members (see [MemberCycles]). Empty for a
+  /// single package.
+  final List<MemberCycle> memberCycles;
 
   /// Scanned files no entry point reaches, sorted (see [UnusedFiles]).
   /// Empty unless `unused_files:` is configured.
@@ -107,6 +112,7 @@ class ArchAnalysis {
     this.metricViolations = const [],
     this.workspaceViolations = const [],
     this.moduleViolations = const [],
+    this.memberCycles = const [],
     this.unusedFiles = const [],
     this.dependencyProblems = const [],
     this.warnings = const [],
@@ -166,6 +172,10 @@ class ArchAnalysis {
   List<ModuleViolation> get newModuleViolations =>
       baseline?.newModuleViolations ?? moduleViolations;
 
+  /// Member cycles not in the baseline.
+  List<MemberCycle> get newMemberCycles =>
+      baseline?.newMemberCycles ?? memberCycles;
+
   /// Oversized cycles that are also new.
   List<Cycle> get newOversizedCycles =>
       oversizedCycles.where(newCycles.contains).toList();
@@ -173,7 +183,8 @@ class ArchAnalysis {
   /// One line per problem that fails the run; empty means it passes.
   ///
   /// Mirrors the CLI: layer violations count only with
-  /// `fail_on_layer_violation: true`, cycles only with [failOnCycle], and
+  /// `fail_on_layer_violation: true`, cycles (also between workspace
+  /// members) only with [failOnCycle], and
   /// forbidden packages, workspace and module rules and `max_scc_size`
   /// always, unused files only with
   /// `unused_files: fail: true`.
@@ -207,6 +218,11 @@ class ArchAnalysis {
       if (failOnCycle)
         for (final c in newCycles)
           'Circular dependency: ${c.exampleChain.join(' -> ')}',
+      if (failOnCycle)
+        for (final c in newMemberCycles)
+          'Workspace member cycle: ${c.chain.join(' -> ')} '
+              '(${at(c.imports.first.from, c.imports.first.line)} imports '
+              '${c.imports.first.to}).',
     ];
   }
 
@@ -276,6 +292,7 @@ class ArchAnalysis {
       result: scan,
       config: config,
     );
+    final memberCycles = MemberCycles.find(scan);
     final unused = config.unusedFilesEnabled
         ? UnusedFiles.find(
             result: scan,
@@ -398,6 +415,7 @@ class ArchAnalysis {
       // as fixed when the check is off or found no entry point.
       unusedFiles: unused == null || unused.noEntryPoint ? null : unused.files,
       dependencyProblems: pubspecCheck?.problems,
+      memberCycles: memberCycles,
     );
 
     // Without --since every predicate is true; with it, keep only problems
@@ -452,6 +470,18 @@ class ArchAnalysis {
 
     List<DependencyProblem> deps(List<DependencyProblem> l) =>
         l.where(packageTouched).toList();
+    // A member cycle is touched by a changed file that imports another
+    // member of the loop.
+    final memberOf = WorkspaceValidator.memberResolver(scan.packages);
+    List<MemberCycle> mcyc(List<MemberCycle> l) => changed == null
+        ? l
+        : l.where((c) {
+            return scan.edges.any((e) {
+              if (!touches(e.from)) return false;
+              final a = memberOf(e.from)?.name, b = memberOf(e.to)?.name;
+              return a != b && c.members.contains(a) && c.members.contains(b);
+            });
+          }).toList();
 
     return ArchAnalysis(
       scan: scan,
@@ -464,6 +494,7 @@ class ArchAnalysis {
       metricViolations: met(metricViolations),
       workspaceViolations: ws(workspaceViolations),
       moduleViolations: mod(moduleViolations),
+      memberCycles: mcyc(memberCycles),
       unusedFiles: unusedIn([...?unused?.files]),
       dependencyProblems: deps(pubspecCheck?.problems ?? const []),
       warnings: warnings,
@@ -506,6 +537,9 @@ class ArchAnalysis {
               newModuleViolations: mod(comparison.newModuleViolations),
               knownModuleViolations: mod(comparison.knownModuleViolations),
               fixedModuleViolationCount: comparison.fixedModuleViolationCount,
+              newMemberCycles: mcyc(comparison.newMemberCycles),
+              knownMemberCycles: mcyc(comparison.knownMemberCycles),
+              fixedMemberCycleCount: comparison.fixedMemberCycleCount,
             ),
     );
   }

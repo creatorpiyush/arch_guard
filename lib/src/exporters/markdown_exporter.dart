@@ -1,5 +1,6 @@
 import '../baseline/baseline.dart';
 import '../checker/layer_validator.dart';
+import '../checker/member_cycles.dart';
 import '../checker/metric_validator.dart';
 import '../checker/module_validator.dart';
 import '../checker/package_validator.dart';
@@ -30,6 +31,7 @@ class MarkdownExporter {
       hotspots: analysis.hotspots,
       workspaceViolations: analysis.workspaceViolations,
       moduleViolations: analysis.moduleViolations,
+      memberCycles: analysis.memberCycles,
       baseline: analysis.baseline,
       oversizedCycles: analysis.oversizedCycles,
       maxSccSize: config.maxSccSize,
@@ -73,6 +75,7 @@ class MarkdownExporter {
     List<FileMetrics> hotspots = const [],
     List<WorkspaceViolation> workspaceViolations = const [],
     List<ModuleViolation> moduleViolations = const [],
+    List<MemberCycle> memberCycles = const [],
     BaselineComparison? baseline,
     List<Cycle> oversizedCycles = const [],
     int? maxSccSize,
@@ -97,6 +100,7 @@ class MarkdownExporter {
           moduleViolations: moduleViolations,
           unusedFiles: unusedFiles ?? const [],
           dependencyProblems: dependencyProblems ?? const [],
+          memberCycles: memberCycles,
         );
     final newUnused = comparison.newUnusedFiles;
     final newDeps = comparison.newDependencyProblems;
@@ -106,6 +110,7 @@ class MarkdownExporter {
     final newMetrics = comparison.newMetricViolations;
     final newWorkspace = comparison.newWorkspaceViolations;
     final newModules = comparison.newModuleViolations;
+    final newMemberCycles = comparison.newMemberCycles;
     final newOversized = oversizedCycles.where(comparison.isNewCycle).toList();
     final hasNew =
         newCycles.isNotEmpty ||
@@ -114,6 +119,7 @@ class MarkdownExporter {
         newMetrics.isNotEmpty ||
         newWorkspace.isNotEmpty ||
         newModules.isNotEmpty ||
+        newMemberCycles.isNotEmpty ||
         newOversized.isNotEmpty ||
         (failOnUnusedFiles && newUnused.isNotEmpty) ||
         (failOnDependencyProblems && newDeps.isNotEmpty);
@@ -134,7 +140,8 @@ class MarkdownExporter {
         packageViolations.isEmpty &&
         metricViolations.isEmpty &&
         workspaceViolations.isEmpty &&
-        moduleViolations.isEmpty) {
+        moduleViolations.isEmpty &&
+        memberCycles.isEmpty) {
       b.writeln('✅ **No circular dependencies or layer violations.**');
     } else {
       b.writeln(
@@ -179,6 +186,12 @@ class MarkdownExporter {
       b.writeln(
         '| Workspace rule violations | ${workspaceViolations.length} | '
         '${newWorkspace.length} |',
+      );
+    }
+    if (memberCycles.isNotEmpty || (baseline?.fixedMemberCycleCount ?? 0) > 0) {
+      b.writeln(
+        '| Workspace member cycles | ${memberCycles.length} | '
+        '${newMemberCycles.length} |',
       );
     }
     if (moduleViolations.isNotEmpty ||
@@ -238,6 +251,19 @@ class MarkdownExporter {
         final at = v.line != null ? ':${v.line}' : '';
         return '- `${v.sourceFile}$at` (**${v.sourcePackage}**) imports '
             '`${v.targetFile}` (**${v.targetPackage}**). ${v.rule}';
+      });
+      b.writeln();
+    }
+
+    if (newMemberCycles.isNotEmpty) {
+      b.writeln('### New workspace member cycles');
+      b.writeln();
+      _writeCapped(b, newMemberCycles, (c) {
+        final i = c.imports.first;
+        final at = i.line != null ? ':${i.line}' : '';
+        return '- ${[for (final m in c.chain) '**$m**'].join(' → ')}: for '
+            'example `${i.from}$at` imports `${i.to}`. Move the shared code '
+            'into a lower member, or invert one direction.';
       });
       b.writeln();
     }
@@ -385,6 +411,7 @@ class MarkdownExporter {
             baseline.fixedMetricViolationCount > 0 ||
             baseline.fixedWorkspaceViolationCount > 0 ||
             baseline.fixedModuleViolationCount > 0 ||
+            baseline.fixedMemberCycleCount > 0 ||
             baseline.fixedUnusedFileCount > 0)) {
       final fixed = _andJoin([
         '${baseline.fixedCycleCount} cycle group(s)',
@@ -398,6 +425,8 @@ class MarkdownExporter {
         if (baseline.fixedModuleViolationCount > 0)
           '${baseline.fixedModuleViolationCount} module boundary '
               'violation(s)',
+        if (baseline.fixedMemberCycleCount > 0)
+          '${baseline.fixedMemberCycleCount} workspace member cycle(s)',
         if (baseline.fixedUnusedFileCount > 0)
           '${baseline.fixedUnusedFileCount} unused file(s)',
       ]);

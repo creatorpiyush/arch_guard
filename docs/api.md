@@ -38,7 +38,7 @@ Future<void> main() async {
 | :--- | :--- |
 | `scan`, `graph`, `config` | The `ScanResult`, `DependencyGraph` and loaded `ArchGuardConfig`. |
 | `cycles`, `newCycles`, `oversizedCycles` | Circular dependency groups; the new ones; those over `max_scc_size`. |
-| `layerViolations`, `packageViolations`, `workspaceViolations`, `moduleViolations`, `metricViolations` | Rule failures. Each has a `new…` getter too. |
+| `layerViolations`, `packageViolations`, `workspaceViolations`, `moduleViolations`, `metricViolations`, `memberCycles` | Rule failures. Each has a `new…` getter too. |
 | `unusedFiles`, `newUnusedFiles` | Files no entry point reaches, when `unused_files:` is on. |
 | `fileMetrics`, `hotspots` | Fan-in and fan-out per file; the most coupled first (by commits × coupling with `churn_since`). |
 | `churn` | Commits per file since `metrics: churn_since`, or `null`. |

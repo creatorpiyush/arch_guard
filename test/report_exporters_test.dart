@@ -716,6 +716,8 @@ void main() {
       SarifExporter.moduleViolationRule:
           '${docs}configuration.html#module-boundaries',
       SarifExporter.circularDependencyRule: '${docs}cli.html#fix-a-cycle',
+      SarifExporter.memberCycleRule:
+          '${docs}configuration.html#workspace-member-cycles',
       SarifExporter.unusedFileRule: '${docs}configuration.html#unused-files',
       SarifExporter.dependencyProblemRule:
           '${docs}configuration.html#unused-dependencies',

@@ -143,6 +143,8 @@ Future<int> runAnalyze(
   final newWorkspaceViolations = analysis.newWorkspaceViolations;
   final moduleViolations = analysis.moduleViolations;
   final newModuleViolations = analysis.newModuleViolations;
+  final memberCycles = analysis.memberCycles;
+  final newMemberCycles = analysis.newMemberCycles;
 
   // Mention metric/workspace counts only for projects that use them, so the
   // output of projects without those rules stays as it was.
@@ -163,6 +165,8 @@ Future<int> runAnalyze(
   final showDeps =
       config.pubspecCheckEnabled ||
       (comparison?.fixedDependencyProblemCount ?? 0) > 0;
+  final showMemberCycles =
+      memberCycles.isNotEmpty || (comparison?.fixedMemberCycleCount ?? 0) > 0;
   List<String> counts(
     int cycles,
     int layer,
@@ -172,6 +176,7 @@ Future<int> runAnalyze(
     int mod,
     int unused, [
     int deps = 0,
+    int memberLoops = 0,
   ]) => [
     '$cycles cycle group(s)',
     '$layer layer violation(s)',
@@ -182,6 +187,7 @@ Future<int> runAnalyze(
     if (showUnused) '$unused unused file(s)',
     if (showDeps)
       '$deps unused or misplaced dependenc${deps == 1 ? 'y' : 'ies'}',
+    if (showMemberCycles) '$memberLoops workspace member cycle(s)',
   ];
 
   scanResult.skippedFiles.forEach((file, reason) {
@@ -275,7 +281,13 @@ Future<int> runAnalyze(
 
   // Text summary report is always printed to terminal
   final textReporter = TextReporter(useColor: useColor);
-  out.write(textReporter.formatReport(result: scanResult, cycles: cycles));
+  out.write(
+    textReporter.formatReport(
+      result: scanResult,
+      cycles: cycles,
+      memberCycleCount: memberCycles.length,
+    ),
+  );
 
   if (newViolations.isNotEmpty) {
     final label = comparison == null ? '' : 'NEW ';
@@ -340,6 +352,31 @@ Future<int> runAnalyze(
     }
     out.writeln();
     out.writeln('  How to fix: ${newWorkspaceViolations.first.suggestion}');
+    out.writeln();
+  }
+
+  if (newMemberCycles.isNotEmpty) {
+    final label = comparison == null ? '' : 'NEW ';
+    final cDim = useColor ? '\x1B[2m' : '';
+    out.writeln(
+      '$cRed[!] ${label}WORKSPACE MEMBER CYCLES '
+      '(${newMemberCycles.length}):$cReset',
+    );
+    for (final c in newMemberCycles) {
+      out.writeln('  ❌ ${c.chain.join(' -> ')}');
+      for (final i in c.imports) {
+        out.writeln(
+          '     $cDim[${i.fromMember}] ${i.from}'
+          '${i.line == null ? '' : ':${i.line}'} -> [${i.toMember}] ${i.to}$cReset',
+        );
+      }
+    }
+    out.writeln();
+    out.writeln(
+      '  How to fix: move the code both members need into a lower member, '
+      'or invert one direction behind an interface. `workspace_rules` can '
+      'keep the order once it is fixed.',
+    );
     out.writeln();
   }
 
@@ -448,6 +485,7 @@ Future<int> runAnalyze(
       comparison.knownModuleViolations.length,
       comparison.knownUnusedFiles.length,
       comparison.knownDependencyProblems.length,
+      comparison.knownMemberCycles.length,
     );
     final added = counts(
       newCycles.length,
@@ -458,6 +496,7 @@ Future<int> runAnalyze(
       newModuleViolations.length,
       analysis.newUnusedFiles.length,
       newDependencyProblems.length,
+      newMemberCycles.length,
     );
     final fixed = counts(
       comparison.fixedCycleCount,
@@ -468,6 +507,7 @@ Future<int> runAnalyze(
       comparison.fixedModuleViolationCount,
       comparison.fixedUnusedFileCount,
       comparison.fixedDependencyProblemCount,
+      comparison.fixedMemberCycleCount,
     );
     out.writeln('  Known (ignored): ${known.join(', ')}');
     final newColor =
@@ -478,7 +518,8 @@ Future<int> runAnalyze(
             newWorkspaceViolations.isEmpty &&
             newModuleViolations.isEmpty &&
             analysis.newUnusedFiles.isEmpty &&
-            newDependencyProblems.isEmpty
+            newDependencyProblems.isEmpty &&
+            newMemberCycles.isEmpty
         ? cGreen
         : cRed;
     out.writeln('  New:             $newColor${added.join(', ')}$cReset');
@@ -498,7 +539,8 @@ Future<int> runAnalyze(
         comparison.fixedWorkspaceViolationCount > 0 ||
         comparison.fixedModuleViolationCount > 0 ||
         comparison.fixedUnusedFileCount > 0 ||
-        comparison.fixedDependencyProblemCount > 0) {
+        comparison.fixedDependencyProblemCount > 0 ||
+        comparison.fixedMemberCycleCount > 0) {
       out.writeln(
         '  $cGreen${_andJoin(fixed)} in the baseline are fixed.$cReset Run with --update-baseline to lock this in.',
       );
@@ -646,6 +688,7 @@ Future<int> runAnalyze(
       moduleViolations.length,
       analysis.unusedFiles.length,
       analysis.dependencyProblems.length,
+      memberCycles.length,
     );
     Baseline.capture(
       cycles: cycles,
@@ -656,6 +699,7 @@ Future<int> runAnalyze(
       moduleViolations: moduleViolations,
       unusedFiles: analysis.unusedFiles,
       dependencyProblems: analysis.dependencyProblems,
+      memberCycles: memberCycles,
     ).save(baselinePath);
     out.writeln(
       '${cGreen}Baseline written to $baselinePath$cReset '

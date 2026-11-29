@@ -61,7 +61,7 @@ dart run arch_guard          # checks the project
 | PR comment, SARIF, Action | ✅ | Paid plans | – | – |
 | Warnings in the IDE | ✅ | ✅ | ✅ | – |
 
-arch_guard's import rules cover layers (`allowed_imports`), module boundaries and workspace members (`workspace_rules`). Cycles come with size metrics, unused files are found by reachability from entry points (dead cycles too), and both work with the baseline and `--since`. IDE warnings come from the [`arch_guard_lint`](https://pub.dev/packages/arch_guard_lint) analyzer plugin.
+arch_guard's import rules cover layers (`allowed_imports`), module boundaries and workspace members (`workspace_rules`). Cycles come with size metrics, loops between workspace members are found even when no file is in a cycle, unused files are found by reachability from entry points (dead cycles too), and both work with the baseline and `--since`. IDE warnings come from the [`arch_guard_lint`](https://pub.dev/packages/arch_guard_lint) analyzer plugin.
 
 DCM is a full linting suite with hundreds of rules (its free tier covers one seat and up to 50k lines; import bans use `avoid-banned-imports`, unused files `check-unused-files`, the graph `analyze-structure`). import_lint shows `target` / `from` import rules right in your editor; lakos focuses on graph metrics. arch_guard is built for one job: making architecture rules easy to adopt, including on a large existing codebase, and enforced on every pull request. *Comparison based on each tool's public documentation in October 2026; corrections welcome.*
 

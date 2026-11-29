@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../baseline/baseline.dart';
 import '../checker/layer_validator.dart';
+import '../checker/member_cycles.dart';
 import '../checker/metric_validator.dart';
 import '../checker/module_validator.dart';
 import '../checker/package_validator.dart';
@@ -30,6 +31,7 @@ class SarifExporter {
       metricViolations: analysis.metricViolations,
       workspaceViolations: analysis.workspaceViolations,
       moduleViolations: analysis.moduleViolations,
+      memberCycles: analysis.memberCycles,
       baseline: analysis.baseline,
       oversizedCycles: analysis.oversizedCycles,
       maxSccSize: config.maxSccSize,
@@ -64,6 +66,9 @@ class SarifExporter {
   /// SARIF rule id for circular dependency groups.
   static const circularDependencyRule = 'circular-dependency';
 
+  /// Rule id for a loop between workspace members.
+  static const memberCycleRule = 'workspace-member-cycle';
+
   /// SARIF rule id for files no entry point reaches (`unused_files:`).
   static const unusedFileRule = 'unused-file';
 
@@ -87,6 +92,7 @@ class SarifExporter {
     List<MetricViolation> metricViolations = const [],
     List<WorkspaceViolation> workspaceViolations = const [],
     List<ModuleViolation> moduleViolations = const [],
+    List<MemberCycle> memberCycles = const [],
     BaselineComparison? baseline,
     List<Cycle> oversizedCycles = const [],
     int? maxSccSize,
@@ -205,6 +211,37 @@ class SarifExporter {
               '$moduleViolationRule:${Baseline.moduleViolationKey(v)}',
         },
         'baselineState': ?state(baseline?.isNewModuleViolation(v) ?? true),
+      });
+    }
+
+    for (final c in memberCycles) {
+      final first = c.imports.first;
+      results.add({
+        'ruleId': memberCycleRule,
+        'level': failOnCycle ? 'error' : 'warning',
+        'message': {
+          'text':
+              'Workspace members depend on each other in a loop: '
+              '${c.chain.join(' → ')}. Move the shared code into a lower '
+              'member, or invert one direction.',
+        },
+        'locations': [location(first.from, line: first.line)],
+        if (c.imports.length > 1)
+          'relatedLocations': [
+            for (var i = 1; i < c.imports.length; i++)
+              {
+                'id': i,
+                ...location(
+                  c.imports[i].from,
+                  line: c.imports[i].line,
+                  message: 'imports ${c.imports[i].to}',
+                ),
+              },
+          ],
+        'partialFingerprints': {
+          'archGuard/v1': '$memberCycleRule:${c.members.join('|')}',
+        },
+        'baselineState': ?state(baseline?.isNewMemberCycle(c) ?? true),
       });
     }
 
@@ -415,6 +452,24 @@ class SarifExporter {
             'depends, directly or indirectly, on all the others.',
       },
       'helpUri': '$_docsUri/cli.html#fix-a-cycle',
+      'defaultConfiguration': {'level': 'error'},
+      'properties': {
+        'tags': ['architecture', 'maintainability'],
+      },
+    },
+    {
+      'id': memberCycleRule,
+      'name': 'WorkspaceMemberCycle',
+      'shortDescription': {
+        'text': 'Workspace members depend on each other in a loop',
+      },
+      'fullDescription': {
+        'text':
+            'Each member of the loop imports, directly or through other '
+            'members, a member that imports it back, even if no single file '
+            'is in a cycle.',
+      },
+      'helpUri': '$_docsUri/configuration.html#workspace-member-cycles',
       'defaultConfiguration': {'level': 'error'},
       'properties': {
         'tags': ['architecture', 'maintainability'],

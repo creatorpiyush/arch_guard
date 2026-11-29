@@ -1,3 +1,7 @@
+## Unreleased
+
+- README: setup in a pub workspace (`plugins:` in the root `analysis_options.yaml`, and each member with its own options file `include:`s the root file).
+
 ## 0.4.2
 
 - **Fix: in a workspace, `circular_dependency` showed cycles the root baseline already accepts.** It now reads `arch_guard_baseline.json` at the workspace root, like the other lints and the CLI.
