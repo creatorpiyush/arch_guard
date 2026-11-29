@@ -1,3 +1,9 @@
+# Unreleased
+
+- **New: loops between workspace members are reported, even when no file is in a cycle.** When `cart` imports `checkout` and `checkout` imports `cart` through different files, the run lists `WORKSPACE MEMBER CYCLES` with one import per member and exits `1`, like a file cycle (`--no-fail-on-cycle` turns it off). Workspaces that have such loops fail after upgrading until you fix them or run `--update-baseline` once, which records them under `memberCycles`. That includes file cycles across members that your baseline already accepts, because an older baseline has no `memberCycles`. They appear in JSON (`memberCycles`), Markdown, SARIF (`workspace-member-cycle`), GitLab Code Quality and the MCP `check` tool, and work with `--since`. See the new [member_cycles](example/cases/member_cycles/README.md) example. Library: `MemberCycles`, `MemberCycle`, `MemberImport`, `ArchAnalysis.memberCycles`, `BaselineComparison.newMemberCycles`.
+- **Docs: the IDE plugin in a pub workspace.** `plugins:` goes in the workspace root's `analysis_options.yaml`, and each member with its own options file must `include:` the root file, or that member shows no warnings.
+- **Docs: `init` exits `1` when `arch_guard.yaml` already exists** (use `--force` or `--dry-run`). The CLI table said it never exits `1`.
+
 # 1.27.1
 
 - **Fix: a relative import with more `../` than its folder depth was dropped.** Dart stops such an import at the package's `lib/` folder (`../../../common/x.dart` from `lib/a/b.dart` is `lib/common/x.dart`), but arch_guard resolved it to a path outside the package and lost the edge. Imported files were reported as unused, and cycles, layer and module violations through them were missed. This also affected `affected`, the MCP `check_import` tool and the IDE plugin. `package:app/../x.dart` resolves the same way.

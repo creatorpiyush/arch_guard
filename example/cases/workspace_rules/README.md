@@ -39,9 +39,14 @@ dart run arch_guard example/cases/workspace_rules
 [!] WORKSPACE RULE VIOLATIONS (1):
   ❌ Workspace Violation: [core] packages/core/lib/core.dart:1 -> [feature] packages/feature/lib/feature.dart
      Rule: `core` (rule `packages/core`) may not import other workspace members.
+
+[!] WORKSPACE MEMBER CYCLES (1):
+  ❌ core -> feature -> core
+     [core] packages/core/lib/core.dart:1 -> [feature] packages/feature/lib/feature.dart
+     [feature] packages/feature/lib/feature.dart:1 -> [core] packages/core/lib/core.dart
 ```
 
-Exit code `1`. The forbidden import also closes a cycle across packages, and both checks point at the same line.
+Exit code `1`. The forbidden import also closes a cycle across packages, so the file cycle, the workspace rule and the member cycle all point at the same line. For a member loop with no file cycle, see [member_cycles](../member_cycles/README.md).
 
 Workspaces are discovered automatically: Dart 3.6+ `workspace:`, or Melos-style `packages/` and `apps/` folders. Use `--no-workspace` to scan only the root package.
 

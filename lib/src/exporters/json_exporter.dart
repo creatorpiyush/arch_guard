@@ -31,6 +31,10 @@ class JsonExporter {
       workspaceViolations: [
         for (final v in analysis.workspaceViolations) v.toJson(),
       ],
+      // Only for workspaces, so single-package reports stay as they were.
+      memberCycles: analysis.scan.packages.length < 2
+          ? null
+          : [for (final c in analysis.memberCycles) c.toJson()],
       moduleViolations: config.modules == null
           ? null
           : [for (final v in analysis.moduleViolations) v.toJson()],
@@ -59,6 +63,7 @@ class JsonExporter {
     List<Map<String, dynamic>>? hotspots,
     List<Map<String, dynamic>>? workspaceViolations,
     List<Map<String, dynamic>>? moduleViolations,
+    List<Map<String, dynamic>>? memberCycles,
     List<String>? unusedFiles,
     List<Map<String, Object>>? dependencyProblems,
     String? since,
@@ -98,6 +103,7 @@ class JsonExporter {
       'hotspots': ?hotspots,
       'workspaceViolations': ?workspaceViolations,
       'moduleViolations': ?moduleViolations,
+      'memberCycles': ?memberCycles,
       'unusedFiles': ?unusedFiles,
       'dependencyProblems': ?dependencyProblems,
       'since': ?since,

@@ -19,6 +19,7 @@ void main() {
       'forbidden_packages',
       'metrics',
       'workspace_rules',
+      'member_cycles',
       'modules',
       'baseline',
       'scan_options',
@@ -95,6 +96,28 @@ void main() {
       ws.workspaceViolations.single.sourceFile,
       'packages/core/lib/core.dart',
     );
+  });
+
+  test('member_cycles: two members import each other, no file cycle', () async {
+    final a = await run('member_cycles');
+    expect(a.cycles, isEmpty);
+    expect(a.memberCycles.single.chain, ['cart', 'checkout', 'cart']);
+    expect(
+      [
+        for (final i in a.memberCycles.single.imports)
+          '${i.from}:${i.line} -> ${i.to}',
+      ],
+      [
+        'packages/cart/lib/cart.dart:1 -> packages/checkout/lib/price.dart',
+        'packages/checkout/lib/checkout.dart:1 -> packages/cart/lib/cart_item.dart',
+      ],
+    );
+    expect(
+      a.failures().single,
+      startsWith('Workspace member cycle: cart -> checkout -> cart'),
+    );
+    // --no-fail-on-cycle lets it pass, like file cycles.
+    expect(a.failures(failOnCycle: false), isEmpty);
   });
 
   test('modules: one private import, one module not allowed', () async {

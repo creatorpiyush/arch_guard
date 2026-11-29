@@ -53,7 +53,7 @@ Run these from the package root (the folder with `pubspec.yaml`). Requires Dart 
   ```
 
   GitLab CI, pre-commit, lefthook and git hooks: https://creatorpiyush.github.io/arch_guard/ci.html
-- **IDE warnings:** the `arch_guard_lint` analyzer plugin (Dart 3.10+). Setup: https://creatorpiyush.github.io/arch_guard/ide.html
+- **IDE warnings:** the `arch_guard_lint` analyzer plugin (Dart 3.10+). Setup: https://creatorpiyush.github.io/arch_guard/ide.html. In a pub workspace, put `plugins:` in the root `analysis_options.yaml` only, and add the root file to the `include:` list of every member that has its own `analysis_options.yaml`; otherwise that member shows no warnings.
 
 ## Fix what it reports
 
@@ -79,6 +79,8 @@ Suggested fix: remove lib/screens/home.dart:1 -> lib/widgets/nav.dart (breaks th
 ```
 
 For a cycle, start with the import named on the `Suggested fix:` line. Move the code both files need into a third file, or invert the dependency. Never just delete the import and leave the code broken.
+
+For a `WORKSPACE MEMBER CYCLES` entry (`cart -> checkout -> cart`), each listed line is one import from a member into the next. Move the code both members need into a lower member, or put an interface in one member and its implementation in the other, then suggest `workspace_rules` to keep the direction.
 
 If the user wants to keep one import as it is, and neither a fix nor the baseline fits, add `// ignore: arch_guard_lint/<code>` on the line above it (`layer_violation`, `forbidden_package`, `module_violation`, `workspace_violation` or `circular_dependency`). The CLI, CI and the IDE all honour it. Use it last, and ask first.
 

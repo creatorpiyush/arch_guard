@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../checker/layer_validator.dart';
+import '../checker/member_cycles.dart';
 import '../checker/metric_validator.dart';
 import '../checker/module_validator.dart';
 import '../checker/package_validator.dart';
@@ -43,6 +44,9 @@ class Baseline {
   /// [DependencyProblem.key].
   final Set<String> dependencyProblems;
 
+  /// Member sets of the known cycles between workspace members.
+  final List<Set<String>> memberCycles;
+
   /// Creates a baseline holding [cycles], [layerViolations] and
   /// [packageViolations].
   const Baseline({
@@ -54,6 +58,7 @@ class Baseline {
     this.moduleViolations = const {},
     this.unusedFiles = const {},
     this.dependencyProblems = const {},
+    this.memberCycles = const [],
   });
 
   /// Captures the current problems as a baseline.
@@ -66,6 +71,7 @@ class Baseline {
     List<ModuleViolation> moduleViolations = const [],
     List<String> unusedFiles = const [],
     List<DependencyProblem> dependencyProblems = const [],
+    List<MemberCycle> memberCycles = const [],
   }) => Baseline(
     cycles: cycles.map((c) => c.files.toSet()).toList(),
     layerViolations: layerViolations.map(violationKey).toSet(),
@@ -75,6 +81,7 @@ class Baseline {
     moduleViolations: moduleViolations.map(moduleViolationKey).toSet(),
     unusedFiles: unusedFiles.toSet(),
     dependencyProblems: {for (final d in dependencyProblems) d.key},
+    memberCycles: [for (final c in memberCycles) c.members.toSet()],
   );
 
   /// Parses a baseline from its JSON form. Throws [FormatException] if invalid.
@@ -143,6 +150,10 @@ class Baseline {
         for (final k in json['dependencyProblems'] as List? ?? const [])
           k as String,
       },
+      memberCycles: [
+        for (final entry in json['memberCycles'] as List? ?? const [])
+          ((entry as Map)['members'] as List).cast<String>().toSet(),
+      ],
     );
   }
 
@@ -212,6 +223,13 @@ class Baseline {
       if (unusedFiles.isNotEmpty) 'unusedFiles': unusedFiles.toList()..sort(),
       if (dependencyProblems.isNotEmpty)
         'dependencyProblems': dependencyProblems.toList()..sort(),
+      if (memberCycles.isNotEmpty)
+        'memberCycles': [
+          for (final members
+              in memberCycles.map((c) => c.toList()..sort()).toList()
+                ..sort((a, b) => a.join(',').compareTo(b.join(','))))
+            {'members': members},
+        ],
     };
   }
 
@@ -242,7 +260,11 @@ class Baseline {
     List<ModuleViolation> moduleViolations = const [],
     List<String>? unusedFiles,
     List<DependencyProblem>? dependencyProblems,
+    List<MemberCycle> memberCycles = const [],
   }) {
+    // Like file cycles: known when its members sit inside one baseline loop.
+    bool knownMembers(MemberCycle c) =>
+        this.memberCycles.any((known) => known.containsAll(c.members));
     final newCycles = <Cycle>[];
     final knownCycles = <Cycle>[];
     final newCycleReasons = <Cycle, String>{};
@@ -403,6 +425,24 @@ class Baseline {
           : this.dependencyProblems.difference({
               for (final d in dependencyProblems) d.key,
             }).length,
+      newMemberCycles: [
+        for (final c in memberCycles)
+          if (!knownMembers(c)) c,
+      ],
+      knownMemberCycles: [
+        for (final c in memberCycles)
+          if (knownMembers(c)) c,
+      ],
+      // A baseline loop swallowed by a bigger one still loops: not fixed.
+      fixedMemberCycleCount: this.memberCycles
+          .where(
+            (known) =>
+                !memberCycles.any(
+                  (c) => c.members.toSet().containsAll(known),
+                ) &&
+                !memberCycles.any((c) => known.containsAll(c.members)),
+          )
+          .length,
     );
   }
 
@@ -537,6 +577,15 @@ class BaselineComparison {
   /// Baseline dependency problems that are now gone.
   final int fixedDependencyProblemCount;
 
+  /// Cycles between workspace members that are not in the baseline.
+  final List<MemberCycle> newMemberCycles;
+
+  /// Cycles between workspace members that the baseline already lists.
+  final List<MemberCycle> knownMemberCycles;
+
+  /// Baseline member cycles that no longer occur.
+  final int fixedMemberCycleCount;
+
   /// Creates a comparison from already split problem lists.
   const BaselineComparison({
     required this.newCycles,
@@ -566,6 +615,9 @@ class BaselineComparison {
     this.newDependencyProblems = const [],
     this.knownDependencyProblems = const [],
     this.fixedDependencyProblemCount = 0,
+    this.newMemberCycles = const [],
+    this.knownMemberCycles = const [],
+    this.fixedMemberCycleCount = 0,
   });
 
   /// Treats every problem as new (used when there is no baseline).
@@ -578,6 +630,7 @@ class BaselineComparison {
     List<ModuleViolation> moduleViolations = const [],
     List<String> unusedFiles = const [],
     List<DependencyProblem> dependencyProblems = const [],
+    List<MemberCycle> memberCycles = const [],
   }) => BaselineComparison(
     newCycles: cycles,
     knownCycles: const [],
@@ -589,6 +642,7 @@ class BaselineComparison {
     newModuleViolations: moduleViolations,
     newUnusedFiles: unusedFiles,
     newDependencyProblems: dependencyProblems,
+    newMemberCycles: memberCycles,
   );
 
   /// Known problems that got smaller without going away, e.g.
@@ -620,4 +674,7 @@ class BaselineComparison {
   /// Whether [violation] is new relative to the baseline.
   bool isNewModuleViolation(ModuleViolation violation) =>
       newModuleViolations.contains(violation);
+
+  /// Whether [cycle] is new relative to the baseline.
+  bool isNewMemberCycle(MemberCycle cycle) => newMemberCycles.contains(cycle);
 }

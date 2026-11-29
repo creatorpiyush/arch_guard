@@ -20,6 +20,7 @@ library;
 export 'src/analysis/arch_analysis.dart';
 export 'src/baseline/baseline.dart';
 export 'src/checker/layer_validator.dart';
+export 'src/checker/member_cycles.dart';
 export 'src/checker/metric_validator.dart';
 export 'src/checker/module_validator.dart';
 export 'src/checker/package_validator.dart';

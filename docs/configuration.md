@@ -314,7 +314,7 @@ The legacy `dep_graph.yaml` file and `dep_graph_visualizer:` pubspec key are sti
 
 ## Workspaces and monorepos
 
-With `--workspace` (the default), member packages come from the `workspace:` list in the root `pubspec.yaml`. Without one, packages under `packages/` and `apps/` are discovered automatically (ignoring `example/`, `test/` and `tool/` folders). Imports between packages become edges in the graph, so cross-package cycles are found too. A single-package project is scanned using `--scan-dir` (default `lib`).
+With `--workspace` (the default), member packages come from the `workspace:` list in the root `pubspec.yaml`. Without one, packages under `packages/` and `apps/` are discovered automatically (ignoring `example/`, `test/` and `tool/` folders). Imports between packages become edges in the graph, so file cycles that cross packages are found too, and so are loops between whole members (see [Workspace member cycles](#workspace-member-cycles)). A single-package project is scanned using `--scan-dir` (default `lib`).
 
 See [Presets → Workspaces and monorepos](presets.md#workspaces-and-monorepos) for layering advice on large monorepos.
 
@@ -344,3 +344,23 @@ workspace_rules:
 ```
 
 You get a warning for a selector or `allowed` entry that matches no member, and when `workspace_rules` is set in a project that isn't a workspace.
+
+## Workspace member cycles
+
+Two members can depend on each other without any file being in a cycle: `cart.dart` imports `checkout/price.dart` while `checkout.dart` imports `cart/cart_item.dart`. Neither member can be built, tested or released without the other. arch_guard reports these loops in every workspace, with no configuration:
+
+```text
+[!] WORKSPACE MEMBER CYCLES (1):
+  ❌ cart -> checkout -> cart
+     [cart] packages/cart/lib/cart.dart:1 -> [checkout] packages/checkout/lib/price.dart
+     [checkout] packages/checkout/lib/checkout.dart:1 -> [cart] packages/cart/lib/cart_item.dart
+```
+
+- Each line is one import (the first one, by file) for each member that reaches another member of the loop. Removing every import from one member to the next breaks the loop.
+- A member cycle fails the run like a file cycle (exit code `1`); `--no-fail-on-cycle` turns both off. A file cycle that crosses members also shows up here.
+- With a baseline, a loop is known when its members are all inside one baseline loop, so a loop that grows by a member is new. `--update-baseline` records the loops under `memberCycles`.
+- With `--since`, a loop is listed when a changed file imports from one of its members into another.
+- An import silenced with `// ignore: arch_guard_lint/circular_dependency` doesn't count.
+- The IDE plugin checks one package at a time, so these loops are found by the CLI only.
+
+To fix one, move the code both members need into a lower member, or put an interface in one member and its implementation in the other. Then add [`workspace_rules`](#workspace-rules) so the direction stays fixed.

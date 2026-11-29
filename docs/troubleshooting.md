@@ -88,8 +88,9 @@ No scanned file is `lib/main.dart`, `lib/<package>.dart`, a test or another [def
 
 - The plugin needs Dart 3.10 / Flutter 3.38 or later.
 - Restart the analysis server after adding it (VS Code: *Dart: Restart Analysis Server*).
+- In a pub workspace, `plugins:` must be in the root `analysis_options.yaml`, and a member with its own `analysis_options.yaml` must `include:` the root file. See [In a pub workspace](ide.md#in-a-pub-workspace).
 - Only files under `lib/` are checked, and problems in the baseline are hidden.
 
 ### The CLI finds a cycle the editor doesn't
 
-The plugin checks one package's `lib/`. Cycles across workspace packages are found by the CLI only. See [IDE warnings](ide.md#circular-dependencies).
+The plugin checks one package's `lib/`. Cycles across workspace packages, and loops between whole members (`WORKSPACE MEMBER CYCLES`), are found by the CLI only. See [IDE warnings](ide.md#circular-dependencies).

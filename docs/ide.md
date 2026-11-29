@@ -26,6 +26,25 @@ plugins:
 
 Restart the Dart analysis server afterwards (in VS Code: *Dart: Restart Analysis Server*).
 
+### In a pub workspace
+
+Dart reads `plugins:` only from the workspace root's `analysis_options.yaml`, but it applies a member's own `analysis_options.yaml` to that member's files. A member with its own options file therefore gets no arch_guard warnings until it includes the root file:
+
+```yaml
+# analysis_options.yaml at the workspace root
+plugins:
+  arch_guard_lint: ^0.4.0
+```
+
+```yaml
+# packages/core/analysis_options.yaml
+include:
+  - package:flutter_lints/flutter.yaml   # what the member already includes
+  - ../../analysis_options.yaml          # the workspace root
+```
+
+Don't add `plugins:` to a member's file: Dart warns `Plugins can only be specified in the root of a pub workspace` there. Members without an `analysis_options.yaml` use the root file and need nothing.
+
 ## Quick fixes
 
 Open the quick-fix menu on a warning (VS Code: `Ctrl+.` / `Cmd+.`).

@@ -10,9 +10,13 @@ class TextReporter {
   const TextReporter({this.useColor = true});
 
   /// Formats the complete report into a single string.
+  ///
+  /// With [memberCycleCount] above 0, the "no cycles" line says it is about
+  /// files, since loops between workspace members are listed separately.
   String formatReport({
     required ScanResult result,
     required List<Cycle> cycles,
+    int memberCycleCount = 0,
   }) {
     final buffer = StringBuffer();
 
@@ -53,7 +57,11 @@ class TextReporter {
     buffer.writeln();
 
     if (cycles.isEmpty) {
-      buffer.writeln('$green✓ No circular dependencies found!$reset');
+      buffer.writeln(
+        memberCycleCount == 0
+            ? '$green✓ No circular dependencies found!$reset'
+            : '$green✓ No circular dependencies between files.$reset',
+      );
       return buffer.toString();
     }
 
