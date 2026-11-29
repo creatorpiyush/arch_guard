@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
 import '../baseline/baseline.dart';
@@ -287,9 +289,21 @@ class ArchAnalysis {
       // A silent empty scan hides every cycle, e.g. run from the wrong
       // folder or members outside packages/ and apps/ with no workspace list.
       if (scan.files.isEmpty)
-        'No Dart files were scanned. Run from the project or workspace root; '
-            'members outside packages/ or apps/ must be listed under '
-            '`workspace:` in the root pubspec.yaml.',
+        enableWorkspace
+            ? 'No Dart files were scanned. Run from the project or workspace '
+                  'root; members outside packages/ or apps/ must be listed '
+                  'under `workspace:` in the root pubspec.yaml.'
+            : 'No Dart files were scanned. With --no-workspace only the '
+                  "root package's --scan-dir folders are read.",
+      // `--scan-dir test` in a workspace reads the root's test/, not each
+      // member's; say so instead of silently scanning nothing more.
+      for (final dir in scanDirs)
+        if (dir != 'lib' && !Directory(p.join(root, dir)).existsSync())
+          scan.packages.isEmpty
+              ? '--scan-dir `$dir`: no such folder in the project.'
+              : '--scan-dir `$dir`: no such folder under the workspace root. '
+                    'Paths are relative to the root, not to each member '
+                    '(e.g. `${scan.packages.map((m) => m.packagePath).firstWhere((path) => path != '.', orElse: () => 'packages/core')}/$dir`).',
       if (config.workspaceRules.isNotEmpty && scan.packages.isEmpty)
         enableWorkspace
             ? 'workspace_rules is ignored: this project is not a workspace.'

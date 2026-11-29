@@ -61,6 +61,22 @@ void main() {
     ),
   );
 
+  test('text report lists at most 10 additional cycle files', () {
+    final files = [for (var i = 0; i < 25; i++) 'lib/f$i.dart'];
+    final text = const TextReporter(useColor: false).formatReport(
+      result: result,
+      cycles: [
+        Cycle(files: files, exampleChain: [files[0], files[1], files[0]]),
+      ],
+    );
+    final line = text
+        .split('\n')
+        .firstWhere((l) => l.contains('Additional Files'));
+    expect(line, contains('lib/f11.dart'));
+    expect(line, isNot(contains('lib/f12.dart')));
+    expect(line, endsWith('... (+13 more; -f json lists all)'));
+  });
+
   group('cycle-breaking hints', () {
     test('text report', () {
       final text = const TextReporter(

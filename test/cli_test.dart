@@ -603,4 +603,35 @@ layers:
     expect(r.stdout, contains('pubspec.yaml:9 collection (unused)'));
     expect(r.stdout, contains('pubspec.yaml:10 mocktail (misplaced)'));
   });
+
+  test('warns when the Mermaid export is too big for GitHub', () async {
+    final root = Directory.systemTemp.createTempSync('arch_guard_mmd_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: big\n');
+    final lib = Directory(p.join(root.path, 'lib', 'a_long_feature_folder'))
+      ..createSync(recursive: true);
+    for (var i = 0; i < 1200; i++) {
+      File(
+        p.join(lib.path, 'file_$i.dart'),
+      ).writeAsStringSync("import 'file_${i + 1}.dart';\n");
+    }
+    Future<ProcessResult> run(String project) =>
+        Process.run(Platform.resolvedExecutable, [
+          'bin/arch_guard.dart',
+          project,
+          '--no-color',
+          '--no-fail-on-cycle',
+          '-f',
+          'mermaid',
+          '--scope',
+          'all',
+          '-o',
+          p.join(root.path, 'out'),
+        ]);
+
+    final big = await run(root.path);
+    expect(big.stderr, contains("over Mermaid's 50000 limit"));
+    final small = await run('example/cases/sample_project');
+    expect(small.stderr, isNot(contains('Mermaid')));
+  });
 }

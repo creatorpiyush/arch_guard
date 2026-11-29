@@ -93,7 +93,13 @@ class TextReporter {
 
       final extra = cycle.extraMembers;
       if (extra.isNotEmpty) {
-        buffer.writeln('    $dim• Additional Files: ${extra.join(", ")}$reset');
+        const shown = 10;
+        final more = extra.length > shown
+            ? ', ... (+${extra.length - shown} more; -f json lists all)'
+            : '';
+        buffer.writeln(
+          '    $dim• Additional Files: ${extra.take(shown).join(", ")}$more$reset',
+        );
       }
       final hint = scc?.suggestedBreak;
       if (hint != null) {

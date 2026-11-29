@@ -246,7 +246,7 @@ A file is used when an entry point reaches it, directly or through other files.
 | Reached through an import silenced with `// ignore: arch_guard_lint/...` | ✅ |
 | Imports used files, but nothing imports it | ❌ |
 | Part of a group of files that only import each other (a dead cycle) | ❌ |
-| Used only from a folder that is not scanned (`bin/`, `test/` by default) | ❌ Scan that folder too (`--scan-dir lib --scan-dir bin`), or list the file under `entry_points`. |
+| Used only from a folder that is not scanned (`bin/`, `test/` by default) | ❌ Scan that folder too (`--scan-dir lib --scan-dir bin`; in a workspace, `--scan-dir packages/core/bin`), or list the file under `entry_points`. |
 
 ### Default entry points
 

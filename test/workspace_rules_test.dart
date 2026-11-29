@@ -254,6 +254,63 @@ workspace_rules:
     expect(a.warnings, contains(contains('No Dart files were scanned')));
   });
 
+  test('warns when a --scan-dir folder is missing in a workspace', () async {
+    final a = await ArchAnalysis.run(
+      projectPath: 'example/cases/workspace_rules',
+      scanDirs: ['lib', 'test'],
+    );
+    expect(
+      a.warnings,
+      contains(allOf(contains('--scan-dir `test`'), contains('/test`).'))),
+    );
+    expect(a.warnings, isNot(contains(contains('--scan-dir `lib`'))));
+  });
+
+  test('a missing --scan-dir in a single package says so', () async {
+    final a = await ArchAnalysis.run(
+      projectPath: 'example/cases/sample_project',
+      scanDirs: ['lib', 'nope'],
+    );
+    expect(
+      a.warnings,
+      contains('--scan-dir `nope`: no such folder in the project.'),
+    );
+  });
+
+  test('the --scan-dir hint never suggests the root member', () async {
+    final root = Directory.systemTemp.createTempSync('arch_guard_rootmember_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(
+      p.join(root.path, 'pubspec.yaml'),
+    ).writeAsStringSync('name: root\nworkspace:\n  - packages/core\n');
+    Directory(p.join(root.path, 'lib')).createSync();
+    File(p.join(root.path, 'lib', 'r.dart')).writeAsStringSync('');
+    final core = p.join(root.path, 'packages', 'core');
+    Directory(p.join(core, 'lib')).createSync(recursive: true);
+    File(p.join(core, 'pubspec.yaml')).writeAsStringSync('name: core\n');
+    File(p.join(core, 'lib', 'c.dart')).writeAsStringSync('');
+
+    final a = await ArchAnalysis.run(
+      projectPath: root.path,
+      scanDirs: ['lib', 'test'],
+    );
+    expect(a.warnings, contains(contains('(e.g. `packages/core/test`).')));
+  });
+
+  test('an empty scan with --no-workspace names the flag', () async {
+    final root = Directory.systemTemp.createTempSync('arch_guard_nows_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: root\n');
+    final a = await ArchAnalysis.run(
+      projectPath: root.path,
+      enableWorkspace: false,
+    );
+    expect(
+      a.warnings,
+      contains(contains("With --no-workspace only the root package's")),
+    );
+  });
+
   test('--no-workspace says why workspace_rules is ignored', () async {
     final a = await ArchAnalysis.run(
       projectPath: 'example/cases/workspace_rules',

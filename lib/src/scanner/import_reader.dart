@@ -67,16 +67,12 @@ class ImportReader {
       return null;
     }
 
+    final ownLib = workspacePackages?[packageName] ?? 'lib';
+
     if (uri.startsWith('package:')) {
       final selfPrefix = 'package:$packageName/';
       if (uri.startsWith(selfPrefix)) {
-        final rest = uri.substring(selfPrefix.length);
-        final baseLib =
-            (workspacePackages != null &&
-                workspacePackages.containsKey(packageName))
-            ? workspacePackages[packageName]!
-            : 'lib';
-        return p.normalize(p.join(baseLib, rest)).replaceAll('\\', '/');
+        return _inLib(ownLib, uri.substring(selfPrefix.length));
       }
 
       // Check workspace packages
@@ -86,10 +82,7 @@ class ImportReader {
           final targetPkgName = match.group(1)!;
           final restPath = match.group(2)!;
           if (workspacePackages.containsKey(targetPkgName)) {
-            final targetLibDir = workspacePackages[targetPkgName]!;
-            return p
-                .normalize(p.join(targetLibDir, restPath))
-                .replaceAll('\\', '/');
+            return _inLib(workspacePackages[targetPkgName]!, restPath);
           }
         }
       }
@@ -98,12 +91,37 @@ class ImportReader {
       return null;
     }
 
-    // Relative import
-    final importingDir = p.dirname(importingFileRelativePath);
-    final resolved = p
-        .normalize(p.join(importingDir, uri))
-        .replaceAll('\\', '/');
-    return resolved;
+    // Relative import. A library under lib/ is a `package:` URI to Dart, so
+    // `../` past lib/ stops there (`package:app/a.dart` + `../../b.dart` is
+    // `package:app/b.dart`). Elsewhere (test/, bin/) it is a plain file path.
+    final importingDir = p.posix.normalize(
+      p.posix.dirname(importingFileRelativePath.replaceAll('\\', '/')),
+    );
+    final lib = p.posix.normalize(ownLib.replaceAll('\\', '/'));
+    if (importingDir == lib || p.posix.isWithin(lib, importingDir)) {
+      return _inLib(
+        lib,
+        p.posix.join(p.posix.relative(importingDir, from: lib), uri),
+      );
+    }
+    return p.normalize(p.join(importingDir, uri)).replaceAll('\\', '/');
+  }
+
+  /// Joins [path] (relative to the package's lib/ folder) onto [libDir],
+  /// dropping `..` segments that would leave lib/, as Dart does for
+  /// `package:` URIs.
+  static String _inLib(String libDir, String path) {
+    final segments = <String>[];
+    for (final s in path.replaceAll('\\', '/').split('/')) {
+      if (s == '..') {
+        if (segments.isNotEmpty) segments.removeLast();
+      } else if (s.isNotEmpty && s != '.') {
+        segments.add(s);
+      }
+    }
+    return p.posix.normalize(
+      p.posix.joinAll([libDir.replaceAll('\\', '/'), ...segments]),
+    );
   }
 }
 

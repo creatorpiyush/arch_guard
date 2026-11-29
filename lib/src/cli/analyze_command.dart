@@ -578,6 +578,16 @@ Future<int> runAnalyze(
             );
       File(mermaidPath).writeAsStringSync(mermaidContent);
       out.writeln('Exported Mermaid diagram to: $mermaidPath');
+      // Mermaid's default maxTextSize; GitHub shows an error box past it.
+      const mermaidLimit = 50000;
+      if (mermaidContent.length > mermaidLimit) {
+        printWarning(
+          'dependency_graph.mmd is ${mermaidContent.length} characters, over '
+          "Mermaid's $mermaidLimit limit, so GitHub won't render it. Try "
+          '--group-by package or --group-by folder.',
+          useColor,
+        );
+      }
     }
 
     String? sarif;

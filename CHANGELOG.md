@@ -1,3 +1,10 @@
+# Unreleased
+
+- **Fix: a relative import with more `../` than its folder depth was dropped.** Dart stops such an import at the package's `lib/` folder (`../../../common/x.dart` from `lib/a/b.dart` is `lib/common/x.dart`), but arch_guard resolved it to a path outside the package and lost the edge. Imported files were reported as unused, and cycles, layer and module violations through them were missed. This also affected `affected`, the MCP `check_import` tool and the IDE plugin. `package:app/../x.dart` resolves the same way.
+- **Fix: a cycle with hundreds of files printed every path on one line.** The text report now lists the first 10 additional files and `(+N more; -f json lists all)`.
+- **Fix: `--scan-dir test` in a workspace silently scanned nothing more.** `--scan-dir` paths are relative to the workspace root, not to each member. A folder that doesn't exist now prints a warning naming a member path to use instead.
+- **Fix: a Mermaid export too big for GitHub to render gave no hint.** A `dependency_graph.mmd` over Mermaid's 50,000-character limit now prints a warning suggesting `--group-by package` or `--group-by folder`.
+
 # 1.27.0
 
 - **Change: an unknown `preset:` (or one that is not a name) stops the run with exit `2`, wherever the config lives.** Before, it was only a warning: every preset layer was off and CI passed. `expectArchitecture()` and the MCP `check` tool fail too. The IDE plugin still applies the config's other rules. Library: `ArchGuardConfig.loadError` is also set for an unknown preset.
