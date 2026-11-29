@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.2
 
 - **Fix: in a workspace, `circular_dependency` showed cycles the root baseline already accepts.** It now reads `arch_guard_baseline.json` at the workspace root, like the other lints and the CLI.
 - README: the `analysis_options.yaml` example now uses `version: ^0.4.0`.
