@@ -1,6 +1,6 @@
 name: arch_guard_lint
 description: Analyzer plugin for arch_guard. Shows layer, module and workspace rule violations, forbidden imports and import cycles as IDE warnings, with quick fixes.
-version: 0.4.1
+version: 0.4.2
 repository: https://github.com/creatorpiyush/arch_guard/tree/main/arch_guard_lint
 issue_tracker: https://github.com/creatorpiyush/arch_guard/issues
 documentation: https://creatorpiyush.github.io/arch_guard/ide.html

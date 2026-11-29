@@ -1,4 +1,4 @@
-# Unreleased
+# 1.26.0
 
 - **Fix: overlapping `--scan-dir` folders counted every import twice.** With `--scan-dir lib --scan-dir lib/src`, files under `lib/src` were read twice, which doubled fan-in and fan-out and could add false metric violations. Each file is now read once.
 - **Fix: `--since` missed files that the change left unused.** When a changed or deleted file dropped the last import of another file, that file was not reported because it had not changed itself. It is now reported, also for `package:` imports between workspace members. Library: `GitChanges.fileAt`, `ProjectScanner.scanSources(workspacePackages:)`.
