@@ -497,8 +497,7 @@ class ArchAnalysis {
   }
 
   /// Files of [scan] that the [changed] files imported at the merge base of
-  /// [since]. Empty when git can't tell. Cross-member `package:` imports in
-  /// a workspace are not resolved.
+  /// [since]. Empty when git can't tell.
   static Set<String> _importedAtBase(
     String root,
     String since,
@@ -515,6 +514,9 @@ class ArchAnalysis {
       final before = ProjectScanner.scanSources(
         packageName: scan.packageName,
         sources: sources,
+        workspacePackages: {
+          for (final pkg in scan.packages) pkg.name: pkg.libPath,
+        },
       );
       return {
         for (final e in before.edges)

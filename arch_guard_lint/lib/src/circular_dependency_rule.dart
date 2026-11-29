@@ -267,11 +267,16 @@ class _PackageCycles {
         final saved = Baseline.fromJson(
           jsonDecode(baselineFile.readAsStringSync()),
         );
+        // A baseline cycle can span members; the lint sees only this
+        // member's part of it, which the CLI's subset rule also accepts.
         final memberCycles = [
           for (final c in saved.cycles)
-            if (c.every((f) => f.startsWith(memberPrefix)))
-              {for (final f in c) f.substring(memberPrefix.length)},
-        ];
+            {
+              for (final f in c)
+                if (f.startsWith(memberPrefix))
+                  f.substring(memberPrefix.length),
+            },
+        ]..removeWhere((c) => c.isEmpty);
         cycles = Baseline(
           cycles: memberCycles,
         ).compare(cycles: cycles, layerViolations: const []).newCycles;

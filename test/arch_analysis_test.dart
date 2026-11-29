@@ -272,6 +272,28 @@ layers:
       );
       expect(a.unusedFiles, ['lib/helper.dart', 'lib/util.dart']);
     });
+
+    test(
+      'keeps a member file left unused by a dropped package import',
+      () async {
+        write('pubspec.yaml', 'name: root\nworkspace: [packages/x]\n');
+        write('packages/x/pubspec.yaml', 'name: x\n');
+        write(
+          'arch_guard.yaml',
+          'unused_files:\n  entry_points: [packages/x/lib/main.dart]\n',
+        );
+        write('packages/x/lib/main.dart', "import 'package:x/a.dart';\n");
+        write('packages/x/lib/a.dart', '');
+        git(['add', '.']);
+        git(['commit', '-qm', 'workspace']);
+        write('packages/x/lib/main.dart', '');
+        final a = await ArchAnalysis.run(
+          projectPath: project.path,
+          since: 'main',
+        );
+        expect(a.unusedFiles, contains('packages/x/lib/a.dart'));
+      },
+    );
   });
 
   group('unused files', () {

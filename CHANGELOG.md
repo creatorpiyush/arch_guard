@@ -1,11 +1,11 @@
 # Unreleased
 
 - **Fix: overlapping `--scan-dir` folders counted every import twice.** With `--scan-dir lib --scan-dir lib/src`, files under `lib/src` were read twice, which doubled fan-in and fan-out and could add false metric violations. Each file is now read once.
-- **Fix: `--since` missed files that the change left unused.** When a changed or deleted file dropped the last import of another file, that file was not reported because it had not changed itself. It is now reported. Library: `GitChanges.fileAt`.
+- **Fix: `--since` missed files that the change left unused.** When a changed or deleted file dropped the last import of another file, that file was not reported because it had not changed itself. It is now reported, also for `package:` imports between workspace members. Library: `GitChanges.fileAt`, `ProjectScanner.scanSources(workspacePackages:)`.
 - **Fix: a file system error exited `255` with a stack trace.** An unreadable folder under `lib/`, an `-o` folder that can't be created, or a baseline that can't be written now prints `Error: ...` and exits `2`, in every command.
 - **Fix: in a workspace, the IDE showed cycles that the root baseline already accepts.** The `circular_dependency` lint now reads `arch_guard_baseline.json` at the workspace root, like the other lints and the CLI.
 - **Fix: an annotation with type arguments (`@Foo<int>()`) before the imports hid them all**, and percent-escaped URIs (`import 'my%20file.dart'`) gave no edge. Both are now read.
-- **Fix: `--explain user.dart` picked one file when several match.** It now exits `64` and lists the matches, like `why`. The MCP `explain` tool returns `isError`. Library: `DependencyExplainer.findFile` throws `ArgumentError` for an ambiguous name.
+- **Fix: `--explain user.dart` picked one file when several match.** It now exits `64` and lists the matches, like `why`. The MCP `explain` tool returns `isError`. Library: `DependencyExplainer.findFile` and `DependencyExplainer.explainFile` throw `ArgumentError` for an ambiguous name.
 - **Fix: the `churn_since` warning outside a git repository mentioned `--since`**, a flag the user hadn't passed.
 - **New: `JsonExporter.fromAnalysis`, `SarifExporter.fromAnalysis` and `MarkdownExporter.fromAnalysis`** write a report straight from an `ArchAnalysis`, the same way the CLI does. Library: `JsonExporter.fromAnalysis`, `SarifExporter.fromAnalysis`, `MarkdownExporter.fromAnalysis`.
 - Docs: `-o` is relative to the project folder; the reports example lists `-f codequality`.

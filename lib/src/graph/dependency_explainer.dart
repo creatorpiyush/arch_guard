@@ -22,6 +22,9 @@ class DependencyExplainer {
   }
 
   /// Explains a target file within the given dependency graph and detected cycles.
+  ///
+  /// Throws [ArgumentError] when [targetFile] is a short name that matches
+  /// several files, like [findFile].
   static String explainFile({
     required String targetFile,
     required DependencyGraph graph,

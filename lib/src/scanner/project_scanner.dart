@@ -187,10 +187,14 @@ class ProjectScanner {
 
   /// Builds a [ScanResult] from file contents instead of the file system:
   /// [sources] maps project-relative `/` paths (e.g. `lib/a.dart`) to their
-  /// contents. A single package: no workspace discovery and no excludes.
+  /// contents. No workspace discovery and no excludes; pass
+  /// [workspacePackages] (member name -> lib path, e.g.
+  /// `{'core': 'packages/core/lib'}`) to resolve `package:` imports of
+  /// workspace members.
   static ScanResult scanSources({
     required String packageName,
     required Map<String, String> sources,
+    Map<String, String>? workspacePackages,
   }) {
     final files = <String, FileNode>{};
     final rawEdges = <_TempEdge>[];
@@ -201,7 +205,9 @@ class ProjectScanner {
         absolutePath: path,
         content: sources[path]!,
         packageName: packageName,
-        workspaceLibs: null,
+        workspaceLibs: workspacePackages == null || workspacePackages.isEmpty
+            ? null
+            : workspacePackages,
         files: files,
         edges: rawEdges,
         packageImports: packageImports,
