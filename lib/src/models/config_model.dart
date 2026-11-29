@@ -554,7 +554,9 @@ class ArchGuardConfig {
         presetOnly.addAll(presetLayers.keys);
       }
     } else if (rawPreset != null) {
-      warnings.add('$source: `preset` must be a preset name.');
+      const message = '`preset` must be a preset name.';
+      warnings.add('$source: $message');
+      loadError = '$source: $message';
     }
 
     final rawLayers = raw['layers'];

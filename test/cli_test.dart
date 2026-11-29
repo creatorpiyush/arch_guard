@@ -36,6 +36,8 @@ void main() {
     });
 
     test('SARIF paths keep the folder case of a subfolder project', () async {
+      // Fails without the fix only on Windows, where p.canonicalize
+      // lowercases paths; CI runs it there.
       Directory(p.join(outDir.path, '.git')).createSync();
       final app = p.join(outDir.path, 'packages', 'MyApp');
       File(p.join(app, 'pubspec.yaml'))

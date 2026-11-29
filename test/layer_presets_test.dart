@@ -177,6 +177,10 @@ layers:
       expect(config.warnings.single, contains('unknown preset `hexagonal`'));
       expect(config.loadError, contains('unknown preset `hexagonal`'));
     });
+
+    test('a preset that is not a name is a load error too', () {
+      expect(parse('preset: [bloc]').loadError, contains('preset name'));
+    });
   });
 
   group('LayoutDetector', () {

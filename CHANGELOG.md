@@ -1,6 +1,6 @@
 # Unreleased
 
-- **Change: an unknown `preset:` stops the run with exit `2`.** Before, it was only a warning: every preset layer was off and CI passed. `expectArchitecture()` and the MCP `check` tool fail too. The IDE plugin still applies the config's other rules. Library: `ArchGuardConfig.loadError` is also set for an unknown preset.
+- **Change: an unknown `preset:` (or one that is not a name) stops the run with exit `2`, wherever the config lives.** Before, it was only a warning: every preset layer was off and CI passed. `expectArchitecture()` and the MCP `check` tool fail too. The IDE plugin still applies the config's other rules. Library: `ArchGuardConfig.loadError` is also set for an unknown preset.
 - **Fix: SARIF paths of a project in a subfolder were lowercased on Windows** (`packages/myapp/` for `packages/MyApp/`), so GitHub code scanning couldn't link them. The folder names keep their case now. GitLab Code Quality paths are fixed the same way.
 - **Fix: with `--since` in a workspace, a new dependency on another member was listed twice**, under new member dependencies and again under new packages. It's listed once now.
 

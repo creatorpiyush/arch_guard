@@ -183,6 +183,15 @@ void main() {
     expect(viaPackage.packages.map((x) => '${x.group} ${x.package}'), [
       'a http',
     ]);
+    // b not scanned: no member edge, so it still shows as a new package.
+    final unscanned = GraphDiff.compute(
+      base: 'abc',
+      before: scanWs({fa: ''}),
+      after: scanWs({fa: "import 'package:b/b.dart';\n"}),
+      config: _config(''),
+    );
+    expect(unscanned.groupEdges, isEmpty);
+    expect(unscanned.packages.map((x) => '${x.group} ${x.package}'), ['a b']);
   });
 
   test('restrictTo drops files, edges and package imports', () {

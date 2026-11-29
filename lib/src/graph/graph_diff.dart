@@ -137,8 +137,10 @@ class GraphDiff {
         }(),
     };
 
-    // A member imported via `package:` is also a graph edge, listed under
-    // new member dependencies; don't list it again as a new package.
+    // A member imported via `package:` that resolved to a scanned file is
+    // also a graph edge, listed under new member dependencies; don't list it
+    // again as a new package. One that made no edge (target not scanned)
+    // still shows as a package.
     final members = {for (final pkg in after.packages) pkg.name};
     final groupEdges = <NewGroupEdge>[];
     final packages = <NewGroupPackage>[];
@@ -169,11 +171,17 @@ class GraphDiff {
         groupEdges.add(NewGroupEdge(kind, key.$1, key.$2, imports));
       }
 
-      Set<(String, String)> used(ScanResult s) => {
-        for (final i in s.packageImports)
-          if (!i.package.startsWith('dart:') && !members.contains(i.package))
-            if (group(i.file) case final g?) (g, i.package),
-      };
+      Set<(String, String)> used(ScanResult s) {
+        final edgeAt = {for (final e in s.edges) (e.from, e.line)};
+        return {
+          for (final i in s.packageImports)
+            if (!i.package.startsWith('dart:') &&
+                !(members.contains(i.package) &&
+                    edgeAt.contains((i.file, i.line))))
+              if (group(i.file) case final g?) (g, i.package),
+        };
+      }
+
       for (final (g, pkg) in used(
         after,
       ).difference(used(before)).toList()..sort(_byPair)) {
