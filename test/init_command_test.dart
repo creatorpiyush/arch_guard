@@ -227,7 +227,10 @@ void main() {
 
         final detected = LayoutDetector.detect(root.path);
         expect(detected.generatedFolders, ['lib/api/model/**']);
-        expect(detected.partlyGeneratedFolders.single.glob, 'lib/schema/*.dart');
+        expect(
+          detected.partlyGeneratedFolders.single.glob,
+          'lib/schema/*.dart',
+        );
         expect(detected.partlyGeneratedFolders.single.handWritten, [
           'lib/schema/hand_written.dart',
         ]);
