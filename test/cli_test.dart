@@ -27,6 +27,17 @@ void main() {
       expect(code, equals(2));
     });
 
+    test('--explain with an ambiguous short name exits 64', () async {
+      File(p.join(outDir.path, 'pubspec.yaml')).writeAsStringSync('name: x\n');
+      for (final d in ['a', 'b']) {
+        File(p.join(outDir.path, 'lib', d, 'user.dart'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('');
+      }
+      final code = await runCli([outDir.path, '--explain', 'user.dart']);
+      expect(code, equals(64));
+    });
+
     test('returns exit code 2 when the output dir cannot be written', () async {
       // A path under a regular file can't be created on any platform.
       final blocker = File(p.join(outDir.path, 'file'))..writeAsStringSync('');
