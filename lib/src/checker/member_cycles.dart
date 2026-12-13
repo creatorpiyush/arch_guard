@@ -1,6 +1,8 @@
 import '../graph/tarjan_scc.dart';
 import '../models/scan_result.dart';
+import '../models/workspace_package.dart';
 import '../scanner/ignore_comments.dart';
+import 'pubspec_check.dart';
 import 'workspace_validator.dart';
 
 /// One import from a file of one workspace member to a file of another.
@@ -91,17 +93,18 @@ class MemberCycle {
 class MemberCycles {
   /// Every member cycle in [scan], ordered by their sorted member names.
   /// Empty for a single package. An import silenced with
-  /// `// ignore: arch_guard_lint/circular_dependency` doesn't count.
+  /// `// ignore: arch_guard_lint/circular_dependency` doesn't count, nor does
+  /// one from a folder outside [PubspecCheck.runtimeDirs] (`test/`, `tool/`):
+  /// those need only a `dev_dependency`, which may point back.
   static List<MemberCycle> find(ScanResult scan) {
     if (scan.packages.length < 2) return const [];
     final memberOf = WorkspaceValidator.memberResolver(scan.packages);
     final adjacency = <String, Set<String>>{};
     final example = <(String, String), MemberImport>{};
     for (final edge in scan.edges) {
-      if (edge.ignored.contains(IgnoreComments.circularDependency)) continue;
-      final from = memberOf(edge.from)?.name;
-      final to = memberOf(edge.to)?.name;
-      if (from == null || to == null || from == to) continue;
+      final members = loopEdge(edge, memberOf);
+      if (members == null) continue;
+      final (from, to) = members;
       (adjacency[from] ??= {}).add(to);
       final candidate = MemberImport(
         from: edge.from,
@@ -127,13 +130,42 @@ class MemberCycles {
             imports: [
               for (final MapEntry(key: (a, b), :value) in example.entries)
                 if (scc.contains(a) && scc.contains(b)) value,
-            ]..sort((x, y) => _before(x, y) ? -1 : 1),
+            ]..sort(_compare),
           ),
     ]..sort((a, b) => a.members.join(',').compareTo(b.members.join(',')));
   }
 
-  static bool _before(MemberImport a, MemberImport b) {
-    final c = a.from.compareTo(b.from);
-    return c != 0 ? c < 0 : (a.line ?? 0) < (b.line ?? 0);
+  /// The `(from, to)` member names when [edge] counts toward a member cycle:
+  /// it links two different members, comes from one of
+  /// [PubspecCheck.runtimeDirs] and is not silenced as `circular_dependency`.
+  /// `null` otherwise. [memberOf] comes from
+  /// [WorkspaceValidator.memberResolver].
+  static (String, String)? loopEdge(
+    GraphEdge edge,
+    WorkspacePackage? Function(String path) memberOf,
+  ) {
+    if (edge.ignored.contains(IgnoreComments.circularDependency)) return null;
+    final from = memberOf(edge.from);
+    final to = memberOf(edge.to);
+    if (from == null || to == null || from.name == to.name) return null;
+    if (!_inRuntimeDir(edge.from, from.packagePath)) return null;
+    return (from.name, to.name);
+  }
+
+  static bool _inRuntimeDir(String file, String packagePath) {
+    final rel = packagePath == '.'
+        ? file
+        : file.substring(packagePath.length + 1);
+    return PubspecCheck.runtimeDirs.any((d) => rel.startsWith('$d/'));
+  }
+
+  static bool _before(MemberImport a, MemberImport b) => _compare(a, b) < 0;
+
+  /// By file, then line, then imported file, so the order is stable.
+  static int _compare(MemberImport a, MemberImport b) {
+    var c = a.from.compareTo(b.from);
+    if (c == 0) c = (a.line ?? 0).compareTo(b.line ?? 0);
+    if (c == 0) c = a.to.compareTo(b.to);
+    return c;
   }
 }

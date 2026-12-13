@@ -470,16 +470,18 @@ class ArchAnalysis {
 
     List<DependencyProblem> deps(List<DependencyProblem> l) =>
         l.where(packageTouched).toList();
-    // A member cycle is touched by a changed file that imports another
-    // member of the loop.
+    // A member cycle is touched by a changed file with an import that counts
+    // toward the loop.
     final memberOf = WorkspaceValidator.memberResolver(scan.packages);
     List<MemberCycle> mcyc(List<MemberCycle> l) => changed == null
         ? l
         : l.where((c) {
             return scan.edges.any((e) {
               if (!touches(e.from)) return false;
-              final a = memberOf(e.from)?.name, b = memberOf(e.to)?.name;
-              return a != b && c.members.contains(a) && c.members.contains(b);
+              final m = MemberCycles.loopEdge(e, memberOf);
+              return m != null &&
+                  c.members.contains(m.$1) &&
+                  c.members.contains(m.$2);
             });
           }).toList();
 

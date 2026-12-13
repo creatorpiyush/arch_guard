@@ -1,3 +1,9 @@
+# Unreleased
+
+- **Fix: a test-only import between workspace members was reported as a member cycle.** When `cart` depends on `checkout` and `checkout/test/` imports `cart` (a `dev_dependency`, which pub allows to point back), scanning member `test/` folders failed the run with `cart -> checkout -> cart`. Only imports from `lib/`, `bin/`, `hook/` and `web/` count toward member cycles now. With `--since`, a changed test file no longer lists a loop either, and neither does an import silenced with `// ignore: arch_guard_lint/circular_dependency`. The file-level cycle check is unchanged. Library: `MemberCycles.loopEdge`.
+- **Fix: member cycle imports from the same file and line are listed in a stable order** (by imported file), so a conditional import no longer reorders the report between runs.
+- **Fix: a file path containing a backslash broke the DOT export.** Backslashes are now escaped like quotes.
+
 # 1.28.0
 
 - **New: loops between workspace members are reported, even when no file is in a cycle.** When `cart` imports `checkout` and `checkout` imports `cart` through different files, the run lists `WORKSPACE MEMBER CYCLES` with one import per member and exits `1`, like a file cycle (`--no-fail-on-cycle` turns it off). Workspaces that have such loops fail after upgrading until you fix them or run `--update-baseline` once, which records them under `memberCycles`. That includes file cycles across members that your baseline already accepts, because an older baseline has no `memberCycles`. They appear in JSON (`memberCycles`), Markdown, SARIF (`workspace-member-cycle`), GitLab Code Quality and the MCP `check` tool, and work with `--since`. See the new [member_cycles](example/cases/member_cycles/README.md) example. Library: `MemberCycles`, `MemberCycle`, `MemberImport`, `ArchAnalysis.memberCycles`, `BaselineComparison.newMemberCycles`.
