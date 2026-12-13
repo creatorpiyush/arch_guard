@@ -210,6 +210,24 @@ void main() {
     });
   });
 
+  test('DOT escapes backslashes and quotes in paths', () {
+    const result = ScanResult(
+      packageName: 'p',
+      files: {
+        r'lib/a\': FileNode(relativePath: r'lib/a\', absolutePath: r'/abs/a\'),
+        'lib/"b".dart': FileNode(
+          relativePath: 'lib/"b".dart',
+          absolutePath: '/abs/"b".dart',
+        ),
+      },
+      edges: [GraphEdge(from: r'lib/a\', to: 'lib/"b".dart')],
+    );
+    expect(
+      DotExporter.export(result: result, cycles: const [], scope: 'all'),
+      contains(r'"lib/a\\" -> "lib/\"b\".dart"'),
+    );
+  });
+
   test('JSON records --since', () {
     const result = ScanResult(packageName: 'p', files: {}, edges: []);
     final json =

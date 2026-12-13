@@ -116,6 +116,6 @@ class DotExporter {
   }
 
   static String _escape(String str) {
-    return str.replaceAll('"', '\\"');
+    return str.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   }
 }

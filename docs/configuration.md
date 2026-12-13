@@ -360,6 +360,7 @@ Two members can depend on each other without any file being in a cycle: `cart.da
 - A member cycle fails the run like a file cycle (exit code `1`); `--no-fail-on-cycle` turns both off. A file cycle that crosses members also shows up here.
 - With a baseline, a loop is known when its members are all inside one baseline loop, so a loop that grows by a member is new. `--update-baseline` records the loops under `memberCycles`.
 - With `--since`, a loop is listed when a changed file imports from one of its members into another.
+- Only imports from a member's `lib/`, `bin/`, `hook/` and `web/` count. An import from `test/`, `tool/` or another test-only folder needs only a `dev_dependency`, which pub lets point back, so it never closes a loop.
 - An import silenced with `// ignore: arch_guard_lint/circular_dependency` doesn't count.
 - The IDE plugin checks one package at a time, so these loops are found by the CLI only.
 

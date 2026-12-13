@@ -88,6 +88,46 @@ void main() {
     );
   });
 
+  test('imports from test-only folders (dev_dependencies) do not count', () {
+    expect(
+      MemberCycles.find(
+        _scan({
+          'packages/a/lib/x.dart': "import 'package:b/y.dart';",
+          'packages/b/lib/y.dart': '',
+          'packages/b/test/y_test.dart': "import 'package:a/x.dart';",
+          'packages/b/tool/gen.dart': "import 'package:a/x.dart';",
+        }),
+      ),
+      isEmpty,
+    );
+    // bin/ needs a real dependency, so it still closes the loop.
+    expect(
+      MemberCycles.find(
+        _scan({
+          'packages/a/lib/x.dart': "import 'package:b/y.dart';",
+          'packages/b/lib/y.dart': '',
+          'packages/b/bin/main.dart': "import 'package:a/x.dart';",
+        }),
+      ).single.members,
+      ['a', 'b'],
+    );
+  });
+
+  test('imports from one line are ordered by target', () {
+    final cycle = MemberCycles.find(
+      _scan({
+        'packages/a/lib/x.dart':
+            "import 'package:b/y.dart' if (dart.library.io) 'package:c/z.dart';",
+        'packages/b/lib/y.dart': "import 'package:a/x.dart';",
+        'packages/c/lib/z.dart': "import 'package:a/x.dart';",
+      }),
+    ).single;
+    expect([for (final i in cycle.imports) i.to].take(2), [
+      'packages/b/lib/y.dart',
+      'packages/c/lib/z.dart',
+    ]);
+  });
+
   test('an import silenced as circular_dependency does not count', () {
     expect(
       MemberCycles.find(
@@ -222,6 +262,18 @@ void main() {
         );
         item.writeAsStringSync('${item.readAsStringSync()}// touched\n');
         var a = await ArchAnalysis.run(projectPath: root.path, since: 'HEAD');
+        expect(a.memberCycles, isEmpty);
+
+        // A changed test file importing across the loop needs only a
+        // dev_dependency, so it does not touch the loop.
+        File(p.join(root.path, 'packages/checkout/test/checkout_test.dart'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync("import 'package:cart/cart_item.dart';\n");
+        a = await ArchAnalysis.run(
+          projectPath: root.path,
+          since: 'HEAD',
+          scanDirs: const ['lib', 'packages/checkout/test'],
+        );
         expect(a.memberCycles, isEmpty);
 
         final checkout = File(
