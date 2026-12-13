@@ -69,6 +69,23 @@ void main() {
     expect(LayerValidator.validate(result: scan, config: loaded), isEmpty);
   });
 
+  test('points to --scan-dir when lib/ has no Dart files', () async {
+    Directory(p.join(root.path, 'lib')).deleteSync(recursive: true);
+    Directory(p.join(root.path, 'bin')).createSync();
+    File(p.join(root.path, 'bin', 'cli.dart')).writeAsStringSync('');
+
+    final r = await Process.run(Platform.resolvedExecutable, [
+      'bin/arch_guard.dart',
+      'init',
+      '--dry-run',
+      root.path,
+    ]);
+    expect(r.exitCode, 0);
+    expect(r.stdout, contains('First scan: 0 files'));
+    expect(r.stdout, contains('`arch_guard --scan-dir bin`'));
+    expect(r.stdout, isNot(contains('keep it that way')));
+  });
+
   test('refuses to overwrite without --force', () async {
     config.writeAsStringSync('ignore: []\n');
     expect(await runCli(['init', root.path]), equals(1));

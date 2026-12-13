@@ -26,6 +26,30 @@ void main() {
     expect(r.packages.map((p) => p.name), ['app']);
   });
 
+  test('a _test.dart file under lib/ is not a test', () {
+    final r = _find(
+      {
+        'lib/src/ab_test.dart': '',
+        'lib/b.dart': "import 'src/ab_test.dart';",
+        'test/ab_test.dart': "import 'package:app/b.dart';",
+      },
+      {'lib/src/ab_test.dart'},
+    );
+    expect(r.tests, ['test/ab_test.dart']);
+    expect(r.files, contains('lib/src/ab_test.dart'));
+  });
+
+  test('a test under test/lib/ is still a test', () {
+    final r = _find(
+      {
+        'lib/a.dart': '',
+        'test/lib/a_test.dart': "import 'package:app/a.dart';",
+      },
+      {'lib/a.dart'},
+    );
+    expect(r.tests, ['test/lib/a_test.dart']);
+  });
+
   test('changed test file lists itself', () {
     final r = _find(
       {'lib/a.dart': '', 'test/a_test.dart': "import 'package:app/a.dart';"},
@@ -185,6 +209,19 @@ import 'stub.dart' if (dart.library.io) 'io.dart';
       );
       expect(r.tests, ['packages/a/test/a_test.dart']);
       expect(r.packages.map((p) => p.name), ['a']);
+    });
+
+    test("a _test.dart file in a member's lib/ is not a test", () async {
+      write('pubspec.yaml', 'name: root\nworkspace:\n  - packages/*\n');
+      write('packages/a/pubspec.yaml', 'name: a\n');
+      write('packages/a/lib/ab_test.dart', '');
+      write('packages/a/test/a_test.dart', "import 'package:a/ab_test.dart';");
+
+      final r = AffectedFiles.find(
+        result: await scan(),
+        changed: {'packages/a/lib/ab_test.dart'},
+      );
+      expect(r.tests, ['packages/a/test/a_test.dart']);
     });
   });
 }

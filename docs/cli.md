@@ -249,6 +249,7 @@ p=$(arch_guard affected --since origin/main --print packages | paste -sd, -)
 How it decides what is affected:
 
 - It scans `lib/`, `test/` and `integration_test/` in the root and every workspace member.
+- A test is a file whose name ends in `_test.dart` and is not under its package's `lib/`.
 - It follows imports, exports and `part` directives backwards from each changed file. Ignored and conditional imports count too, and `ignore:` in the config does not apply.
 - A deleted or generated file (`*.g.dart`) affects the files that import it.
 - A changed `pubspec.yaml` or `pubspec.lock` affects its whole package. The root one affects everything.

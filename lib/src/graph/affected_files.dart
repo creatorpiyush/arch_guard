@@ -9,7 +9,8 @@ class AffectedResult {
   /// Changed and dependent files, sorted.
   final List<String> files;
 
-  /// The [files] whose name ends in `_test.dart`, sorted.
+  /// The [files] whose name ends in `_test.dart`, sorted. Files under a
+  /// package's `lib/` are not tests, whatever their name.
   final List<String> tests;
 
   /// Packages that own at least one of [files], sorted by name. A single
@@ -127,10 +128,17 @@ class AffectedFiles {
       files: files,
       tests: [
         for (final f in files)
-          if (f.endsWith('_test.dart')) f,
+          if (f.endsWith('_test.dart') && !_inLib(f, ownerOf(f).packagePath)) f,
       ],
       packages: packages,
       ignoredChanges: ignored..sort(),
     );
+  }
+
+  static bool _inLib(String file, String packagePath) {
+    final rel = packagePath == '.'
+        ? file
+        : file.substring(packagePath.length + 1);
+    return rel.startsWith('lib/');
   }
 }

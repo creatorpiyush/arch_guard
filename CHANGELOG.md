@@ -1,5 +1,7 @@
 # Unreleased
 
+- **Fix: `affected` listed library files named `*_test.dart` as tests.** A file such as `lib/src/ab_test.dart` was printed with the tests, so `dart test $(arch_guard affected --since origin/main)` was given a library file. Files under a package's `lib/` are no longer tests, as in `unused_files`.
+- **Fix: a package with no Dart files under `lib/` got no useful hint.** When nothing was scanned and `bin/`, `hook/` or `web/` holds Dart files (a CLI tool, say), the run's warning and `init` now suggest `--scan-dir` with that folder. Before, `init` said "add `arch_guard` to CI to keep it that way" after scanning 0 files.
 - **Fix: a test-only import between workspace members was reported as a member cycle.** When `cart` depends on `checkout` and `checkout/test/` imports `cart` (a `dev_dependency`, which pub allows to point back), scanning member `test/` folders failed the run with `cart -> checkout -> cart`. Only imports from `lib/`, `bin/`, `hook/` and `web/` count toward member cycles now. With `--since`, a changed test file no longer lists a loop either, and neither does an import silenced with `// ignore: arch_guard_lint/circular_dependency`. The file-level cycle check is unchanged. Library: `MemberCycles.loopEdge`.
 - **Fix: member cycle imports from the same file and line are listed in a stable order** (by imported file), so a conditional import no longer reorders the report between runs.
 - **Fix: a file path containing a backslash broke the DOT export.** Backslashes are now escaped like quotes.
