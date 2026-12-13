@@ -250,8 +250,48 @@ workspace_rules:
     Directory(unlisted).createSync(recursive: true);
     File(p.join(unlisted, 'a.dart')).writeAsStringSync('');
 
+    // A root helper script must not hide the workspace advice.
+    Directory(p.join(root.path, 'bin')).createSync();
+    File(p.join(root.path, 'bin', 'tool.dart')).writeAsStringSync('');
+
+    final a = await ArchAnalysis.run(projectPath: root.path);
+    expect(
+      a.warnings,
+      contains(allOf(contains('must be listed'), contains('`--scan-dir bin`'))),
+    );
+  });
+
+  test('suggests --scan-dir for a package with only bin/', () async {
+    final root = Directory.systemTemp.createTempSync('arch_guard_bin_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: cli\n');
+    Directory(p.join(root.path, 'bin')).createSync();
+    File(p.join(root.path, 'bin', 'cli.dart')).writeAsStringSync('');
+
+    final a = await ArchAnalysis.run(projectPath: root.path);
+    expect(
+      a.warnings,
+      contains(
+        allOf(
+          contains('No Dart files were scanned'),
+          contains('`--scan-dir bin`'),
+        ),
+      ),
+    );
+    final b = await ArchAnalysis.run(projectPath: root.path, scanDirs: ['bin']);
+    expect(b.warnings, isEmpty);
+  });
+
+  test('no --scan-dir hint for a folder without Dart files', () async {
+    final root = Directory.systemTemp.createTempSync('arch_guard_sh_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: x\n');
+    Directory(p.join(root.path, 'bin')).createSync();
+    File(p.join(root.path, 'bin', 'run.sh')).writeAsStringSync('');
+
     final a = await ArchAnalysis.run(projectPath: root.path);
     expect(a.warnings, contains(contains('No Dart files were scanned')));
+    expect(a.warnings, isNot(contains(contains('--scan-dir'))));
   });
 
   test('warns when a --scan-dir folder is missing in a workspace', () async {

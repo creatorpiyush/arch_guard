@@ -7,6 +7,7 @@ import '../checker/layer_validator.dart';
 import '../graph/dependency_graph.dart';
 import '../models/config_model.dart';
 import '../models/layer_presets.dart';
+import '../scanner/code_folder_hint.dart';
 import '../scanner/layout_detector.dart';
 import '../scanner/project_scanner.dart';
 import 'cli_support.dart' show checkProjectDir;
@@ -325,7 +326,17 @@ Future<void> _preview(String root, ArchGuardConfig config) async {
   );
   stdout.writeln();
 
-  if (violations.isEmpty && cycles.isEmpty) {
+  if (scan.files.isEmpty) {
+    final folder = scan.packages.isEmpty ? codeFolderHint(root) : null;
+    stdout.writeln(
+      folder == null
+          ? 'Next: no Dart files were found under lib/. Check that this is '
+                'the project or workspace root.'
+          : 'Next: no Dart files were found under lib/. If your code is in '
+                '$folder/, run `arch_guard --scan-dir $folder`; otherwise check '
+                'that this is the project or workspace root.',
+    );
+  } else if (violations.isEmpty && cycles.isEmpty) {
     stdout.writeln('Next: add `arch_guard` to CI to keep it that way.');
   } else {
     stdout.writeln(

@@ -18,6 +18,7 @@ import '../models/cycle.dart';
 import '../models/file_metrics.dart';
 import '../models/scan_result.dart';
 import '../scanner/git_changes.dart';
+import '../scanner/code_folder_hint.dart';
 import '../scanner/project_scanner.dart';
 
 /// One full arch_guard run: scan, cycles, layer and package rules, baseline.
@@ -299,6 +300,16 @@ class ArchAnalysis {
             entryPoints: config.unusedFileEntryPoints,
           )
         : null;
+    // A package with only bin/ (a CLI) or web/ scans nothing by default.
+    final folder =
+        scan.files.isEmpty &&
+            scan.packages.isEmpty &&
+            scanDirs.every((d) => d == 'lib')
+        ? codeFolderHint(root)
+        : null;
+    final folderHint = folder == null
+        ? ''
+        : ' If the code is not in lib/, pass its folder: `--scan-dir $folder`.';
     final warnings = <String>[
       if (unused?.noEntryPoint ?? false)
         'unused_files: no scanned file matches an entry point; add your '
@@ -306,12 +317,13 @@ class ArchAnalysis {
       // A silent empty scan hides every cycle, e.g. run from the wrong
       // folder or members outside packages/ and apps/ with no workspace list.
       if (scan.files.isEmpty)
-        enableWorkspace
-            ? 'No Dart files were scanned. Run from the project or workspace '
-                  'root; members outside packages/ or apps/ must be listed '
-                  'under `workspace:` in the root pubspec.yaml.'
-            : 'No Dart files were scanned. With --no-workspace only the '
-                  "root package's --scan-dir folders are read.",
+        (enableWorkspace
+                ? 'No Dart files were scanned. Run from the project or workspace '
+                      'root; members outside packages/ or apps/ must be listed '
+                      'under `workspace:` in the root pubspec.yaml.'
+                : 'No Dart files were scanned. With --no-workspace only the '
+                      "root package's --scan-dir folders are read.") +
+            folderHint,
       // `--scan-dir test` in a workspace reads the root's test/, not each
       // member's; say so instead of silently scanning nothing more.
       for (final dir in scanDirs)
