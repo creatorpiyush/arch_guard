@@ -16,7 +16,7 @@ import '../scanner/git_changes.dart';
 import '../scanner/import_reader.dart';
 import '../version.dart';
 import 'affected_command.dart';
-import 'cli_support.dart' show checkProjectDir;
+import 'cli_support.dart' show checkProjectDir, projectRelative;
 
 /// Runs `arch_guard mcp [project_path]`: a Model Context Protocol server on
 /// stdin/stdout. Returns `0` when stdin closes.
@@ -78,7 +78,8 @@ class McpServer {
 
   static const _file = {
     'type': 'string',
-    'description': 'Project-relative path, e.g. lib/ui/home.dart.',
+    'description':
+        'Path relative to the project, or absolute, e.g. lib/ui/home.dart.',
   };
 
   static const _since = {
@@ -149,10 +150,16 @@ class McpServer {
           'or package (package:flutter, dart:io).',
       'inputSchema': _schema(
         {
-          'from': {'type': 'string', 'description': 'File or folder.'},
+          'from': {
+            'type': 'string',
+            'description':
+                'File or folder, relative to the project or absolute.',
+          },
           'to': {
             'type': 'string',
-            'description': 'File, folder, or package such as package:http.',
+            'description':
+                'File or folder (relative to the project or absolute), '
+                'or a package such as package:http.',
           },
         },
         ['from', 'to'],
@@ -308,8 +315,8 @@ class McpServer {
       case 'layer_of':
         return json.convert(layerOf(await _analyse(), _relative(arg('file'))));
       case 'why':
-        final from = arg('from');
-        final to = arg('to');
+        final from = _relative(arg('from'));
+        final to = _relative(arg('to'));
         final scan = (await _analyse()).scan;
         final Set<String> files;
         final PathTarget target;
@@ -346,7 +353,7 @@ class McpServer {
         return json.convert(affectedJson(since, changed, result));
       case 'explain':
         final analysis = await _analyse();
-        final file = arg('file');
+        final file = _relative(arg('file'));
         final String? found;
         try {
           found = DependencyExplainer.findFile(analysis.graph, file);
@@ -374,11 +381,7 @@ class McpServer {
     since: since,
   );
 
-  /// [file] relative to [root] with `/` separators.
-  String _relative(String file) {
-    final rel = p.isAbsolute(file) ? p.relative(file, from: root) : file;
-    return p.posix.normalize(rel.replaceAll('\\', '/'));
-  }
+  String _relative(String file) => projectRelative(root, file);
 
   /// Whether [file] may import [uri] under the rules of [analysis].
   static Map<String, Object?> checkImport(

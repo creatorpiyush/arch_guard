@@ -244,6 +244,21 @@ void main() {
       ]);
     });
 
+    test('why and explain accept absolute paths', () async {
+      final abs = p.join(p.canonicalize(_sample), 'lib', 'main.dart');
+      final r = await callJson(server, 'why', {
+        'from': abs,
+        'to': 'dart:convert',
+      });
+      expect(r['found'], isTrue);
+      expect(r['from'], 'lib/main.dart');
+      final text = await call(server, 'explain', {
+        'file': p.join(p.canonicalize(_sample), 'lib', 'models', 'user.dart'),
+      });
+      expect(text, contains('lib/models/user.dart'));
+      expect(text, isNot(contains('File not found')));
+    });
+
     test('explain of an unknown file returns isError', () async {
       final r = await send(server, 'tools/call', {
         'name': 'explain',

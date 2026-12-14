@@ -1,3 +1,7 @@
+# Unreleased
+
+- **Fix: `why` and `--explain` rejected absolute paths and paths starting with `./`.** The path an IDE copies, such as `/home/me/app/lib/main.dart`, failed with `no scanned file matches`, and so did `./lib/main.dart` with `--explain`. Both are now read relative to the project folder, as the MCP `check_import` and `layer_of` tools already did. The MCP `why` and `explain` tools accept absolute paths too.
+
 # 1.28.1
 
 - **Fix: `affected` listed library files named `*_test.dart` as tests.** A file such as `lib/src/ab_test.dart` was printed with the tests, so `dart test $(arch_guard affected --since origin/main)` was given a library file. Files under a package's `lib/` are no longer tests, as in `unused_files`.

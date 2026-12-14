@@ -115,6 +115,23 @@ void main() {
       expect(code, equals(64));
     });
 
+    test('--explain accepts absolute and ./ paths', () async {
+      for (final target in [
+        './lib/services/auth_service.dart',
+        File(
+          'example/cases/sample_project/lib/services/auth_service.dart',
+        ).absolute.path,
+      ]) {
+        final code = await runCli([
+          'example/cases/sample_project',
+          '--no-color',
+          '--explain',
+          target,
+        ]);
+        expect(code, equals(0), reason: target);
+      }
+    });
+
     test('returns exit code 0 when --explain passed', () async {
       final code = await runCli([
         'example/cases/sample_project',
