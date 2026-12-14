@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import '../analysis/arch_analysis.dart';
 import '../graph/import_path.dart';
 import '../scanner/git_changes.dart';
-import 'cli_support.dart' show checkProjectDir, printWarning;
+import 'cli_support.dart' show checkProjectDir, printWarning, projectRelative;
 
 /// Runs `arch_guard why <from> <to> [project_path]`: prints the shortest
 /// import path from a file or folder to a file, folder or package. Exits 1
@@ -45,8 +45,11 @@ Future<int> runWhy(ArgResults args) async {
   final Set<String> from;
   final PathTarget to;
   try {
-    from = ImportPath.matchFiles(scan, rest[0]);
-    to = ImportPath.matchTarget(scan, rest[1]);
+    from = ImportPath.matchFiles(
+      scan,
+      projectRelative(absProjectPath, rest[0]),
+    );
+    to = ImportPath.matchTarget(scan, projectRelative(absProjectPath, rest[1]));
   } on ArgumentError catch (e) {
     stderr.writeln('Error: ${e.message}');
     return 64;

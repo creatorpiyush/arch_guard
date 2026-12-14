@@ -159,7 +159,7 @@ Why is this file in a cycle? What does it import, and what imports it?
 arch_guard --explain lib/services/auth_service.dart
 ```
 
-The path can be shortened to its last folders (`services/auth_service.dart`). When no scanned file matches, the run exits `64`. When the shortened path matches several files, it exits `64` and lists them; give a longer path.
+The path is relative to the project folder, or absolute. It can be shortened to its last folders (`services/auth_service.dart`). When no scanned file matches, the run exits `64`. When the shortened path matches several files, it exits `64` and lists them; give a longer path.
 
 ## Output formats
 
@@ -276,6 +276,7 @@ lib/domain/user.dart reaches package:flutter in 3 step(s):
 | `<from>` | A file, a folder, or a file name that matches exactly one file (`user.dart`). |
 | `<to>` | The same, plus `package:x`, a bare package name (`flutter`) or a core library (`dart:io`). |
 
+- File and folder paths are relative to the project folder, or absolute.
 - A conditional import step ends with `(if dart.library.io)`.
 - With no chain, it prints `No import path from <from> to <to>.` and exits `1`, so a CI step can assert that a dependency never appears.
 - An unknown argument, or a file name that matches several files, exits `64`.

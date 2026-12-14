@@ -23,6 +23,18 @@ void main() {
     );
   });
 
+  test('absolute and ./ paths match like project-relative ones', () {
+    final abs = Directory(
+      'example/cases/sample_project/lib/main.dart',
+    ).absolute.path;
+    final r = _why([abs, './lib/models/user.dart']);
+    expect(r.exitCode, 0, reason: r.stderr as String);
+    expect(
+      r.stdout,
+      startsWith('lib/main.dart reaches lib/models/user.dart in 2 step(s):'),
+    );
+  });
+
   test('from inside the target', () {
     final r = _why(['lib/main.dart', 'lib']);
     expect(r.exitCode, 0);

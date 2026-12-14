@@ -241,7 +241,10 @@ Future<int> runAnalyze(
   if (explainTarget != null && explainTarget.isNotEmpty) {
     final String? found;
     try {
-      found = DependencyExplainer.findFile(graph, explainTarget);
+      found = DependencyExplainer.findFile(
+        graph,
+        projectRelative(absProjectPath, explainTarget),
+      );
     } on ArgumentError catch (e) {
       stderr.writeln('Error: --explain: ${e.message}. Give a longer path.');
       return 64;
@@ -254,7 +257,7 @@ Future<int> runAnalyze(
     }
     stdout.write(
       DependencyExplainer.explainFile(
-        targetFile: explainTarget,
+        targetFile: found,
         graph: graph,
         cycles: cycles,
         color: useColor,
