@@ -1,4 +1,4 @@
-# Unreleased
+# 1.28.1
 
 - **Fix: `affected` listed library files named `*_test.dart` as tests.** A file such as `lib/src/ab_test.dart` was printed with the tests, so `dart test $(arch_guard affected --since origin/main)` was given a library file. Files under a package's `lib/` are no longer tests, as in `unused_files`.
 - **Fix: a package with no Dart files under `lib/` got no useful hint.** When nothing was scanned and `bin/`, `hook/` or `web/` holds Dart files (a CLI tool, say), the run's warning and `init` now suggest `--scan-dir` with that folder. Before, `init` said "add `arch_guard` to CI to keep it that way" after scanning 0 files.
