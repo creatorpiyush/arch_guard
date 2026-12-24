@@ -105,7 +105,8 @@ class McpServer {
       'name': 'check',
       'description':
           'Runs every arch_guard rule (cycles, layers, forbidden packages, '
-          'modules, workspace, metrics, unused files) like the CLI. Returns '
+          'modules, workspace, metrics, unused files, files in no layer) like '
+          'the CLI. Returns '
           'the problems that fail the run and config warnings. Problems '
           'already in the baseline are not listed.',
       'inputSchema': _schema({

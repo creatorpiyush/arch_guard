@@ -1,3 +1,7 @@
+# Unreleased
+
+- **New: `fail_on_unlayered_files: true` fails the run on files that belong to no layer.** Imports in such a file are never checked against the layer rules, so a new folder could sit outside the architecture with only a warning. The text, JSON, SARIF, GitLab and Markdown reports list the files, `--since` reports only changed ones, and `--update-baseline` records the ones you have today. Off by default. Library: `ArchGuardConfig.failOnUnlayeredFiles`, `ArchAnalysis.unlayeredFiles`, `ArchAnalysis.newUnlayeredFiles`, and `unlayeredFiles` on `Baseline` and the exporters.
+
 # 1.30.0
 
 - **New: `allowed_packages` in a layer lists the only packages it may import.** `forbidden_packages` needs an entry for every package you want to keep out, so a new dependency gets in until someone lists it. With `allowed_packages: [meta, equatable]` under `domain`, any other package fails the run; `[]` allows none. Globs work, `dart:` libraries are still controlled by `forbidden_packages`, and `forbidden_packages` wins when both match. Problems appear as forbidden package imports in every report, the baseline and the MCP tools, and in the IDE plugin once it uses this version. In JSON, these entries have `allowedPackages` instead of `pattern`, and `PackageViolation.pattern` is empty for them. Library: `LayerDefinition.allowedPackages`, `PackageViolation.allowed`, `ArchGuardConfig.layerKeys`.

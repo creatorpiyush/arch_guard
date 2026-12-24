@@ -40,6 +40,7 @@ Future<void> main() async {
 | `cycles`, `newCycles`, `oversizedCycles` | Circular dependency groups; the new ones; those over `max_scc_size`. |
 | `layerViolations`, `packageViolations`, `workspaceViolations`, `moduleViolations`, `metricViolations`, `memberCycles` | Rule failures. Each has a `new…` getter too. |
 | `unusedFiles`, `newUnusedFiles` | Files no entry point reaches, when `unused_files:` is on. |
+| `unlayeredFiles`, `newUnlayeredFiles` | Files in no layer, with `fail_on_unlayered_files: true`. |
 | `fileMetrics`, `hotspots` | Fan-in and fan-out per file; the most coupled first (by commits × coupling with `churn_since`). |
 | `churn` | Commits per file since `metrics: churn_since`, or `null`. |
 | `coverage` | Which files fall into which layer, and which into none. |

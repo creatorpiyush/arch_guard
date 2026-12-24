@@ -20,6 +20,7 @@ class ArchGuardConfig {
     'layers',
     'max_scc_size',
     'fail_on_layer_violation',
+    'fail_on_unlayered_files',
     'forbidden_packages',
     'metrics',
     'workspace_rules',
@@ -79,6 +80,9 @@ class ArchGuardConfig {
 
   /// Whether layer violations make the run fail (exit code 1).
   final bool failOnLayerViolation;
+
+  /// Whether files that belong to no layer make the run fail (exit code 1).
+  final bool failOnUnlayeredFiles;
 
   /// Packages and core libraries no scanned file may import (see
   /// [LayerDefinition.forbiddenPackages] for the per-layer form).
@@ -154,6 +158,7 @@ class ArchGuardConfig {
     this.presetOnlyLayers = const {},
     this.maxSccSize,
     this.failOnLayerViolation = true,
+    this.failOnUnlayeredFiles = false,
     this.forbiddenPackages = const [],
     this.maxFanOut,
     this.maxFanIn,
@@ -362,6 +367,17 @@ class ArchGuardConfig {
     } else if (rawFailOnLayer != null) {
       warnings.add(
         '$source: `fail_on_layer_violation` must be true or false; using true.',
+      );
+    }
+
+    var failOnUnlayered = false;
+    final rawFailOnUnlayered = raw['fail_on_unlayered_files'];
+    if (rawFailOnUnlayered is bool) {
+      failOnUnlayered = rawFailOnUnlayered;
+    } else if (rawFailOnUnlayered != null) {
+      warnings.add(
+        '$source: `fail_on_unlayered_files` must be true or false; using '
+        'false.',
       );
     }
 
@@ -678,6 +694,11 @@ class ArchGuardConfig {
     } else if (rawLayers != null) {
       warnings.add('$source: `layers` must be a map of layer definitions.');
     }
+    if (failOnUnlayered && layersMap.isEmpty) {
+      warnings.add(
+        '$source: `fail_on_unlayered_files` has no effect without layers.',
+      );
+    }
 
     return ArchGuardConfig(
       loadError: loadError,
@@ -687,6 +708,7 @@ class ArchGuardConfig {
       presetOnlyLayers: presetOnly,
       maxSccSize: maxScc,
       failOnLayerViolation: failOnLayer,
+      failOnUnlayeredFiles: failOnUnlayered,
       forbiddenPackages: forbidden,
       maxFanOut: maxFanOut,
       maxFanIn: maxFanIn,

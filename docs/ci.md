@@ -159,6 +159,7 @@ How later runs compare against the baseline:
   - Only **membership** is compared, not the imports inside the cycle. With a baseline cycle `a -> b -> c -> a`, adding `a -> c` (or removing it again) still passes: the cycle has the same three files. To cap how big a cycle may get, use [`max_scc_size`](configuration.md).
   - Each new cycle says why it is new, e.g. `Why new: grew from a known 3-file cycle, adding lib/d.dart`, `merges 2 known cycles`, or `none of its files is in a baseline cycle`.
 - An **unused file** is known if its path is listed. One that is used again or deleted counts as fixed.
+- A **file in no layer** is known if its path is listed. One that gets a layer or is deleted counts as fixed.
 - When baseline entries disappear, the run says so. Run `--update-baseline` again to lock in the improvement so the problems cannot come back.
 - The run also says when a known problem got smaller without going away: a cycle group that lost files or split, or a metric value that dropped. Update the baseline to lock that in too. Otherwise a saved `{a, b, c}` still accepts `c` coming back after you shrank the group to `{a, b}`.
 - Updating is always manual. "No regression" means no worse than the saved baseline file, not than the last passing run.

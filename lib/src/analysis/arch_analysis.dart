@@ -65,6 +65,10 @@ class ArchAnalysis {
   /// Empty unless `unused_files:` is configured.
   final List<String> unusedFiles;
 
+  /// Scanned files that belong to no layer, sorted. Empty unless
+  /// `fail_on_unlayered_files: true`; [coverage] always has the full list.
+  final List<String> unlayeredFiles;
+
   /// Unused or misplaced dependencies (see [PubspecCheck]). Empty unless
   /// `pubspec_check:` is configured.
   final List<DependencyProblem> dependencyProblems;
@@ -120,6 +124,7 @@ class ArchAnalysis {
     this.moduleViolations = const [],
     this.memberCycles = const [],
     this.unusedFiles = const [],
+    this.unlayeredFiles = const [],
     this.dependencyProblems = const [],
     this.warnings = const [],
     this.adviceWarnings = const [],
@@ -167,6 +172,10 @@ class ArchAnalysis {
   /// Unused files not in the baseline.
   List<String> get newUnusedFiles => baseline?.newUnusedFiles ?? unusedFiles;
 
+  /// Files in no layer that are not in the baseline.
+  List<String> get newUnlayeredFiles =>
+      baseline?.newUnlayeredFiles ?? unlayeredFiles;
+
   /// Dependency problems not in the baseline.
   List<DependencyProblem> get newDependencyProblems =>
       baseline?.newDependencyProblems ?? dependencyProblems;
@@ -190,7 +199,8 @@ class ArchAnalysis {
   /// What kept this run from checking everything: configuration warnings, an
   /// empty scan, missing folders, unreadable files and layers that match no
   /// file. These fail the run only with `--strict` (see [failures]). Files in
-  /// no layer are not listed, since that is often intended.
+  /// no layer are not listed, since that is often intended; see
+  /// [unlayeredFiles].
   List<String> get setupProblems => [
     ...config.warnings,
     for (final w in warnings)
@@ -210,7 +220,8 @@ class ArchAnalysis {
   /// members) only with [failOnCycle], and
   /// forbidden packages, workspace and module rules and `max_scc_size`
   /// always, unused files only with
-  /// `unused_files: fail: true`. [setupProblems] count only with [strict];
+  /// `unused_files: fail: true`, files in no layer only with
+  /// `fail_on_unlayered_files: true`. [setupProblems] count only with [strict];
   /// neither the baseline nor `--since` hides them.
   List<String> failures({bool failOnCycle = true, bool strict = false}) {
     String at(String file, int? line) => line == null ? file : '$file:$line';
@@ -223,6 +234,8 @@ class ArchAnalysis {
       for (final v in newMetricViolations) 'Metric limit: ${v.rule}',
       if (config.failOnDependencyProblems)
         for (final d in newDependencyProblems) 'Dependency: ${d.rule}',
+      for (final f in newUnlayeredFiles)
+        "No layer: $f matches no layer's patterns.",
       if (config.failOnUnusedFiles)
         for (final f in newUnusedFiles)
           'Unused file: $f (no entry point reaches it).',
@@ -450,6 +463,10 @@ class ArchAnalysis {
     final oversized = maxScc == null
         ? const <Cycle>[]
         : cycles.where((c) => c.files.length > maxScc).toList();
+    final coverage = LayerValidator.coverage(result: scan, config: config);
+    final unlayered = config.failOnUnlayeredFiles
+        ? coverage.unassignedFiles
+        : null;
     final comparison = baseline?.compare(
       cycles: cycles,
       layerViolations: layerViolations,
@@ -460,6 +477,7 @@ class ArchAnalysis {
       // null (not checked) keeps the baseline's unused files from counting
       // as fixed when the check is off or found no entry point.
       unusedFiles: unused == null || unused.noEntryPoint ? null : unused.files,
+      unlayeredFiles: unlayered,
       dependencyProblems: pubspecCheck?.problems,
       memberCycles: memberCycles,
     );
@@ -544,11 +562,12 @@ class ArchAnalysis {
       moduleViolations: mod(moduleViolations),
       memberCycles: mcyc(memberCycles),
       unusedFiles: unusedIn([...?unused?.files]),
+      unlayeredFiles: [...?unlayered?.where(touches)],
       dependencyProblems: deps(pubspecCheck?.problems ?? const []),
       warnings: [...warnings, ...advice],
       adviceWarnings: advice,
       oversizedCycles: cyc(oversized),
-      coverage: LayerValidator.coverage(result: scan, config: config),
+      coverage: coverage,
       baselinePath: absBaseline,
       since: since,
       changedFiles: changed?.where(scan.files.containsKey).toSet(),
@@ -579,6 +598,13 @@ class ArchAnalysis {
               newUnusedFiles: unusedIn(comparison.newUnusedFiles),
               knownUnusedFiles: unusedIn(comparison.knownUnusedFiles),
               fixedUnusedFileCount: comparison.fixedUnusedFileCount,
+              newUnlayeredFiles: [
+                ...comparison.newUnlayeredFiles.where(touches),
+              ],
+              knownUnlayeredFiles: [
+                ...comparison.knownUnlayeredFiles.where(touches),
+              ],
+              fixedUnlayeredFileCount: comparison.fixedUnlayeredFileCount,
               newDependencyProblems: deps(comparison.newDependencyProblems),
               knownDependencyProblems: deps(comparison.knownDependencyProblems),
               fixedDependencyProblemCount:

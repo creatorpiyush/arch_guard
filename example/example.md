@@ -22,6 +22,7 @@ In your own project, `dart pub add --dev arch_guard`, then `dart run arch_guard`
 | Mix architectures (Riverpod with Bloc leftovers) | [hybrid_layout](https://github.com/creatorpiyush/arch_guard/tree/main/example/cases/hybrid_layout) | `arch_guard init`, extra `bloc` layer |
 | Keep `dart:io`, `flutter` or any package out of some code | [forbidden_packages](https://github.com/creatorpiyush/arch_guard/tree/main/example/cases/forbidden_packages) | `forbidden_packages` (project and per layer) |
 | Stop files from becoming hubs | [metrics](https://github.com/creatorpiyush/arch_guard/tree/main/example/cases/metrics) | `metrics: max_fan_in / max_fan_out / hotspots` |
+| Make sure every file belongs to a layer | [unlayered_files](https://github.com/creatorpiyush/arch_guard/tree/main/example/cases/unlayered_files) | `fail_on_unlayered_files` |
 | Find files nothing imports any more | [unused_files](https://github.com/creatorpiyush/arch_guard/tree/main/example/cases/unused_files) | `unused_files: entry_points / fail` |
 | Keep feature folders apart, with layers inside each feature | [modules](https://github.com/creatorpiyush/arch_guard/tree/main/example/cases/modules) | `modules: roots / public / allowed`, with `preset: clean_architecture` |
 | Control which packages of a monorepo depend on which | [workspace_rules](https://github.com/creatorpiyush/arch_guard/tree/main/example/cases/workspace_rules) | `workspace_rules` |

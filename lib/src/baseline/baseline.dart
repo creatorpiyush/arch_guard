@@ -40,6 +40,9 @@ class Baseline {
   /// Known unused files (`unused_files:`), by path.
   final Set<String> unusedFiles;
 
+  /// Known files in no layer (`fail_on_unlayered_files:`), by path.
+  final Set<String> unlayeredFiles;
+
   /// Known unused or misplaced dependencies (`pubspec_check:`), by
   /// [DependencyProblem.key].
   final Set<String> dependencyProblems;
@@ -57,6 +60,7 @@ class Baseline {
     this.workspaceViolations = const {},
     this.moduleViolations = const {},
     this.unusedFiles = const {},
+    this.unlayeredFiles = const {},
     this.dependencyProblems = const {},
     this.memberCycles = const [],
   });
@@ -70,6 +74,7 @@ class Baseline {
     List<WorkspaceViolation> workspaceViolations = const [],
     List<ModuleViolation> moduleViolations = const [],
     List<String> unusedFiles = const [],
+    List<String> unlayeredFiles = const [],
     List<DependencyProblem> dependencyProblems = const [],
     List<MemberCycle> memberCycles = const [],
   }) => Baseline(
@@ -80,6 +85,7 @@ class Baseline {
     workspaceViolations: workspaceViolations.map(workspaceViolationKey).toSet(),
     moduleViolations: moduleViolations.map(moduleViolationKey).toSet(),
     unusedFiles: unusedFiles.toSet(),
+    unlayeredFiles: unlayeredFiles.toSet(),
     dependencyProblems: {for (final d in dependencyProblems) d.key},
     memberCycles: [for (final c in memberCycles) c.members.toSet()],
   );
@@ -145,6 +151,10 @@ class Baseline {
       moduleViolations: modules,
       unusedFiles: {
         for (final f in json['unusedFiles'] as List? ?? const []) f as String,
+      },
+      unlayeredFiles: {
+        for (final f in json['unlayeredFiles'] as List? ?? const [])
+          f as String,
       },
       dependencyProblems: {
         for (final k in json['dependencyProblems'] as List? ?? const [])
@@ -221,6 +231,8 @@ class Baseline {
         ],
       // Only when used, so baselines of projects without the check don't change.
       if (unusedFiles.isNotEmpty) 'unusedFiles': unusedFiles.toList()..sort(),
+      if (unlayeredFiles.isNotEmpty)
+        'unlayeredFiles': unlayeredFiles.toList()..sort(),
       if (dependencyProblems.isNotEmpty)
         'dependencyProblems': dependencyProblems.toList()..sort(),
       if (memberCycles.isNotEmpty)
@@ -250,7 +262,8 @@ class Baseline {
   /// between files already in one known cycle is not a change.
   ///
   /// [unusedFiles] is `null` when the unused-file check did not run, so the
-  /// baseline's unused files are neither new nor fixed.
+  /// baseline's unused files are neither new nor fixed. The same goes for
+  /// [unlayeredFiles].
   BaselineComparison compare({
     required List<Cycle> cycles,
     required List<LayerViolation> layerViolations,
@@ -259,6 +272,7 @@ class Baseline {
     List<WorkspaceViolation> workspaceViolations = const [],
     List<ModuleViolation> moduleViolations = const [],
     List<String>? unusedFiles,
+    List<String>? unlayeredFiles,
     List<DependencyProblem>? dependencyProblems,
     List<MemberCycle> memberCycles = const [],
   }) {
@@ -359,6 +373,7 @@ class Baseline {
     }
 
     final checkedUnused = unusedFiles ?? const <String>[];
+    final checkedUnlayered = unlayeredFiles ?? const <String>[];
     final checkedDependencies = dependencyProblems ?? const [];
     return BaselineComparison(
       newCycles: newCycles,
@@ -412,6 +427,17 @@ class Baseline {
       fixedUnusedFileCount: unusedFiles == null
           ? 0
           : this.unusedFiles.difference(unusedFiles.toSet()).length,
+      newUnlayeredFiles: [
+        for (final f in checkedUnlayered)
+          if (!this.unlayeredFiles.contains(f)) f,
+      ],
+      knownUnlayeredFiles: [
+        for (final f in checkedUnlayered)
+          if (this.unlayeredFiles.contains(f)) f,
+      ],
+      fixedUnlayeredFileCount: unlayeredFiles == null
+          ? 0
+          : this.unlayeredFiles.difference(unlayeredFiles.toSet()).length,
       newDependencyProblems: [
         for (final d in checkedDependencies)
           if (!this.dependencyProblems.contains(d.key)) d,
@@ -568,6 +594,15 @@ class BaselineComparison {
   /// Baseline unused files that are now used or deleted.
   final int fixedUnusedFileCount;
 
+  /// Files in no layer that are not in the baseline.
+  final List<String> newUnlayeredFiles;
+
+  /// Files in no layer that the baseline already lists.
+  final List<String> knownUnlayeredFiles;
+
+  /// Baseline files in no layer that now have one or are gone.
+  final int fixedUnlayeredFileCount;
+
   /// Unused or misplaced dependencies that are not in the baseline.
   final List<DependencyProblem> newDependencyProblems;
 
@@ -612,6 +647,9 @@ class BaselineComparison {
     this.newUnusedFiles = const [],
     this.knownUnusedFiles = const [],
     this.fixedUnusedFileCount = 0,
+    this.newUnlayeredFiles = const [],
+    this.knownUnlayeredFiles = const [],
+    this.fixedUnlayeredFileCount = 0,
     this.newDependencyProblems = const [],
     this.knownDependencyProblems = const [],
     this.fixedDependencyProblemCount = 0,
@@ -629,6 +667,7 @@ class BaselineComparison {
     List<WorkspaceViolation> workspaceViolations = const [],
     List<ModuleViolation> moduleViolations = const [],
     List<String> unusedFiles = const [],
+    List<String> unlayeredFiles = const [],
     List<DependencyProblem> dependencyProblems = const [],
     List<MemberCycle> memberCycles = const [],
   }) => BaselineComparison(
@@ -641,6 +680,7 @@ class BaselineComparison {
     newWorkspaceViolations: workspaceViolations,
     newModuleViolations: moduleViolations,
     newUnusedFiles: unusedFiles,
+    newUnlayeredFiles: unlayeredFiles,
     newDependencyProblems: dependencyProblems,
     newMemberCycles: memberCycles,
   );

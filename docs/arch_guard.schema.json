@@ -63,6 +63,11 @@
       "default": true,
       "description": "Whether layer violations make the run exit with `1`."
     },
+    "fail_on_unlayered_files": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether files that belong to no layer make the run exit with `1`."
+    },
     "forbidden_packages": {
       "$ref": "#/definitions/packages",
       "description": "Packages (`dio`) or core libraries (`dart:io`) no scanned file may import. Globs allowed (`firebase_*`)."

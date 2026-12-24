@@ -47,7 +47,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `--[no-]fail-on-cycle` | on | Exit `1` when there are cycles, including loops between workspace members. Other rules still fail the run when it is off. |
-| `--strict` | off | Also exit `1` when a check could not run as configured: any config warning (unknown key, wrong value, deprecated name), no files scanned, a missing `--scan-dir` or workspace member, an unreadable file, or a layer that matches no file (layers that come only from a `preset:` may be empty). A baseline does not hide these. Files in no layer stay a warning. |
+| `--strict` | off | Also exit `1` when a check could not run as configured: any config warning (unknown key, wrong value, deprecated name), no files scanned, a missing `--scan-dir` or workspace member, an unreadable file, or a layer that matches no file (layers that come only from a `preset:` may be empty). A baseline does not hide these. Files in no layer stay a warning; use [`fail_on_unlayered_files`](configuration.md#files-in-no-layer) for those. |
 | `--baseline <file>` | `arch_guard_baseline.json` | Problems in this file are known and don't fail the run. |
 | `--update-baseline` | | Write today's problems to the baseline and exit `0`. |
 | `--since <ref>` | | Report only problems in files changed since the merge base with `<ref>`. See [below](#only-files-changed-on-this-branch). |
@@ -171,7 +171,7 @@ The path is relative to the project folder, or absolute. It can be shortened to 
 | `html` | `dependency_graph.html` | Exploring the graph: search, click a cycle to focus it, see each file's imports. |
 | `mermaid` | `.mmd` | Diagrams in GitHub or GitLab Markdown. |
 | `dot` | `.dot` | Graphviz (`dot -Tsvg`), clustered by package. |
-| `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`, `memberCycles` in a workspace, `setupProblems` with `--strict`. |
+| `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`, `memberCycles` in a workspace, `setupProblems` with `--strict`, `unlayeredFiles` with `fail_on_unlayered_files: true`. |
 | `sarif` | `.sarif` | GitHub Code Scanning and SARIF viewers. Results point at the import line (for `pubspec_check:`, at the dependency's line in `pubspec.yaml`). |
 | `markdown` | `arch_guard_report.md` | PR comments and CI job summaries. |
 | `codequality` | `gl-code-quality-report.json` | GitLab merge request annotations ([Code Quality](https://docs.gitlab.com/ci/testing/code_quality/)). With a baseline, only new problems. |

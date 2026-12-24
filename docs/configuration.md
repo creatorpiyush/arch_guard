@@ -82,6 +82,7 @@ layers:
 | `layers` | map | none | Layer name → `patterns` (globs), `allowed_imports` (layer names) and optional `forbidden_packages` and [`allowed_packages`](#allowed-packages). With a preset, overrides or adds layers. |
 | `forbidden_packages` | list | none | Packages (`dio`) or core libraries (`dart:io`) no scanned file may import. Globs allowed (`firebase_*`). Also valid inside a layer, where it applies only to that layer's files. |
 | `fail_on_layer_violation` | bool | `true` | Whether layer violations make the run exit with `1`. |
+| `fail_on_unlayered_files` | bool | `false` | Whether files that belong to no layer make the run exit with `1`. See [Files in no layer](#files-in-no-layer). |
 | `workspace_rules` | map | none | In a workspace: member selector → `allowed:` members it may import. See [Workspace rules](#workspace-rules). |
 | `modules` | map | none | Module boundaries: `roots` (globs of module folders), optional `public` (files other modules may import) and `allowed` (which modules each may import). See [Module boundaries](#module-boundaries). |
 | `metrics` | map | none | `max_fan_out` / `max_fan_in`: fail when a file imports, or is imported by, more project files than this. `hotspots`: how many most-coupled files reports list (default 10). `churn_since`: a git date such as `"6 months ago"`; ranks hotspots by commits since then × coupling. See [Metric limits](#metric-limits). |
@@ -113,6 +114,23 @@ The schema does not apply to an `arch_guard:` section inside `pubspec.yaml`.
   ```
 
   A barrel inside a layer is checked as an ordinary file: its own `export` of another layer is the violation.
+
+### Files in no layer
+
+A file that matches no layer is never checked for layer violations. Cycles, project-wide `forbidden_packages` and the other rules still apply to it. By default arch_guard names such files in a warning. To fail the run on them, so a new folder can't end up outside your layers:
+
+```yaml
+fail_on_unlayered_files: true
+layers:
+  app:
+    patterns: ["lib/main.dart"]     # give the entry point a layer of its own
+    allowed_imports: [presentation, domain, data]
+```
+
+- Every scanned file counts. If you scan `test/` too, give it a layer.
+- To adopt the rule on existing code, run `arch_guard --update-baseline` once; later runs fail only on new files. With `--since`, only changed files are reported.
+- `ignore:` also silences a file, but takes it out of the scan, so its cycles are missed too. Prefer a layer.
+- `--strict` does not turn this on.
 
 ## Reading a layer violation
 
@@ -335,7 +353,7 @@ Configuration problems are reported on stderr instead of being silently ignored:
 - layers whose patterns match no files (often a typo),
 - `allowed_imports` that name unknown layers,
 - `modules` roots that match no folder and `allowed` names that are not modules,
-- files that belong to no layer and so are never checked.
+- files that belong to no layer and so are never checked for layer violations (an error with [`fail_on_unlayered_files`](#files-in-no-layer)).
 
 The legacy `dep_graph.yaml` file and `dep_graph_visualizer:` pubspec key are still read, with a deprecation warning.
 

@@ -719,6 +719,8 @@ void main() {
       SarifExporter.memberCycleRule:
           '${docs}configuration.html#workspace-member-cycles',
       SarifExporter.unusedFileRule: '${docs}configuration.html#unused-files',
+      SarifExporter.unlayeredFileRule:
+          '${docs}configuration.html#files-in-no-layer',
       SarifExporter.dependencyProblemRule:
           '${docs}configuration.html#unused-dependencies',
       SarifExporter.sccSizeLimitRule: '${docs}configuration.html#keys',
