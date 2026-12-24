@@ -1,4 +1,4 @@
-# Unreleased
+# 1.29.0
 
 - **New: `--strict` fails the run when a check could not run as configured.** A misspelled `layer:` instead of `layers:` turned off every layer rule, and a mistyped `--scan-dir` scanned nothing, yet both exited `0` with only a warning. With `--strict` they exit `1`, as do other config warnings, a workspace member that can't be read, unreadable files and a layer that matches no file. The Markdown and JSON reports list them too. Off by default. In a test, use `expectArchitecture(strict: true)`. Library: `ArchAnalysis.setupProblems`, `ArchAnalysis.adviceWarnings`, `failures(strict:)`, `strict` on `JsonExporter.fromAnalysis` and `MarkdownExporter.fromAnalysis`, and `setupProblems` on both `export` methods.
 - **Fix: a missing `lib` listed next to another `--scan-dir` gave no warning**, as in `--scan-dir lib --scan-dir bin` in a project with only `bin/`.
