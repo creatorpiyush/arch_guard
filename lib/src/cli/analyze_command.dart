@@ -59,6 +59,7 @@ Future<int> runAnalyze(
   );
   final offline = argResults['offline'] as bool;
   final failOnCycle = argResults['fail-on-cycle'] as bool;
+  final strict = argResults['strict'] as bool;
   final enableWorkspace = argResults['workspace'] as bool;
   final updateBaseline = argResults['update-baseline'] as bool;
   final since = argResults['since'] as String?;
@@ -128,7 +129,8 @@ Future<int> runAnalyze(
     return 2;
   }
   final config = analysis.config;
-  for (final warning in [...config.warnings, ...analysis.warnings]) {
+  final setupProblems = analysis.setupProblems;
+  for (final warning in [...setupProblems, ...analysis.adviceWarnings]) {
     printWarning(warning, useColor);
   }
   final scanResult = analysis.scan;
@@ -194,19 +196,7 @@ Future<int> runAnalyze(
     if (showMemberCycles) '$memberLoops workspace member cycle(s)',
   ];
 
-  scanResult.skippedFiles.forEach((file, reason) {
-    printWarning('could not read $file: $reason', useColor);
-  });
-
   final coverage = analysis.coverage;
-  for (final layer in coverage.emptyLayers.where(
-    (l) => !config.presetOnlyLayers.contains(l),
-  )) {
-    printWarning(
-      'layer `$layer` matched no scanned files; check its patterns.',
-      useColor,
-    );
-  }
   if (coverage.unassignedFiles.isNotEmpty) {
     const previewCount = 5;
     final preview = coverage.unassignedFiles.take(previewCount).join(', ');
@@ -560,8 +550,11 @@ Future<int> runAnalyze(
     out.writeln();
   }
 
-  String jsonReport() =>
-      JsonExporter.fromAnalysis(analysis, graphDiffRequested: diffWanted);
+  String jsonReport() => JsonExporter.fromAnalysis(
+    analysis,
+    graphDiffRequested: diffWanted,
+    strict: strict,
+  );
   if (jsonStdout) stdout.writeln(jsonReport());
 
   final exportAll = formats.contains('all');
@@ -665,7 +658,10 @@ Future<int> runAnalyze(
 
     if (exportAll || formats.contains('markdown')) {
       final markdownPath = p.join(absOutputDir, 'arch_guard_report.md');
-      final markdownContent = MarkdownExporter.fromAnalysis(analysis);
+      final markdownContent = MarkdownExporter.fromAnalysis(
+        analysis,
+        strict: strict,
+      );
       File(markdownPath).writeAsStringSync(markdownContent);
       out.writeln('Exported Markdown summary to: $markdownPath');
     }
@@ -716,9 +712,21 @@ Future<int> runAnalyze(
     return 0;
   }
 
+  if (strict && setupProblems.isNotEmpty) {
+    out.writeln(
+      '$cRed[!] SETUP PROBLEMS (--strict, ${setupProblems.length}):$cReset',
+    );
+    for (final s in setupProblems) {
+      out.writeln('  $s');
+    }
+    out.writeln();
+  }
+
   // Same rules as expectArchitecture(), so a test passes exactly when
   // the CLI exits 0.
-  return analysis.failures(failOnCycle: failOnCycle).isEmpty ? 0 : 1;
+  return analysis.failures(failOnCycle: failOnCycle, strict: strict).isEmpty
+      ? 0
+      : 1;
 }
 
 /// `a, b and c`.

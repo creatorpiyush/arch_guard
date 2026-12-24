@@ -7,9 +7,11 @@ import '../analysis/arch_analysis.dart';
 class JsonExporter {
   /// [export] with every field taken from [analysis], as the CLI writes it.
   /// [graphDiffRequested] says whether a `--since` run asked for the diff.
+  /// With [strict], [ArchAnalysis.setupProblems] are included.
   static String fromAnalysis(
     ArchAnalysis analysis, {
     bool graphDiffRequested = false,
+    bool strict = false,
   }) {
     final config = analysis.config;
     return export(
@@ -46,6 +48,7 @@ class JsonExporter {
       changedFiles: analysis.changedFiles,
       graphDiffRequested: graphDiffRequested,
       graphDiff: analysis.graphDiff?.toJson(),
+      setupProblems: strict ? analysis.setupProblems : null,
     );
   }
 
@@ -71,6 +74,7 @@ class JsonExporter {
     String? churnSince,
     bool graphDiffRequested = false,
     Map<String, Object>? graphDiff,
+    List<String>? setupProblems,
   }) {
     final payload = {
       'packageName': result.packageName,
@@ -106,6 +110,7 @@ class JsonExporter {
       'memberCycles': ?memberCycles,
       'unusedFiles': ?unusedFiles,
       'dependencyProblems': ?dependencyProblems,
+      'setupProblems': ?setupProblems,
       'since': ?since,
       'changedFiles': ?(changedFiles?.toList()?..sort()),
       'churnSince': ?churnSince,

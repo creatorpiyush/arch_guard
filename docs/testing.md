@@ -47,6 +47,7 @@ It works with any test runner and adds no test dependencies of its own.
 | `exclude` | `[]` | `--exclude` |
 | `enableWorkspace` | `true` | `--no-workspace` when `false` |
 | `since` | `null` | `--since <git-ref>`: only problems touching files changed since that ref |
+| `strict` | `false` | `--strict`: also fail on config warnings, an empty scan and other setup problems |
 
 To check only what a branch changed (handy as a pre-push test in a large repository):
 

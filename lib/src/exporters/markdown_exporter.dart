@@ -20,7 +20,8 @@ import '../analysis/arch_analysis.dart';
 /// graph of the cycles (GitHub and GitLab render it natively).
 class MarkdownExporter {
   /// [export] with every field taken from [analysis], as the CLI writes it.
-  static String fromAnalysis(ArchAnalysis analysis) {
+  /// With [strict], [ArchAnalysis.setupProblems] are included.
+  static String fromAnalysis(ArchAnalysis analysis, {bool strict = false}) {
     final config = analysis.config;
     return export(
       result: analysis.scan,
@@ -46,6 +47,7 @@ class MarkdownExporter {
       graphDiff: analysis.graphDiff,
       churn: analysis.churn,
       churnSince: config.churnSince,
+      setupProblems: strict ? analysis.setupProblems : const [],
     );
   }
 
@@ -65,7 +67,7 @@ class MarkdownExporter {
   /// scorecard section appears when the scorecard changed; "What this change
   /// adds" appears when the diff adds edges, packages or coupling growth. With
   /// [churn] (commits per file since [churnSince]), the hotspot table gets a
-  /// Commits column.
+  /// Commits column. [setupProblems] fail the report and are listed first.
   static String export({
     required ScanResult result,
     required List<Cycle> cycles,
@@ -88,6 +90,7 @@ class MarkdownExporter {
     GraphDiff? graphDiff,
     Map<String, int>? churn,
     String? churnSince,
+    List<String> setupProblems = const [],
   }) {
     final comparison =
         baseline ??
@@ -135,6 +138,8 @@ class MarkdownExporter {
             ? '❌ **Architecture problems found.**'
             : '❌ **New architecture problems found** (not in the baseline).',
       );
+    } else if (setupProblems.isNotEmpty) {
+      b.writeln('❌ **Setup problems found.**');
     } else if (cycles.isEmpty &&
         layerViolations.isEmpty &&
         packageViolations.isEmpty &&
@@ -222,6 +227,16 @@ class MarkdownExporter {
     b
       ..writeln('| Files scanned | ${result.files.length} | |')
       ..writeln();
+
+    if (setupProblems.isNotEmpty) {
+      b
+        ..writeln('### Setup problems')
+        ..writeln()
+        ..writeln('Some checks could not run as configured (`--strict`).')
+        ..writeln();
+      _writeCapped(b, setupProblems, (s) => '- $s');
+      b.writeln();
+    }
 
     if (newViolations.isNotEmpty) {
       b.writeln('### New layer violations');

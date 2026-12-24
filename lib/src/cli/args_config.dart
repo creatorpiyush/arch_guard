@@ -142,6 +142,15 @@ class ArgsConfig {
     );
 
     parser.addFlag(
+      'strict',
+      negatable: false,
+      help:
+          'Also return exit code 1 when a check could not run as configured: '
+          'config warnings, no files scanned, a missing --scan-dir, unreadable '
+          'files, or a layer that matches no file.',
+    );
+
+    parser.addFlag(
       'workspace',
       defaultsTo: true,
       negatable: true,

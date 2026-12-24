@@ -1,3 +1,9 @@
+# Unreleased
+
+- **New: `--strict` fails the run when a check could not run as configured.** A misspelled `layer:` instead of `layers:` turned off every layer rule, and a mistyped `--scan-dir` scanned nothing, yet both exited `0` with only a warning. With `--strict` they exit `1`, as do other config warnings, a workspace member that can't be read, unreadable files and a layer that matches no file. The Markdown and JSON reports list them too. Off by default. In a test, use `expectArchitecture(strict: true)`. Library: `ArchAnalysis.setupProblems`, `ArchAnalysis.adviceWarnings`, `failures(strict:)`, `strict` on `JsonExporter.fromAnalysis` and `MarkdownExporter.fromAnalysis`, and `setupProblems` on both `export` methods.
+- **Fix: a missing `lib` listed next to another `--scan-dir` gave no warning**, as in `--scan-dir lib --scan-dir bin` in a project with only `bin/`.
+- **Fix: the MCP `check` tool left out warnings the CLI prints** about unreadable files and layers that match no file.
+
 # 1.28.2
 
 - **Fix: `why` and `--explain` rejected absolute paths and paths starting with `./`.** The path an IDE copies, such as `/home/me/app/lib/main.dart`, failed with `no scanned file matches`, and so did `./lib/main.dart` with `--explain`. Both are now read relative to the project folder, as the MCP `check_import` and `layer_of` tools already did. The MCP `why` and `explain` tools accept absolute paths too.

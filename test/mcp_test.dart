@@ -49,6 +49,26 @@ void main() {
   ]) async =>
       jsonDecode(await call(server, tool, args)) as Map<String, dynamic>;
 
+  test(
+    'check warns about a layer that matches no file, as the CLI does',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('arch_guard_mcp_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      void write(String path, String text) => File(p.join(dir.path, path))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+      write('pubspec.yaml', 'name: app\n');
+      write('lib/a.dart', '');
+      write(
+        'arch_guard.yaml',
+        'layers:\n  domain:\n    patterns: ["lib/domian/**"]\n',
+      );
+      final r = await callJson(McpServer(dir.path), 'check');
+      expect(r['passed'], isTrue);
+      expect(r['warnings'], [contains('layer `domain` matched no')]);
+    },
+  );
+
   group('protocol', () {
     final server = McpServer(p.canonicalize(_sample));
 

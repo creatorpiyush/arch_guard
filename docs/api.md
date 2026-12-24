@@ -44,7 +44,9 @@ Future<void> main() async {
 | `churn` | Commits per file since `metrics: churn_since`, or `null`. |
 | `coverage` | Which files fall into which layer, and which into none. |
 | `baseline` | The comparison with the baseline file, or `null` without one. |
-| `warnings` | Configuration warnings, as the CLI prints on stderr. |
+| `warnings` | Warnings about the run, such as an empty scan. Configuration warnings are in `config.warnings`. |
+| `setupProblems` | What kept checks from running as configured: config warnings, an empty scan, missing folders, unreadable files, layers that match no file. `failures(strict: true)` includes them. |
+| `adviceWarnings` | The `warnings` that only affect report extras and never fail `--strict`. |
 
 ## Build your own pipeline
 

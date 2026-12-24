@@ -48,7 +48,7 @@ flowchart TD
 10. **Compares with the baseline** on the full lists, so "fixed" counts stay right.
 11. **Filters to the change** when `since` is set: a problem is kept only if its importing file (or a re-exporting barrel, or for a cycle any member) changed. A `max_fan_in` violation also counts when a changed file started importing the over-limit file. A dependency problem counts when its package's files or pubspec changed.
 
-`failures()` turns the `new*` lists (baseline-filtered) into readable lines. The CLI exits `1` when it is non-empty, `expectArchitecture()` fails on it, and the MCP `check` tool returns it. Exit codes: `0` clean, `1` problems, `2` scan or config error, `64` bad flags.
+`failures()` turns the `new*` lists (baseline-filtered) into readable lines. With `strict: true` (`--strict`) it adds `setupProblems`: config warnings, an empty scan, missing folders, unreadable files and layers that match no file. The CLI exits `1` when it is non-empty, `expectArchitecture()` fails on it, and the MCP `check` tool returns it. Exit codes: `0` clean, `1` problems, `2` scan or config error, `64` bad flags.
 
 ## Folders under `lib/src/`
 
@@ -182,7 +182,7 @@ Changing the public API in `lib/arch_guard.dart` can break the plugin. It only p
 ## Design choices
 
 - **Regex over AST.** It keeps the dependency tree small and the scan fast. The cost is directive edge cases, which `import_reader.dart` handles and `test/import_reader_test.dart` pins.
-- **Warnings over failures for config.** A typo in `arch_guard.yaml` prints a warning instead of failing CI. The exception is a file that isn't valid YAML, because it would disable every rule.
+- **Warnings over failures for config.** A typo in `arch_guard.yaml` prints a warning instead of failing CI, unless `--strict` is set. The exception is a file that isn't valid YAML, because it would disable every rule.
 - **Posix paths in keys and output.** CI runs Linux, macOS and Windows. Baselines and reports must match across them.
 - **Bounded parallel reads.** Batches of 64 keep disk throughput high without running out of file handles.
 - **Advisory output never fails a run.** Hotspots, the graph diff and the scorecard can't turn a green build red.
