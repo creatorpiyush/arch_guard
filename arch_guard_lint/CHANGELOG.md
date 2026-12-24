@@ -1,7 +1,10 @@
-## Unreleased
+## 0.4.3
 
+- **Fix: `circular_dependency` warned about cycles that only generated code closes**, such as `flutter gen-l10n`, injectable and auto_route output. Imports in a file marked as generated and `DO NOT EDIT` or `DO NOT MODIFY` no longer count, as in the CLI.
+- **Fix: files in `lib/build/`, `stub/` and `stubs/` folders got no warnings.** They are checked now, as in the CLI.
 - **Fix: in a workspace, `circular_dependency` did not apply the root config's `ignore:` globs.** It now reads the config at the workspace root, like the other lints and the CLI.
 - **Fix: the message for a cycle that no single import shrinks said "shrinks it to N files"** with the size it already had.
+- Requires `arch_guard` 1.28.2 for the first two fixes.
 - README: setup in a pub workspace (`plugins:` in the root `analysis_options.yaml`, and each member with its own options file `include:`s the root file).
 
 ## 0.4.2
