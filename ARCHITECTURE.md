@@ -40,7 +40,7 @@ flowchart TD
 2. **Loads config** (`ArchGuardConfig.load`). A `loadError` (unparseable `arch_guard.yaml`) throws `FormatException`: a broken file would otherwise turn every rule off and pass.
 3. **Scans** with `ProjectScanner` (scan dirs, `--exclude` plus config `ignore`, workspace members).
 4. **Builds the graph and finds cycles**: `DependencyGraph.fromScanResult`, then `findCircularDependencies()` (Tarjan SCC, with metrics and a `CycleBreaker` hint per group).
-5. **Runs every validator** on the full scan: layers, forbidden packages, file metrics, workspace rules, modules, unused files (if enabled).
+5. **Runs every validator** on the full scan: layers, forbidden packages, file metrics, workspace rules, modules, unused files (if enabled), files in no layer (if enabled).
 6. **Collects warnings** for setups that would silently pass: empty scan, `workspace_rules` without a workspace, patterns that match no member, unused files with no entry point, module misconfiguration.
 7. **Counts churn** (`metrics: churn_since`, `GitChanges.commitCounts`) to rank hotspots. Git errors become warnings.
 8. **Computes the graph diff** when `since` and `graphDiff` are set (see [Comparing with the merge base](#comparing-with-the-merge-base)). Failure adds a warning, never an error.

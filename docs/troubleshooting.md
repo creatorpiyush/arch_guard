@@ -11,7 +11,7 @@ Each entry starts with what you see. Still stuck? [Open an issue](https://github
 
 ### `N file(s) belong to no layer and are not checked`
 
-No layer's patterns match these files, so their imports are never checked. Either add a layer whose `patterns` cover them, or leave them out with `ignore:`. A file such as `lib/main.dart` often belongs to no layer on purpose. See [How layers are matched](configuration.md#how-layers-are-matched).
+No layer's patterns match these files, so they are never checked for layer violations. Either add a layer whose `patterns` cover them, or leave them out with `ignore:`. A file such as `lib/main.dart` often belongs to no layer on purpose. To fail the run on such files instead, set [`fail_on_unlayered_files: true`](configuration.md#files-in-no-layer). See [How layers are matched](configuration.md#how-layers-are-matched).
 
 ### Layer `x` matched no scanned files
 

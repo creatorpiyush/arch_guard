@@ -92,6 +92,8 @@ If the user wants to keep one import as it is, and neither a fix nor the baselin
   lib/old/legacy.dart
 ```
 
+For `FILES IN NO LAYER` (`fail_on_unlayered_files: true`), move the file into the layer it belongs to. If none fits, ask the user which layer should cover it before adding patterns or a layer. Do not add it to `ignore:`; that also hides its cycles.
+
 For an unused dependency (`pubspec_check:`), check that nothing uses it without a Dart import (native libraries, fonts, assets, build tooling) before removing it; if something does, add it to `pubspec_check: ignore`. For a misplaced one, move it from `dependencies:` to `dev_dependencies:`. For an unused file, check that nothing outside the scan uses it: code generation, reflection, `bin/` or `test/` when they are not scanned. Then ask the user before deleting it. If it is used, add the file that uses it under `unused_files: entry_points`.
 
 To see why one file is in a cycle, run `dart run arch_guard --explain <file>`. To find where a forbidden import or layer violation comes from, run `dart run arch_guard why <from> <to>` (for example `why lib/domain flutter`); it prints the shortest import chain with line numbers, and exits `1` when there is none. On a branch, run `dart run arch_guard --since origin/main` to report only problems in changed files. With Markdown or JSON output it also lists what the branch adds (new layer, module and package dependencies, coupling growth, plus a whole-project before/after table of cycles, violations and coupling); that list is advice for reviewers, not a failure to fix. While refactoring, a human can keep `dart run arch_guard --watch` open; agents should run one-shot checks instead, because `--watch` never exits on its own.
@@ -102,7 +104,7 @@ If the `arch_guard` MCP tools are available (`check`, `check_import`, `layer_of`
 
 ## Rules
 
-- Do not add a layer to `allowed_imports`, add a module to `modules: allowed`, widen `modules: public`, remove a `forbidden_packages` entry, add to or remove `allowed_packages`, raise `max_fan_in` / `max_fan_out` / `max_scc_size`, set `unused_files: fail: false`, or run `--update-baseline` to make a failure go away. Each weakens the user's rules. Ask first.
+- Do not add a layer to `allowed_imports`, add a module to `modules: allowed`, widen `modules: public`, remove a `forbidden_packages` entry, add to or remove `allowed_packages`, raise `max_fan_in` / `max_fan_out` / `max_scc_size`, set `unused_files: fail: false`, turn off `fail_on_unlayered_files`, or run `--update-baseline` to make a failure go away. Each weakens the user's rules. Ask first.
 - When a baseline is in use and the report says known problems are fixed, tell the user. Suggest `--update-baseline` so they cannot return.
 - After a fix, rerun `dart run arch_guard` and confirm exit code `0` before you report the fix as done.
 

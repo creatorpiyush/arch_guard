@@ -23,7 +23,7 @@ dart run arch_guard          # checks the project
 
 ## Features
 
-- 🛡️ **Layer rules.** Say which layers may import which (`domain` must not import `data`); every violation shows the import line and the rule it breaks.
+- 🛡️ **Layer rules.** Say which layers may import which (`domain` must not import `data`); every violation shows the import line and the rule it breaks. `fail_on_unlayered_files` makes sure no file sits outside the layers.
 - 🚫 **Forbidden packages.** Keep `flutter`, `dart:io` or any package out of a layer (or the whole project), with globs like `firebase_*`, or list the only packages a layer may use.
 - 🧩 **Module boundaries.** `modules:` keeps feature folders apart: other features may import only a feature's public files (its barrel), on top of the layer rules inside each feature.
 - 🏢 **Workspace rules.** In a monorepo, say which packages may depend on which: `apps/*` may use `packages/*`, never the reverse.

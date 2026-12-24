@@ -1,0 +1,9 @@
+fail_on_unlayered_files: true
+
+layers:
+  # The entry point gets a layer of its own, so it isn't reported.
+  app:
+    patterns: ["lib/main.dart"]
+    allowed_imports: [domain]
+  domain:
+    patterns: ["lib/domain/**"]

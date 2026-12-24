@@ -168,6 +168,9 @@ Future<int> runAnalyze(
       (comparison?.fixedModuleViolationCount ?? 0) > 0;
   final showUnused =
       config.unusedFilesEnabled || (comparison?.fixedUnusedFileCount ?? 0) > 0;
+  final showUnlayered =
+      config.failOnUnlayeredFiles ||
+      (comparison?.fixedUnlayeredFileCount ?? 0) > 0;
   final showDeps =
       config.pubspecCheckEnabled ||
       (comparison?.fixedDependencyProblemCount ?? 0) > 0;
@@ -183,6 +186,7 @@ Future<int> runAnalyze(
     int unused, [
     int deps = 0,
     int memberLoops = 0,
+    int unlayered = 0,
   ]) => [
     '$cycles cycle group(s)',
     '$layer layer violation(s)',
@@ -194,10 +198,12 @@ Future<int> runAnalyze(
     if (showDeps)
       '$deps unused or misplaced dependenc${deps == 1 ? 'y' : 'ies'}',
     if (showMemberCycles) '$memberLoops workspace member cycle(s)',
+    if (showUnlayered) '$unlayered file(s) in no layer',
   ];
 
   final coverage = analysis.coverage;
-  if (coverage.unassignedFiles.isNotEmpty) {
+  // With the rule on, the report below lists them instead.
+  if (!config.failOnUnlayeredFiles && coverage.unassignedFiles.isNotEmpty) {
     const previewCount = 5;
     final preview = coverage.unassignedFiles.take(previewCount).join(', ');
     final more = coverage.unassignedFiles.length > previewCount
@@ -428,6 +434,26 @@ Future<int> runAnalyze(
     out.writeln();
   }
 
+  final newUnlayeredFiles = analysis.newUnlayeredFiles;
+  if (newUnlayeredFiles.isNotEmpty) {
+    out.writeln(
+      '$cRed[!] ${comparison == null ? '' : 'NEW '}FILES IN NO LAYER '
+      '(${newUnlayeredFiles.length}): not checked for layer violations.$cReset',
+    );
+    for (final f in newUnlayeredFiles.take(20)) {
+      out.writeln('  $f');
+    }
+    if (newUnlayeredFiles.length > 20) {
+      out.writeln('  … and ${newUnlayeredFiles.length - 20} more');
+    }
+    out.writeln();
+    out.writeln(
+      '  How to fix: move them into a layer, or add a layer whose `patterns` '
+      'cover them.',
+    );
+    out.writeln();
+  }
+
   final newUnusedFiles = analysis.newUnusedFiles;
   if (newUnusedFiles.isNotEmpty) {
     // Report-only by default: not red unless it fails the run.
@@ -483,6 +509,7 @@ Future<int> runAnalyze(
       comparison.knownUnusedFiles.length,
       comparison.knownDependencyProblems.length,
       comparison.knownMemberCycles.length,
+      comparison.knownUnlayeredFiles.length,
     );
     final added = counts(
       newCycles.length,
@@ -494,6 +521,7 @@ Future<int> runAnalyze(
       analysis.newUnusedFiles.length,
       newDependencyProblems.length,
       newMemberCycles.length,
+      newUnlayeredFiles.length,
     );
     final fixed = counts(
       comparison.fixedCycleCount,
@@ -505,6 +533,7 @@ Future<int> runAnalyze(
       comparison.fixedUnusedFileCount,
       comparison.fixedDependencyProblemCount,
       comparison.fixedMemberCycleCount,
+      comparison.fixedUnlayeredFileCount,
     );
     out.writeln('  Known (ignored): ${known.join(', ')}');
     final newColor =
@@ -516,7 +545,8 @@ Future<int> runAnalyze(
             newModuleViolations.isEmpty &&
             analysis.newUnusedFiles.isEmpty &&
             newDependencyProblems.isEmpty &&
-            newMemberCycles.isEmpty
+            newMemberCycles.isEmpty &&
+            newUnlayeredFiles.isEmpty
         ? cGreen
         : cRed;
     out.writeln('  New:             $newColor${added.join(', ')}$cReset');
@@ -537,7 +567,8 @@ Future<int> runAnalyze(
         comparison.fixedModuleViolationCount > 0 ||
         comparison.fixedUnusedFileCount > 0 ||
         comparison.fixedDependencyProblemCount > 0 ||
-        comparison.fixedMemberCycleCount > 0) {
+        comparison.fixedMemberCycleCount > 0 ||
+        comparison.fixedUnlayeredFileCount > 0) {
       out.writeln(
         '  $cGreen${_andJoin(fixed)} in the baseline are fixed.$cReset Run with --update-baseline to lock this in.',
       );
@@ -692,6 +723,7 @@ Future<int> runAnalyze(
       analysis.unusedFiles.length,
       analysis.dependencyProblems.length,
       memberCycles.length,
+      analysis.unlayeredFiles.length,
     );
     Baseline.capture(
       cycles: cycles,
@@ -701,6 +733,7 @@ Future<int> runAnalyze(
       workspaceViolations: workspaceViolations,
       moduleViolations: moduleViolations,
       unusedFiles: analysis.unusedFiles,
+      unlayeredFiles: analysis.unlayeredFiles,
       dependencyProblems: analysis.dependencyProblems,
       memberCycles: memberCycles,
     ).save(baselinePath);

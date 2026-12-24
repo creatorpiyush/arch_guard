@@ -39,6 +39,7 @@ class SarifExporter {
       failOnLayerViolation: config.failOnLayerViolation,
       unusedFiles: analysis.unusedFiles,
       failOnUnusedFiles: config.failOnUnusedFiles,
+      unlayeredFiles: analysis.unlayeredFiles,
       dependencyProblems: analysis.dependencyProblems,
       failOnDependencyProblems: config.failOnDependencyProblems,
       uriPrefix: uriPrefix,
@@ -72,6 +73,9 @@ class SarifExporter {
   /// SARIF rule id for files no entry point reaches (`unused_files:`).
   static const unusedFileRule = 'unused-file';
 
+  /// SARIF rule id for files in no layer (`fail_on_unlayered_files:`).
+  static const unlayeredFileRule = 'unlayered-file';
+
   /// SARIF rule id for unused or misplaced dependencies (`pubspec_check:`).
   static const dependencyProblemRule = 'dependency-problem';
 
@@ -100,6 +104,7 @@ class SarifExporter {
     bool failOnLayerViolation = true,
     List<String> unusedFiles = const [],
     bool failOnUnusedFiles = false,
+    List<String> unlayeredFiles = const [],
     List<DependencyProblem> dependencyProblems = const [],
     bool failOnDependencyProblems = false,
     String uriPrefix = '',
@@ -322,6 +327,24 @@ class SarifExporter {
       });
     }
 
+    for (final file in unlayeredFiles) {
+      results.add({
+        'ruleId': unlayeredFileRule,
+        'level': 'error',
+        'message': {
+          'text':
+              '`$file` belongs to no layer, so it is not checked for layer '
+              'violations. '
+              'Move it into a layer, or add a layer whose `patterns` cover it.',
+        },
+        'locations': [location(file)],
+        'partialFingerprints': {'archGuard/v1': '$unlayeredFileRule:$file'},
+        'baselineState': ?state(
+          !(baseline?.knownUnlayeredFiles.contains(file) ?? false),
+        ),
+      });
+    }
+
     for (final d in dependencyProblems) {
       results.add({
         'ruleId': dependencyProblemRule,
@@ -504,6 +527,21 @@ class SarifExporter {
       'defaultConfiguration': {'level': 'warning'},
       'properties': {
         'tags': ['maintainability'],
+      },
+    },
+    {
+      'id': unlayeredFileRule,
+      'name': 'UnlayeredFile',
+      'shortDescription': {'text': 'File in no layer'},
+      'fullDescription': {
+        'text':
+            "No layer's patterns match this file, so it is not checked for "
+            'layer violations (see `fail_on_unlayered_files` in arch_guard.yaml).',
+      },
+      'helpUri': '$_docsUri/configuration.html#files-in-no-layer',
+      'defaultConfiguration': {'level': 'error'},
+      'properties': {
+        'tags': ['architecture', 'maintainability'],
       },
     },
     {

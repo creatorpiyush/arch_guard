@@ -40,6 +40,9 @@ class MarkdownExporter {
       changedFileCount: analysis.changedFiles?.length,
       unusedFiles: config.unusedFilesEnabled ? analysis.unusedFiles : null,
       failOnUnusedFiles: config.failOnUnusedFiles,
+      unlayeredFiles: config.failOnUnlayeredFiles
+          ? analysis.unlayeredFiles
+          : null,
       dependencyProblems: config.pubspecCheckEnabled
           ? analysis.dependencyProblems
           : null,
@@ -85,6 +88,7 @@ class MarkdownExporter {
     int? changedFileCount,
     List<String>? unusedFiles,
     bool failOnUnusedFiles = false,
+    List<String>? unlayeredFiles,
     List<DependencyProblem>? dependencyProblems,
     bool failOnDependencyProblems = false,
     GraphDiff? graphDiff,
@@ -102,10 +106,12 @@ class MarkdownExporter {
           workspaceViolations: workspaceViolations,
           moduleViolations: moduleViolations,
           unusedFiles: unusedFiles ?? const [],
+          unlayeredFiles: unlayeredFiles ?? const [],
           dependencyProblems: dependencyProblems ?? const [],
           memberCycles: memberCycles,
         );
     final newUnused = comparison.newUnusedFiles;
+    final newUnlayered = comparison.newUnlayeredFiles;
     final newDeps = comparison.newDependencyProblems;
     final newCycles = comparison.newCycles;
     final newViolations = comparison.newViolations;
@@ -124,6 +130,7 @@ class MarkdownExporter {
         newModules.isNotEmpty ||
         newMemberCycles.isNotEmpty ||
         newOversized.isNotEmpty ||
+        newUnlayered.isNotEmpty ||
         (failOnUnusedFiles && newUnused.isNotEmpty) ||
         (failOnDependencyProblems && newDeps.isNotEmpty);
 
@@ -146,6 +153,7 @@ class MarkdownExporter {
         metricViolations.isEmpty &&
         workspaceViolations.isEmpty &&
         moduleViolations.isEmpty &&
+        (unlayeredFiles ?? const []).isEmpty &&
         memberCycles.isEmpty) {
       b.writeln('✅ **No circular dependencies or layer violations.**');
     } else {
@@ -216,6 +224,12 @@ class MarkdownExporter {
     if (unusedFiles != null) {
       b.writeln(
         '| Unused files | ${unusedFiles.length} | ${newUnused.length} |',
+      );
+    }
+    if (unlayeredFiles != null) {
+      b.writeln(
+        '| Files in no layer | ${unlayeredFiles.length} | '
+        '${newUnlayered.length} |',
       );
     }
     if (maxSccSize != null) {
@@ -348,6 +362,19 @@ class MarkdownExporter {
       b.writeln();
     }
 
+    if (newUnlayered.isNotEmpty) {
+      b.writeln('### New files in no layer');
+      b.writeln();
+      b.writeln(
+        'These are not checked for layer violations. Move them into a layer, '
+        'or add a layer '
+        'whose `patterns` cover them.',
+      );
+      b.writeln();
+      _writeCapped(b, newUnlayered, (f) => '- `$f`');
+      b.writeln();
+    }
+
     if (newUnused.isNotEmpty) {
       b.writeln('### New unused files');
       b.writeln();
@@ -431,7 +458,8 @@ class MarkdownExporter {
             baseline.fixedWorkspaceViolationCount > 0 ||
             baseline.fixedModuleViolationCount > 0 ||
             baseline.fixedMemberCycleCount > 0 ||
-            baseline.fixedUnusedFileCount > 0)) {
+            baseline.fixedUnusedFileCount > 0 ||
+            baseline.fixedUnlayeredFileCount > 0)) {
       final fixed = _andJoin([
         '${baseline.fixedCycleCount} cycle group(s)',
         '${baseline.fixedViolationCount} layer violation(s)',
@@ -448,6 +476,8 @@ class MarkdownExporter {
           '${baseline.fixedMemberCycleCount} workspace member cycle(s)',
         if (baseline.fixedUnusedFileCount > 0)
           '${baseline.fixedUnusedFileCount} unused file(s)',
+        if (baseline.fixedUnlayeredFileCount > 0)
+          '${baseline.fixedUnlayeredFileCount} file(s) in no layer',
       ]);
       b
         ..writeln(

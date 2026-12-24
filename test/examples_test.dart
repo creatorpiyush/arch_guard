@@ -24,6 +24,7 @@ void main() {
       'baseline',
       'scan_options',
       'unused_files',
+      'unlayered_files',
       'unused_dependencies',
     ]) {
       expect(await runCli(['example/cases/$name']), 1, reason: name);
@@ -160,6 +161,13 @@ void main() {
     expect(a.unusedFiles, ['lib/old/legacy.dart']);
     expect(a.failures(), [
       'Unused file: lib/old/legacy.dart (no entry point reaches it).',
+    ]);
+  });
+
+  test('unlayered_files: only the helper has no layer', () async {
+    final a = await run('unlayered_files');
+    expect(a.failures(), [
+      "No layer: lib/helpers/format.dart matches no layer's patterns.",
     ]);
   });
 

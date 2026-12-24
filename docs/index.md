@@ -26,6 +26,7 @@ New here? [Getting started](getting-started.md) walks through these three comman
 | Workspace rules | `packages/core` imports `apps/mobile` in a monorepo | [`workspace_rules:`](configuration.md#workspace-rules) |
 | Module boundaries | `checkout` imports a private file of `cart` instead of its public barrel | [`modules:`](configuration.md#module-boundaries) |
 | Metric limits | one file imports, or is imported by, too many files | [`metrics:`](configuration.md#metric-limits) |
+| Files in no layer | `lib/helpers/` is covered by no layer, so no layer rule checks it | [`fail_on_unlayered_files:`](configuration.md#files-in-no-layer) |
 | Unused files | nothing reaches a file from `main.dart`, tests or other entry points | [`unused_files:`](configuration.md#unused-files) |
 
 Every problem names the file, the line and the rule it breaks, and every cycle names the one import to remove:

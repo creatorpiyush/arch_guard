@@ -41,6 +41,9 @@ class JsonExporter {
           ? null
           : [for (final v in analysis.moduleViolations) v.toJson()],
       unusedFiles: config.unusedFilesEnabled ? analysis.unusedFiles : null,
+      unlayeredFiles: config.failOnUnlayeredFiles
+          ? analysis.unlayeredFiles
+          : null,
       dependencyProblems: config.pubspecCheckEnabled
           ? [for (final d in analysis.dependencyProblems) d.toJson()]
           : null,
@@ -68,6 +71,7 @@ class JsonExporter {
     List<Map<String, dynamic>>? moduleViolations,
     List<Map<String, dynamic>>? memberCycles,
     List<String>? unusedFiles,
+    List<String>? unlayeredFiles,
     List<Map<String, Object>>? dependencyProblems,
     String? since,
     Set<String>? changedFiles,
@@ -109,6 +113,7 @@ class JsonExporter {
       'moduleViolations': ?moduleViolations,
       'memberCycles': ?memberCycles,
       'unusedFiles': ?unusedFiles,
+      'unlayeredFiles': ?unlayeredFiles,
       'dependencyProblems': ?dependencyProblems,
       'setupProblems': ?setupProblems,
       'since': ?since,
