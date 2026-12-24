@@ -60,7 +60,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 | `-o`, `--output` | `arch_guard_output` | Folder for report files. A relative path is relative to the project folder, not the current folder. |
 | `--no-graph-diff` | | With `--since`, skip the [What this change adds](#what-this-change-adds) comparison (and its checkout of the merge base). `--watch` re-runs always skip it. |
 | `--json` | off | Print the JSON report (the same as `-f json`) to stdout and nothing else, for scripts and AI agents. The usual report and warnings go to stderr. The exit code is unchanged. |
-| `--scope` | `cycles` | What graphs show: `cycles` (each cycle plus the files one import away) or `all` (the full graph). |
+| `--scope` | `cycles` | What graphs show: `cycles` (files in cycles and imports that break a rule; `html` adds the files one import away from a cycle) or `all` (the full graph). |
 | `--group-by` | – | `layer`, `module`, `package` or `folder`: graphs show one node per group, with import counts on edges and rule violations in red. Implies `--scope all` unless `--scope` is given. See [Output formats](#output-formats). |
 | `--offline` | off | Inline the scripts in the HTML report, for machines without internet. |
 | `--[no-]color` | auto | ANSI colours. On in a terminal, off when the output is piped or `NO_COLOR` is set. |
@@ -168,7 +168,7 @@ The path is relative to the project folder, or absolute. It can be shortened to 
 | Format | File | Use it for |
 | :--- | :--- | :--- |
 | `text` | terminal | Day-to-day checks: cycles with metrics, violations with the broken rule. |
-| `html` | `dependency_graph.html` | Exploring the graph: search, click a cycle to focus it, see each file's imports. |
+| `html` | `dependency_graph.html` | Exploring the graph: search, click a cycle or violation to focus it, see each file's imports. |
 | `mermaid` | `.mmd` | Diagrams in GitHub or GitLab Markdown. |
 | `dot` | `.dot` | Graphviz (`dot -Tsvg`), clustered by package. |
 | `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`, `memberCycles` in a workspace, `setupProblems` with `--strict`, `unlayeredFiles` with `fail_on_unlayered_files: true`. |
@@ -182,6 +182,10 @@ arch_guard -f html --offline -o build/reports    # same, works without internet
 arch_guard -f sarif -f markdown -o build/reports # for CI
 arch_guard -f all -o build/reports               # everything
 ```
+
+### Violations in the graph
+
+The `html`, `mermaid` and `dot` file graphs draw an import that breaks a layer, module or workspace rule in orange; cycles are red. In `mermaid` and `dot` the import also has a `violation` label. In the HTML report, hover over it to see the rule. The header counts the violating imports, and the sidebar lists them: click one to focus it. An import that breaks two rules counts once there, but twice in the terminal. When a violation goes through a barrel, the import of the barrel is marked. Problems recorded in the baseline are drawn too. Forbidden packages are not in the graph, because packages are not files.
 
 ### One node per layer
 
@@ -199,7 +203,7 @@ flowchart LR
     g0 -->|"2"| g1
     g2 -->|"1, 1 violation"| g0
     g2 -->|"1"| g1
-    linkStyle 1 stroke:#ef4444,stroke-width:2px,color:#ef4444;
+    linkStyle 1 stroke:#ef4444,stroke-width:2px,color:#ef4444
 ```
 
 The HTML report opens on the grouped graph. **File view** switches to the file graph; clicking a group lists its files and its imports in and out. `folder` groups by the first folder under `lib/` (`lib/features`). `--group-by` draws the whole project; add `--scope cycles` to group only the files in cycles.

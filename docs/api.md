@@ -43,6 +43,7 @@ Future<void> main() async {
 | `unlayeredFiles`, `newUnlayeredFiles` | Files in no layer, with `fail_on_unlayered_files: true`. |
 | `fileMetrics`, `hotspots` | Fan-in and fan-out per file; the most coupled first (by commits × coupling with `churn_since`). |
 | `churn` | Commits per file since `metrics: churn_since`, or `null`. |
+| `violatingEdges` | Imports that break a layer, module or workspace rule, with the rules. Pass it as `violations` to the HTML, Mermaid and DOT exporters. |
 | `coverage` | Which files fall into which layer, and which into none. |
 | `baseline` | The comparison with the baseline file, or `null` without one. |
 | `warnings` | Warnings about the run, such as an empty scan. Configuration warnings are in `config.warnings`. |

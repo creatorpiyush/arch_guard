@@ -5,10 +5,14 @@ import '../models/scan_result.dart';
 /// Exports the dependency graph and cycle analysis into Graphviz DOT syntax.
 class DotExporter {
   /// Generates the DOT format content string.
+  ///
+  /// [violations] (see `ArchAnalysis.violatingEdges`) are drawn in orange with
+  /// a label, also when [scope] is 'cycles'.
   static String export({
     required ScanResult result,
     required List<Cycle> cycles,
     String scope = 'cycles',
+    Map<(String, String), List<String>> violations = const {},
   }) {
     final buffer = StringBuffer();
     buffer.writeln('digraph "Dependency Graph" {');
@@ -24,9 +28,13 @@ class DotExporter {
 
     final Set<String> targetNodes;
     if (scope == 'cycles') {
-      targetNodes = cycleNodes.isEmpty
+      final relevant = {
+        ...cycleNodes,
+        for (final (from, to) in violations.keys) ...[from, to],
+      };
+      targetNodes = relevant.isEmpty
           ? result.files.keys.take(20).toSet()
-          : cycleNodes;
+          : relevant;
     } else {
       targetNodes = result.files.keys.toSet();
     }
@@ -68,8 +76,13 @@ class DotExporter {
       }
       final isCycleEdge =
           cycleNodes.contains(edge.from) && cycleNodes.contains(edge.to);
-      final color = isCycleEdge ? '#ef4444' : '#d1d5db';
-      final penWidth = isCycleEdge ? '2.0' : '1.0';
+      final broken = violations.containsKey((edge.from, edge.to));
+      final (color, penWidth) = broken
+          ? ('#f59e0b', '2.5')
+          : isCycleEdge
+          ? ('#ef4444', '2.0')
+          : ('#d1d5db', '1.0');
+      final label = broken ? ', label="violation", fontcolor="#b45309"' : '';
       final style = switch (edge.type) {
         'export' => 'dashed',
         'part' => 'dotted',
@@ -77,7 +90,7 @@ class DotExporter {
       };
 
       buffer.writeln(
-        '  "${_escape(edge.from)}" -> "${_escape(edge.to)}" [color="$color", penwidth=$penWidth, style=$style];',
+        '  "${_escape(edge.from)}" -> "${_escape(edge.to)}" [color="$color", penwidth=$penWidth, style=$style$label];',
       );
     }
 
