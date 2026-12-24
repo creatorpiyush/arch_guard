@@ -55,6 +55,8 @@ layers:
       - "domain"
     # Only for files in this layer.
     forbidden_packages: [flutter, "dart:ui"]
+    # Or list the only packages it may import.
+    # allowed_packages: [meta, equatable]
 
   data:
     patterns:
@@ -77,7 +79,7 @@ layers:
 | :--- | :--- | :--- | :--- |
 | `ignore` | list of globs | none | Extra files to leave out of the scan. Generated files such as `*.g.dart` and `*.freezed.dart`, and each package's `build/` output, are always skipped. |
 | `preset` | string | none | One of `clean_architecture`, `feature_first`, `bloc`, `riverpod`. See [Presets](presets.md). |
-| `layers` | map | none | Layer name → `patterns` (globs), `allowed_imports` (layer names) and optional `forbidden_packages`. With a preset, overrides or adds layers. |
+| `layers` | map | none | Layer name → `patterns` (globs), `allowed_imports` (layer names) and optional `forbidden_packages` and [`allowed_packages`](#allowed-packages). With a preset, overrides or adds layers. |
 | `forbidden_packages` | list | none | Packages (`dio`) or core libraries (`dart:io`) no scanned file may import. Globs allowed (`firebase_*`). Also valid inside a layer, where it applies only to that layer's files. |
 | `fail_on_layer_violation` | bool | `true` | Whether layer violations make the run exit with `1`. |
 | `workspace_rules` | map | none | In a workspace: member selector → `allowed:` members it may import. See [Workspace rules](#workspace-rules). |
@@ -154,6 +156,31 @@ layers:
 ```
 
 Forbidden imports always fail the run (exit code `1`); `fail_on_layer_violation` does not apply to them. To adopt the rule on existing code, run `arch_guard --update-baseline` once.
+
+### Allowed packages
+
+`allowed_packages` is the reverse: it lists the only packages a layer may import, so a new dependency can't get in unnoticed.
+
+```yaml
+layers:
+  domain:
+    patterns: ["lib/**/domain/**"]
+    allowed_packages: [meta, equatable]    # [] allows no package at all
+    forbidden_packages: ["dart:ui", "dart:io"]
+```
+
+- Entries are package names or globs, as in `forbidden_packages`.
+- Leave the key out for no limit. It is valid only inside a layer.
+- `dart:` libraries are not limited. Use `forbidden_packages` for those.
+- `forbidden_packages` wins when both match, so `allowed_packages: ["firebase_*"]` with `forbidden_packages: [firebase_auth]` allows every Firebase package but one.
+- A file's own package is always allowed. Other packages of the same workspace must be listed.
+
+```text
+❌ Forbidden Package: [domain] lib/features/auth/domain/user.dart:1 -> package:dio/dio.dart
+   Rule: Layer `domain` may not import `dio` (allowed_packages: `meta`, `equatable`).
+```
+
+Reports, the baseline and `// ignore: arch_guard_lint/forbidden_package` treat these like any other forbidden import.
 
 ## Module boundaries
 

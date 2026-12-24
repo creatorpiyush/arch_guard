@@ -69,7 +69,7 @@ With the [standalone binary](getting-started.html) or `dart pub global activate 
 | :--- | :--- | :--- |
 | `check` | `since` (optional git ref) | Every rule, like `arch_guard`: `passed`, the `failures`, `reportOnly` problems the config does not fail on, and `warnings` (config mistakes, an empty scan, unreadable files, layers that match no file). Baseline entries are left out. |
 | `check_import` | `file`, `import` | Whether `file` may import the URI as written (`package:app/data/api.dart`, `../models/user.dart`, `dart:io`), and each layer, module, workspace or forbidden-package rule it would break, with a fix. Barrel files that re-export a layer are followed. The file need not exist. |
-| `layer_of` | `file` | The file's layer and its `allowed_imports` and forbidden packages, its module and that module's public files, and its workspace package. |
+| `layer_of` | `file` | The file's layer and its `allowed_imports`, forbidden packages and `allowed_packages`, its module and that module's public files, and its workspace package. |
 | `why` | `from`, `to` | The shortest import chain, as [`arch_guard why`](cli.html#why-does-a-depend-on-b). |
 | `affected` | `since` | Changed files and the tests, files and packages they can affect, as `arch_guard affected --json`. |
 | `explain` | `file` | What the file imports, what imports it, and its cycle, as `arch_guard --explain`. |
@@ -88,7 +88,7 @@ This project's architecture rules are enforced by arch_guard (config: `arch_guar
 - After changing imports, run `dart run arch_guard`. Exit code 0 means clean.
 - Fix a layer violation by inverting the dependency (interface in the importing layer)
   or moving the code. For a cycle, start with the import on the `Suggested fix:` line.
-- Do not edit `allowed_imports`, `forbidden_packages`, `modules` or the metric limits, and do not
+- Do not edit `allowed_imports`, `forbidden_packages`, `allowed_packages`, `modules` or the metric limits, and do not
   run `--update-baseline`, without asking first.
 - `dart run arch_guard --explain <file>` shows why a file is in a cycle.
 - `dart run arch_guard why <from> <to>` (e.g. `why lib/domain package:flutter`) prints the

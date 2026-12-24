@@ -69,6 +69,36 @@ void main() {
     },
   );
 
+  test('layer_of and check_import know allowed_packages', () async {
+    final dir = Directory.systemTemp.createTempSync('arch_guard_mcp_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    void write(String path, String text) => File(p.join(dir.path, path))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(text);
+    write('pubspec.yaml', 'name: app\n');
+    write('lib/domain/a.dart', '');
+    write(
+      'arch_guard.yaml',
+      'layers:\n  domain:\n    patterns: ["lib/domain/**"]\n'
+          '    allowed_packages: [meta]\n',
+    );
+    final server = McpServer(dir.path);
+    final layer = await callJson(server, 'layer_of', {
+      'file': 'lib/domain/a.dart',
+    });
+    expect(layer['layer']['allowedPackages'], ['meta']);
+    for (final (uri, allowed) in [
+      ('package:meta/meta.dart', true),
+      ('package:dio/dio.dart', false),
+    ]) {
+      final r = await callJson(server, 'check_import', {
+        'file': 'lib/domain/a.dart',
+        'import': uri,
+      });
+      expect(r['allowed'], allowed, reason: uri);
+    }
+  });
+
   group('protocol', () {
     final server = McpServer(p.canonicalize(_sample));
 

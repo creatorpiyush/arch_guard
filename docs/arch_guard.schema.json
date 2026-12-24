@@ -28,7 +28,7 @@
     },
     "layers": {
       "type": "object",
-      "description": "Layer name → `patterns` (globs), `allowed_imports` (layer names) and optional `forbidden_packages`. With a preset, overrides or adds layers. A file belongs to the first layer whose patterns match.",
+      "description": "Layer name → `patterns` (globs), `allowed_imports` (layer names) and optional `forbidden_packages` and `allowed_packages`. With a preset, overrides or adds layers. A file belongs to the first layer whose patterns match.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -45,6 +45,10 @@
           "forbidden_packages": {
             "$ref": "#/definitions/packages",
             "description": "Packages or core libraries files in this layer may not import."
+          },
+          "allowed_packages": {
+            "$ref": "#/definitions/packages",
+            "description": "The only packages files in this layer may import; `[]` allows none. Globs allowed. `dart:` libraries are not limited: use `forbidden_packages` for those."
           }
         }
       }

@@ -398,7 +398,7 @@ class McpServer {
         violations.add({'kind': kind, 'rule': rule, 'suggestion': suggestion});
 
     // As the scanner does: a package other than the file's own is checked
-    // against forbidden_packages, and a URI inside the project is an edge.
+    // against the package rules, and a URI inside the project is an edge.
     final package = PackageImport.packageOf(uri);
     if (package != null && package != ownPackage) {
       final v = PackageValidator.checker(config)(file, uri);
@@ -459,6 +459,7 @@ class McpServer {
               'name': layer.name,
               'allowedImports': layer.allowedImports,
               'forbiddenPackages': layer.forbiddenPackages,
+              'allowedPackages': ?layer.allowedPackages,
             },
       'forbiddenPackages': config.forbiddenPackages,
       'module': module == null

@@ -98,7 +98,7 @@ Each validator is a pure function over the scan (and config) that returns typed 
 | Validator | Config key | Violation |
 | :--- | :--- | :--- |
 | `layer_validator.dart` | `layers:` / `preset:` | `LayerViolation` (carries the source layer's allowed imports, so reports can state the fix), plus `LayerCoverage` |
-| `package_validator.dart` | `forbidden_packages:` | `PackageViolation` |
+| `package_validator.dart` | `forbidden_packages:`, `allowed_packages:` | `PackageViolation` |
 | `metric_validator.dart` | `metrics:` | `MetricViolation` |
 | `workspace_validator.dart` | `workspace_rules:` | `WorkspaceViolation` |
 | `module_validator.dart` | `modules:` | `ModuleViolation` |

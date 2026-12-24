@@ -330,8 +330,8 @@ Future<int> runAnalyze(
     out.writeln();
     out.writeln(
       '  How to fix: depend on an interface in the importing layer and '
-      'implement it where the package is allowed, or remove the entry from '
-      '`forbidden_packages`.',
+      'implement it where the package is allowed, or, if the import is '
+      'intended, change `forbidden_packages` or `allowed_packages`.',
     );
     out.writeln();
   }

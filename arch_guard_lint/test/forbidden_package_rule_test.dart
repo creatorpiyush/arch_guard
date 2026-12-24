@@ -51,6 +51,27 @@ class ForbiddenPackageRuleTest extends AnalysisRuleTest {
     await assertNoDiagnosticsInFile(path);
   }
 
+  void test_packageNotOnTheAllowList() async {
+    newFile(
+      '$testPackageRootPath/arch_guard.yaml',
+      'layers:\n  domain:\n    patterns: ["lib/domain/**"]\n'
+          '    allowed_packages: [http]\n',
+    );
+    const code =
+        "import 'package:flutter/widgets.dart';\n"
+        "import 'package:http/http.dart';\n"
+        'Widget? w;\nClient? c;\n';
+    final path = '$testPackageLibPath/domain/a.dart';
+    newFile(path, code);
+    await assertDiagnosticsInFile(path, [
+      lint(
+        code.indexOf("'"),
+        "'package:flutter/widgets.dart'".length,
+        messageContainsAll: ['`flutter`', 'allowed_packages'],
+      ),
+    ]);
+  }
+
   void test_dartLibrary() async {
     const code = "import 'dart:io';\nFile? f;\n";
     final path = '$testPackageLibPath/domain/a.dart';

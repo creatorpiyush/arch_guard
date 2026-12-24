@@ -9,7 +9,7 @@ Shows [arch_guard](https://pub.dev/packages/arch_guard) rules as warnings on the
 | Warning | When | Quick fixes |
 | :--- | :--- | :--- |
 | `layer_violation` | An import crosses a layer boundary that `allowed_imports` does not allow. | Remove the import · Allow the import in the config |
-| `forbidden_package` | An import uses a package or core library listed under `forbidden_packages`. | Remove the import |
+| `forbidden_package` | An import uses a package or core library listed under `forbidden_packages`, or a package missing from its layer's `allowed_packages`. | Remove the import |
 | `circular_dependency` | This import closes a cycle among files in `lib/`. It is the one import whose removal breaks the cycle, or shrinks it the most. | Remove the import |
 | `module_violation` | An import reaches into another module's private files, or into a module `modules: allowed` doesn't list. See [Module boundaries](https://creatorpiyush.github.io/arch_guard/configuration.html#module-boundaries). | Remove the import |
 | `workspace_violation` | An import between workspace members that `workspace_rules` doesn't allow. See [Workspace rules](https://creatorpiyush.github.io/arch_guard/configuration.html#workspace-rules). | Remove the import |
@@ -53,7 +53,7 @@ Open the quick-fix menu on a warning (VS Code: `Ctrl+.` / `Cmd+.`).
 - **Allow layer `domain` to import `data`** (`layer_violation`): adds the imported layer to the importing layer's `allowed_imports`. It edits the file the config came from: `arch_guard.yaml`, the `arch_guard:` section of `pubspec.yaml`, or a legacy `dep_graph.yaml`.
   - If the layer comes from a preset, the fix writes an override that keeps the preset's list and adds the new layer.
 
-The fixes run one at a time, never in bulk or through `dart fix`. Removing an import or loosening a rule should be your call. There is no "allow" fix for `forbidden_packages`: weakening a "never import this" rule should be a deliberate edit.
+The fixes run one at a time, never in bulk or through `dart fix`. Removing an import or loosening a rule should be your call. There is no "allow" fix for `forbidden_packages` or `allowed_packages`: weakening a package rule should be a deliberate edit.
 
 ## Circular dependencies
 
