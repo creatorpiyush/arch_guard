@@ -1,4 +1,4 @@
-# Unreleased
+# 1.28.2
 
 - **Fix: `why` and `--explain` rejected absolute paths and paths starting with `./`.** The path an IDE copies, such as `/home/me/app/lib/main.dart`, failed with `no scanned file matches`, and so did `./lib/main.dart` with `--explain`. Both are now read relative to the project folder, as the MCP `check_import` and `layer_of` tools already did. The MCP `why` and `explain` tools accept absolute paths too.
 - **Fix: imports in generated files no longer close a cycle.** Every localized Flutter app failed by default, because `flutter gen-l10n` writes `app_localizations.dart` and `app_localizations_en.dart` that import each other, and the suggested fix was to edit a generated file. The same happened with injectable's `*.config.dart` and auto_route's `*.gr.dart`. A file counts as generated when its leading comments say it is generated and `DO NOT EDIT` or `DO NOT MODIFY`, or when it is a gen-l10n locale file. Its imports still count for every other rule, `affected`, `why` and unused files. The IDE plugin follows the same rule once it uses this version. Library: `GraphEdge.generated`.
