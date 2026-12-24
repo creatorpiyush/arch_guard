@@ -73,6 +73,10 @@ class ArchAnalysis {
   /// `workspace_rules` in a project that isn't a workspace).
   final List<String> warnings;
 
+  /// The [warnings] that only concern report extras (hotspot ranking, the
+  /// graph diff): no check was skipped, so [setupProblems] leaves them out.
+  final List<String> adviceWarnings;
+
   /// Cycles larger than `max_scc_size`.
   final List<Cycle> oversizedCycles;
 
@@ -118,6 +122,7 @@ class ArchAnalysis {
     this.unusedFiles = const [],
     this.dependencyProblems = const [],
     this.warnings = const [],
+    this.adviceWarnings = const [],
     required this.coverage,
     required this.baselinePath,
     this.baseline,
@@ -182,6 +187,22 @@ class ArchAnalysis {
   List<Cycle> get newOversizedCycles =>
       oversizedCycles.where(newCycles.contains).toList();
 
+  /// What kept this run from checking everything: configuration warnings, an
+  /// empty scan, missing folders, unreadable files and layers that match no
+  /// file. These fail the run only with `--strict` (see [failures]). Files in
+  /// no layer are not listed, since that is often intended.
+  List<String> get setupProblems => [
+    ...config.warnings,
+    for (final w in warnings)
+      if (!adviceWarnings.contains(w)) w,
+    for (final MapEntry(:key, :value) in scan.skippedFiles.entries)
+      'could not read $key: $value',
+    // A preset covers layouts a project may only partly use.
+    for (final layer in coverage.emptyLayers)
+      if (!config.presetOnlyLayers.contains(layer))
+        'layer `$layer` matched no scanned files; check its patterns.',
+  ];
+
   /// One line per problem that fails the run; empty means it passes.
   ///
   /// Mirrors the CLI: layer violations count only with
@@ -189,10 +210,13 @@ class ArchAnalysis {
   /// members) only with [failOnCycle], and
   /// forbidden packages, workspace and module rules and `max_scc_size`
   /// always, unused files only with
-  /// `unused_files: fail: true`.
-  List<String> failures({bool failOnCycle = true}) {
+  /// `unused_files: fail: true`. [setupProblems] count only with [strict];
+  /// neither the baseline nor `--since` hides them.
+  List<String> failures({bool failOnCycle = true, bool strict = false}) {
     String at(String file, int? line) => line == null ? file : '$file:$line';
     return [
+      if (strict)
+        for (final s in setupProblems) 'Setup: $s',
       for (final v in newPackageViolations)
         'Forbidden package: ${at(v.sourceFile, v.line)} imports ${v.uri}. '
             '${v.rule}',
@@ -332,8 +356,11 @@ class ArchAnalysis {
                 'readable pubspec.yaml.',
       // `--scan-dir test` in a workspace reads the root's test/, not each
       // member's; say so instead of silently scanning nothing more.
+      // `lib` alone is the default (the empty-scan warning covers it), and
+      // workspace roots often have none.
       for (final dir in scanDirs)
-        if (dir != 'lib' && !Directory(p.join(root, dir)).existsSync())
+        if ((dir != 'lib' || (scanDirs.length > 1 && scan.packages.isEmpty)) &&
+            !Directory(p.join(root, dir)).existsSync())
           scan.packages.isEmpty
               ? '--scan-dir `$dir`: no such folder in the project.'
               : '--scan-dir `$dir`: no such folder under the workspace root. '
@@ -351,6 +378,7 @@ class ArchAnalysis {
           'workspace_rules: `$pattern` matches no workspace member.',
       ...ModuleValidator.warnings(result: scan, config: config),
     ];
+    final advice = <String>[];
     Map<String, int>? commits;
     if (config.churnSince case final churnSince? when churn) {
       try {
@@ -364,13 +392,13 @@ class ArchAnalysis {
         };
         if (commits.isEmpty) {
           commits = null;
-          warnings.add(
+          advice.add(
             'metrics: churn_since: no commits since "$churnSince". Hotspots '
             'are ranked by coupling only.',
           );
         }
       } on GitException catch (e) {
-        warnings.add(
+        advice.add(
           // GitChanges words its errors for --since, which wasn't passed.
           'metrics: churn_since ignored: '
           '${e.message.replaceFirst(RegExp(r'^--since:? '), '')}. Hotspots are ranked '
@@ -402,7 +430,7 @@ class ArchAnalysis {
           config: config,
         );
       } catch (e) {
-        warnings.add('Graph diff skipped: $e.');
+        advice.add('Graph diff skipped: $e.');
       }
     }
     final pubspecCheck = config.pubspecCheckEnabled
@@ -517,7 +545,8 @@ class ArchAnalysis {
       memberCycles: mcyc(memberCycles),
       unusedFiles: unusedIn([...?unused?.files]),
       dependencyProblems: deps(pubspecCheck?.problems ?? const []),
-      warnings: warnings,
+      warnings: [...warnings, ...advice],
+      adviceWarnings: advice,
       oversizedCycles: cyc(oversized),
       coverage: LayerValidator.coverage(result: scan, config: config),
       baselinePath: absBaseline,

@@ -49,6 +49,9 @@ class ArchitectureViolationException implements Exception {
       'Fix them, or record them as known with '
       '`dart run arch_guard --update-baseline`.',
     );
+    if (failures.any((f) => f.startsWith('Setup: '))) {
+      b.write(' Setup problems cannot be recorded.');
+    }
     return b.toString();
   }
 
@@ -61,8 +64,9 @@ class ArchitectureViolationException implements Exception {
 ///
 /// Returns the [ArchAnalysis] for further assertions. Options mirror the CLI
 /// flags (`--no-fail-on-cycle`, `--scan-dir`, `--exclude`, `--no-workspace`,
-/// `--since`). With [since], only problems touching files changed since this
-/// git ref count. Throws [FormatException] if the baseline file exists but is
+/// `--since`, `--strict`). With [since], only problems touching files changed
+/// since this git ref count. With [strict], [ArchAnalysis.setupProblems] fail
+/// too. Throws [FormatException] if the baseline file exists but is
 /// invalid, and [GitException] if [since] is set and git fails.
 Future<ArchAnalysis> expectArchitecture({
   String projectPath = '.',
@@ -72,6 +76,7 @@ Future<ArchAnalysis> expectArchitecture({
   List<String> exclude = const [],
   bool enableWorkspace = true,
   String? since,
+  bool strict = false,
 }) async {
   final analysis = await ArchAnalysis.run(
     projectPath: projectPath,
@@ -81,7 +86,7 @@ Future<ArchAnalysis> expectArchitecture({
     useBaseline: useBaseline,
     since: since,
   );
-  final failures = analysis.failures(failOnCycle: failOnCycle);
+  final failures = analysis.failures(failOnCycle: failOnCycle, strict: strict);
   if (failures.isNotEmpty) {
     throw ArchitectureViolationException(failures, analysis);
   }

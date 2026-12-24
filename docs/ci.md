@@ -53,6 +53,8 @@ The action downloads the release binary (checksum-verified, no Dart SDK needed),
 
 Outputs: `exit-code`, `sarif-file`, `markdown-file`.
 
+Add `--strict` to `args` so a typo in `arch_guard.yaml` or `--scan-dir` fails the job instead of passing with a warning.
+
 Prebuilt binaries cover Linux x64/arm64, macOS arm64 and Windows x64. On other runners, install Dart and set `version: source`.
 
 ### Large repositories: only changed files

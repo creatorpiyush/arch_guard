@@ -305,7 +305,7 @@ class McpServer {
               for (final d in analysis.newDependencyProblems)
                 'Dependency: ${d.rule}',
           ],
-          'warnings': [...analysis.config.warnings, ...analysis.warnings],
+          'warnings': [...analysis.setupProblems, ...analysis.adviceWarnings],
           'since': ?analysis.since,
         });
       case 'check_import':

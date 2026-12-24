@@ -38,7 +38,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--scan-dir` | `lib` | Folder to scan, relative to the project root. Repeatable. In a workspace, members always scan `lib`; to add a member's tests, give its path (`--scan-dir packages/core/test`). A missing folder prints a warning. |
+| `--scan-dir` | `lib` | Folder to scan, relative to the project root. Repeatable. In a workspace, members always scan `lib`; to add a member's tests, give its path (`--scan-dir packages/core/test`). A missing folder prints a warning, or fails the run with `--strict`. |
 | `--exclude` | generated files | Glob of files to leave out, on top of `*.g.dart`, `*.freezed.dart` and other generated files. Repeatable. |
 | `--[no-]workspace` | on | Find the members of a Dart workspace or Melos-style monorepo and scan them all. |
 
@@ -47,6 +47,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `--[no-]fail-on-cycle` | on | Exit `1` when there are cycles, including loops between workspace members. Other rules still fail the run when it is off. |
+| `--strict` | off | Also exit `1` when a check could not run as configured: any config warning (unknown key, wrong value, deprecated name), no files scanned, a missing `--scan-dir` or workspace member, an unreadable file, or a layer that matches no file (layers that come only from a `preset:` may be empty). A baseline does not hide these. Files in no layer stay a warning. |
 | `--baseline <file>` | `arch_guard_baseline.json` | Problems in this file are known and don't fail the run. |
 | `--update-baseline` | | Write today's problems to the baseline and exit `0`. |
 | `--since <ref>` | | Report only problems in files changed since the merge base with `<ref>`. See [below](#only-files-changed-on-this-branch). |
@@ -170,7 +171,7 @@ The path is relative to the project folder, or absolute. It can be shortened to 
 | `html` | `dependency_graph.html` | Exploring the graph: search, click a cycle to focus it, see each file's imports. |
 | `mermaid` | `.mmd` | Diagrams in GitHub or GitLab Markdown. |
 | `dot` | `.dot` | Graphviz (`dot -Tsvg`), clustered by package. |
-| `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`, `memberCycles` in a workspace. |
+| `json` | `.json` | Dashboards and scripts: nodes, edges, cycles, violations, hotspots (with `commits` and `churnSince` when `metrics: churn_since` is set), `dependencyProblems` with `pubspec_check:`, `memberCycles` in a workspace, `setupProblems` with `--strict`. |
 | `sarif` | `.sarif` | GitHub Code Scanning and SARIF viewers. Results point at the import line (for `pubspec_check:`, at the dependency's line in `pubspec.yaml`). |
 | `markdown` | `arch_guard_report.md` | PR comments and CI job summaries. |
 | `codequality` | `gl-code-quality-report.json` | GitLab merge request annotations ([Code Quality](https://docs.gitlab.com/ci/testing/code_quality/)). With a baseline, only new problems. |
@@ -290,7 +291,7 @@ See the [why example](https://github.com/creatorpiyush/arch_guard/tree/main/exam
 | Code | Main check | `affected` | `why` |
 | :---: | :--- | :--- | :--- |
 | `0` | No problems (or none new, with a baseline). | Done, also when nothing is affected. | Found a chain. |
-| `1` | Cycles, layer violations or other rule failures. | – | No chain. |
+| `1` | Cycles, layer violations or other rule failures. With `--strict`, setup problems too. | – | No chain. |
 | `2` | Missing directory (or a file given instead), unreadable project, `arch_guard.yaml` that is not valid YAML, a config that names an unknown `preset:`, invalid baseline, git failed for `--since`, or a file system error (an unreadable folder, an `-o` folder that can't be created, a baseline that can't be written). | Git failed, or a file system error. | The project could not be scanned. |
 | `64` | Bad flags or arguments. | Bad flags, or no `--since`. | Bad arguments. |
 

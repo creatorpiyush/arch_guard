@@ -18,7 +18,7 @@ Run these from the package root (the folder with `pubspec.yaml`). Requires Dart 
    - With `clean_architecture`, the `core` layer is dropped when `core/` folders hold under 2% of the files; the comment says how many. The layers are then written out in full, with no `preset:` line. Add `core` back only if the user says those folders are a shared layer.
    - Folders of generated code (every file starts with `GENERATED CODE`, `AUTO-GENERATED` or `DO NOT EDIT`) are added to `ignore:`. A folder that is only mostly generated is suggested in a commented-out line that names its hand-written files: ask the user before uncommenting it, because it would hide those files too.
 4. Write the config: `dart run arch_guard init`. It prints how many files fall into each layer, plus the violations and cycles found. If `arch_guard.yaml` already exists, read it and do not pass `--force` unless the user asks. If it scanned 0 files, pass the folder it suggests with `--scan-dir` (e.g. `bin`) on every run.
-5. Check: `dart run arch_guard`. Exit codes: `0` clean, `1` problems found, `2` scan error, `64` bad flags.
+5. Check: `dart run arch_guard`. Exit codes: `0` clean, `1` problems found, `2` scan error, `64` bad flags. Add `--strict` in CI and after editing the config: it also exits `1` on config typos, an empty scan or a layer that matches no file, which otherwise only print a warning.
 6. If the project has existing problems, ask the user to choose:
    - fix them now (see below), or
    - record them as known with `dart run arch_guard --update-baseline` and commit `arch_guard_baseline.json`. After that, only new problems fail.
