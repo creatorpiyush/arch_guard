@@ -126,6 +126,21 @@ class CircularDependencyRuleTest extends AnalysisRuleTest {
     await assertNoDiagnosticsInFile(_aPath);
   }
 
+  void test_workspaceRootIgnoreGlobs() async {
+    newFile(
+      '$workspaceRootPath/pubspec.yaml',
+      'name: root\nworkspace: [test]\n',
+    );
+    // Matched from the config's folder, as the CLI does.
+    newFile(
+      '$workspaceRootPath/arch_guard.yaml',
+      'ignore: ["test/lib/b.dart"]\n',
+    );
+    newFile(_aPath, _a);
+    newFile(_bPath, _b);
+    await assertNoDiagnosticsInFile(_aPath);
+  }
+
   void test_ignoredImportLeavesTheCycle() async {
     // The CLI drops an ignored import from cycle detection, so the plugin
     // must not move the warning onto the other import of the pair.

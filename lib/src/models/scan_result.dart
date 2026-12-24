@@ -24,6 +24,11 @@ class GraphEdge {
   /// this directive. Not part of equality.
   final Set<String> ignored;
 
+  /// Whether a tool wrote [from] (a `DO NOT MODIFY` header, or
+  /// `flutter gen-l10n` output). Such an import can't be fixed by hand, so it
+  /// never closes a file cycle. Not part of equality.
+  final bool generated;
+
   /// Creates an edge from [from] to [to].
   const GraphEdge({
     required this.from,
@@ -32,6 +37,7 @@ class GraphEdge {
     this.line,
     this.condition,
     this.ignored = const {},
+    this.generated = false,
   });
 
   @override

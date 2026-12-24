@@ -19,8 +19,9 @@ class DependencyGraph {
   final Map<String, Set<String>> incomingEdges;
 
   /// [ScanResult.edges] minus those marked
-  /// `// ignore: arch_guard_lint/circular_dependency`: the edges cycle
-  /// detection and cycle hints see.
+  /// `// ignore: arch_guard_lint/circular_dependency` and those written by a
+  /// code generator ([GraphEdge.generated]): the edges cycle detection and
+  /// cycle hints see.
   final List<GraphEdge> edges;
 
   DependencyGraph._({
@@ -42,7 +43,9 @@ class DependencyGraph {
 
     final edges = [
       for (final edge in result.edges)
-        if (!edge.ignored.contains(IgnoreComments.circularDependency)) edge,
+        if (!edge.generated &&
+            !edge.ignored.contains(IgnoreComments.circularDependency))
+          edge,
     ];
     for (final edge in edges) {
       outgoing.putIfAbsent(edge.from, () => <String>{}).add(edge.to);

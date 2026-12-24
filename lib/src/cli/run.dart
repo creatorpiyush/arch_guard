@@ -101,6 +101,9 @@ Future<int> _dispatch(List<String> args) async {
       stdout.writeln(parser.commands[command.name]!.usage);
       return 0;
     }
+    if (_tooManyArguments(command, max: command.name == 'why' ? 3 : 1)) {
+      return 64;
+    }
     return sub.run(command);
   }
 
@@ -119,5 +122,17 @@ Future<int> _dispatch(List<String> args) async {
     return 0;
   }
 
+  if (_tooManyArguments(argResults, max: 1)) return 64;
   return runAnalyze(argResults, args, runOnce: runCli);
+}
+
+/// Prints an error and returns true when [args] has more than [max]
+/// positional arguments, which would otherwise be silently ignored.
+bool _tooManyArguments(ArgResults args, {required int max}) {
+  if (args.rest.length <= max) return false;
+  stderr.writeln(
+    'Error: unexpected argument "${args.rest[max]}". Repeat a flag to give it '
+    'several values, e.g. `--exclude a --exclude b`.',
+  );
+  return true;
 }

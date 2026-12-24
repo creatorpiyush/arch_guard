@@ -42,6 +42,10 @@ A baseline cycle is known by its **files**, not its imports. A new import betwee
 
 The loop only exists through a conditional import (`if (dart.library.io)`). It still fails the run, because on that platform it is real. Break it the same way: remove the import on the `Suggested fix:` line, or move the shared code into a third file.
 
+### `workspace member ... was not scanned`
+
+The root `pubspec.yaml` lists a folder under `workspace:` that has no readable `pubspec.yaml`. Correct the path or remove the entry.
+
 ## Changed files and CI
 
 ### `--since: cannot compare with "origin/main"`

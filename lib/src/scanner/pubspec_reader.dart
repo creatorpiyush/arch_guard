@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import '../models/workspace_package.dart';
+import 'build_output.dart';
 
 /// Reads pubspec.yaml files to extract package and workspace information.
 class PubspecReader {
@@ -25,6 +26,26 @@ class PubspecReader {
       // Fallback if parsing fails
     }
     return null;
+  }
+
+  /// Entries of the root pubspec's `workspace:` list that are plain paths, not
+  /// globs, normalized to `/` paths.
+  static List<String> literalWorkspaceEntries(String projectRoot) {
+    try {
+      final doc = loadYaml(
+        File(p.join(projectRoot, 'pubspec.yaml')).readAsStringSync(),
+      );
+      final entries = doc is Map ? doc['workspace'] : null;
+      if (entries is! List) return const [];
+      return [
+        for (final e in entries)
+          if (p.posix.normalize('$e'.replaceAll(r'\', '/')) case final path
+              when !path.contains(RegExp(r'[*?\[\]{}]')))
+            path,
+      ];
+    } on Object {
+      return const [];
+    }
   }
 
   /// Default member locations for monorepos without an explicit `workspace:` list
@@ -92,9 +113,17 @@ class PubspecReader {
         ? workspaceGlobs
         : [for (final g in defaultMemberPatterns) Glob(g, context: p.posix)];
 
+    // Deep enough for every listed member (`**` has no fixed depth).
+    final maxDepth = !isExplicitWorkspace
+        ? 4
+        : workspaceGlobs.any((g) => g.pattern.contains('**'))
+        ? null
+        : workspaceGlobs
+              .map((g) => g.pattern.split('/').length)
+              .reduce((a, b) => a > b ? a : b);
+
     final ignoredDirs = {
       '.dart_tool',
-      'build',
       '.git',
       '.idea',
       '.fvm',
@@ -106,7 +135,7 @@ class PubspecReader {
     };
 
     void scanDirectory(Directory dir, int currentDepth) {
-      if (currentDepth > 4) return;
+      if (maxDepth != null && currentDepth > maxDepth) return;
 
       try {
         final entities = dir.listSync(followLinks: false);
@@ -114,7 +143,10 @@ class PubspecReader {
           if (entity is! Directory) continue;
 
           final dirName = p.basename(entity.path);
-          if (ignoredDirs.contains(dirName)) continue;
+          if (ignoredDirs.contains(dirName) ||
+              isBuildOutputDir(entity.path, root: absRoot)) {
+            continue;
+          }
 
           final relPath = p
               .relative(entity.path, from: absRoot)

@@ -7,10 +7,18 @@ import 'package:test/test.dart';
 
 void main() {
   test('relevant paths', () {
+    final root = Directory.systemTemp.createTempSync('arch_guard_rel_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(p.join(root.path, 'packages', 'a', 'pubspec.yaml'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('name: a\n');
     bool r(String path) => isRelevantChange(
       path,
       baselineRelativePath: 'arch_guard_baseline.json',
+      projectRoot: root.path,
     );
+    expect(r('lib/build/a.dart'), isTrue);
+    expect(r(r'packages\a\lib\build\a.dart'), isTrue);
     expect(r('lib/a.dart'), isTrue);
     expect(r(r'lib\a.dart'), isTrue);
     expect(r('arch_guard.yaml'), isTrue);

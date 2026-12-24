@@ -339,4 +339,41 @@ import 'package:ui/button.dart';
       ),
     );
   });
+
+  test(
+    'build/ and stub/ folders under lib/ are scanned, build output is not',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('arch_guard_build_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      for (final path in [
+        'example/pubspec.yaml',
+        'packages/x/pubspec.yaml',
+        'test/fixtures/app/pubspec.yaml',
+        'test/fixtures/app/build/gen.dart',
+        'lib/build/a.dart',
+        'lib/stub/b.dart',
+        'lib/stubs/c.dart',
+        'lib/src/build/d.dart',
+        'test/build/e_test.dart',
+        'build/gen.dart',
+        'example/build/gen.dart',
+        'packages/x/build/lib/gen.dart',
+      ]) {
+        File(p.join(dir.path, path))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('');
+      }
+      final result = await ProjectScanner(
+        rootPath: dir.path,
+        scanDirs: ['.'],
+      ).scan();
+      expect(result.files.keys, [
+        'lib/build/a.dart',
+        'lib/src/build/d.dart',
+        'lib/stub/b.dart',
+        'lib/stubs/c.dart',
+        'test/build/e_test.dart',
+      ]);
+    },
+  );
 }

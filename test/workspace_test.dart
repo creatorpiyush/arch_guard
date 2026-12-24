@@ -145,6 +145,47 @@ void main() {
         expect(pkgs.keys, equals(['ws_example']));
       });
 
+      test(
+        'finds listed members at any depth and warns about missing ones',
+        () async {
+          final root = tempDir.path;
+          Directory(root).createSync(recursive: true);
+          File(p.join(root, 'pubspec.yaml')).writeAsStringSync(
+            'name: ws_root\nworkspace:\n'
+            '  - a/b/c/d/e/deep\n'
+            '  - g/1/2/3/4/*\n'
+            '  - s/**\n'
+            '  - packages/missing\n'
+            '  - packages/none_*\n',
+          );
+          _writePackage(p.join(root, 'a', 'b', 'c', 'd', 'e', 'deep'), 'deep');
+          _writePackage(p.join(root, 'g', '1', '2', '3', '4', 'glob'), 'glob');
+          _writePackage(p.join(root, 's', '1', '2', '3', '4', 'star'), 'star');
+
+          final pkgs = PubspecReader.discoverWorkspacePackages(root);
+          expect(pkgs.keys.toSet(), {'deep', 'glob', 'star'});
+
+          final analysis = await ArchAnalysis.run(projectPath: root);
+          expect(analysis.warnings, [contains('`packages/missing`')]);
+          final single = await ArchAnalysis.run(
+            projectPath: root,
+            enableWorkspace: false,
+          );
+          expect(single.warnings.join(), isNot(contains('packages/missing')));
+        },
+      );
+
+      test('a listed member named build is scanned', () async {
+        final root = tempDir.path;
+        Directory(root).createSync(recursive: true);
+        File(
+          p.join(root, 'pubspec.yaml'),
+        ).writeAsStringSync('name: ws_root\nworkspace: [packages/build]\n');
+        _writePackage(p.join(root, 'packages', 'build'), 'build');
+        final result = await ProjectScanner(rootPath: root).scan();
+        expect(result.files.keys, ['packages/build/lib/build.dart']);
+      });
+
       test('matches workspace entries with ./ prefix or trailing slash', () {
         final root = tempDir.path;
         Directory(root).createSync(recursive: true);

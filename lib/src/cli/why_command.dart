@@ -6,7 +6,8 @@ import 'package:path/path.dart' as p;
 import '../analysis/arch_analysis.dart';
 import '../graph/import_path.dart';
 import '../scanner/git_changes.dart';
-import 'cli_support.dart' show checkProjectDir, printWarning, projectRelative;
+import 'cli_support.dart'
+    show checkProjectDir, printWarning, projectRelative, wantsColor;
 
 /// Runs `arch_guard why <from> <to> [project_path]`: prints the shortest
 /// import path from a file or folder to a file, folder or package. Exits 1
@@ -19,7 +20,7 @@ Future<int> runWhy(ArgResults args) async {
   }
   final absProjectPath = p.canonicalize(rest.length == 3 ? rest[2] : '.');
   if (!checkProjectDir(absProjectPath)) return 2;
-  final useColor = args['color'] as bool;
+  final useColor = wantsColor(args);
 
   final ArchAnalysis analysis;
   try {

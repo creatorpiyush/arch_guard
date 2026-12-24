@@ -59,7 +59,7 @@ The fixes run one at a time, never in bulk or through `dart fix`. Removing an im
 warning - lib/domain/user.dart:1:8 - This import closes a circular dependency of 2 files: lib/domain/user_service.dart -> lib/domain/user.dart -> lib/domain/user_service.dart. Removing it breaks the cycle. Move the code both files need into a third file, or invert the dependency. - circular_dependency
 ```
 
-- It needs no `arch_guard.yaml`. If one exists, its `ignore:` globs apply. Generated files (`*.g.dart`, `*.freezed.dart`…) never count.
+- It needs no `arch_guard.yaml`. If one exists, its `ignore:` globs apply, also from the workspace root. Generated files (`*.g.dart`, `*.freezed.dart`…) never count.
 - It covers the files in this package's `lib/`. Cycles across workspace packages are found by the CLI.
 - Cycles in `arch_guard_baseline.json` are not shown.
 - Editing a file in the cycle, or the file with the warning, updates it on the next analysis. Other changes in `lib/` are picked up within about two seconds.

@@ -123,7 +123,7 @@ class ArgsConfig {
       'color',
       defaultsTo: true,
       negatable: true,
-      help: 'Enable ANSI colored output in terminal.',
+      help: 'ANSI colors. On by default in a terminal, unless NO_COLOR is set.',
     );
 
     parser.addFlag(
@@ -255,7 +255,8 @@ class ArgsConfig {
       ..addFlag(
         'color',
         defaultsTo: true,
-        help: 'Enable ANSI colored output in terminal.',
+        help:
+            'ANSI colors. On by default in a terminal, unless NO_COLOR is set.',
       )
       ..addFlag('help', abbr: 'h', negatable: false, help: 'Print why usage.');
   }

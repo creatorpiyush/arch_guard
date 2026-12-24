@@ -413,10 +413,19 @@ class McpServer {
           : {for (final m in scan.packages) m.name: m.libPath},
     );
     if (target != null) {
-      // ponytail: checks the direct import only; a barrel that re-exports
-      // another layer is caught by `check` once the import is written.
       final layer = LayerValidator.checker(config)(file, target);
       if (layer != null) add('layer', layer.rule, layer.suggestion);
+      final throughBarrel = LayerValidator.barrelChecker(
+        result: scan,
+        config: config,
+      )(file, target);
+      for (final v in throughBarrel) {
+        add(
+          'layer',
+          v.rule,
+          'This import reaches `${v.targetFile}`${v.viaSuffix}. ${v.suggestion}',
+        );
+      }
       final module = ModuleValidator.checker(config)(file, target);
       if (module != null) add('module', module.rule, module.suggestion);
       if (scan.packages.isNotEmpty) {

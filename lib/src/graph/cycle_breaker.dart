@@ -34,7 +34,11 @@ class CycleBreak {
   /// E.g. `lib/a.dart:3 -> lib/b.dart (breaks the cycle)`.
   String describe() =>
       '$from${line != null ? ':$line' : ''} -> $to '
-      '(${breaksCycle ? 'breaks the cycle' : 'shrinks the group from $groupSize to $remainingLargestCycle files'})';
+      '(${breaksCycle
+          ? 'breaks the cycle'
+          : remainingLargestCycle < groupSize
+          ? 'shrinks the group from $groupSize to $remainingLargestCycle files'
+          : 'a start; no single import shrinks this group'})';
 
   /// JSON form used by the JSON exporter.
   Map<String, dynamic> toJson() => {

@@ -19,7 +19,7 @@
   "properties": {
     "ignore": {
       "$ref": "#/definitions/globs",
-      "description": "Extra files to leave out of the scan. Generated files such as `*.g.dart` and `*.freezed.dart` are always skipped."
+      "description": "Extra files to leave out of the scan. Generated files such as `*.g.dart` and `*.freezed.dart`, and each package's `build/` output, are always skipped."
     },
     "preset": {
       "type": "string",

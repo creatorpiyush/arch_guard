@@ -1,70 +1,63 @@
 /// Helper to extract ordered example cyclic paths within SCC components.
 class CyclePathFinder {
-  /// Given an SCC set of node IDs [sccNodes] and [adjacencyList], finds a minimal cyclic chain `[a, b, c, ..., a]`.
+  /// Most edges [findExampleChain] follows while looking for a shorter chain.
+  static const _maxSteps = 2000000;
+
+  /// Given an SCC set of node IDs [sccNodes] and [adjacencyList], finds the
+  /// shortest cyclic chain `[a, b, c, ..., a]`; the first one when several
+  /// are equally short.
   static List<String> findExampleChain({
     required List<String> sccNodes,
     required Map<String, Set<String>> adjacencyList,
   }) {
-    if (sccNodes.isEmpty) return const [];
-
-    final sccSet = sccNodes.toSet();
-
-    // Check for self-loop
     for (final node in sccNodes) {
-      final targets = adjacencyList[node] ?? const {};
-      if (targets.contains(node)) {
-        return [node, node];
-      }
+      if (adjacencyList[node]?.contains(node) ?? false) return [node, node];
     }
+    if (sccNodes.length < 2) return sccNodes;
 
-    if (sccNodes.length == 1) {
-      return sccNodes;
-    }
+    final scc = sccNodes.toSet();
+    List<String>? best;
+    var steps = 0;
 
-    // Standard DFS to find a cycle within `sccSet`
-    final startNode = sccNodes.first;
-    final path = <String>[startNode];
-    final visitedInPath = <String, int>{startNode: 0};
-
-    List<String>? resultPath;
-
-    bool dfs(String current) {
-      final neighbors = adjacencyList[current] ?? const {};
-      for (final next in neighbors) {
-        if (!sccSet.contains(next)) continue;
-
-        if (visitedInPath.containsKey(next)) {
-          // Found cycle!
-          final cycleStartIndex = visitedInPath[next]!;
-          resultPath = [...path.sublist(cycleStartIndex), next];
-          return true;
-        } else {
-          visitedInPath[next] = path.length;
-          path.add(next);
-          if (dfs(next)) return true;
-          path.removeLast();
-          visitedInPath.remove(next);
+    // Breadth-first from each file back to itself.
+    for (final start in sccNodes) {
+      // ponytail: files × edges; past the cap (thousands of files in one
+      // group) the shortest chain found so far is used.
+      if (best != null && steps > _maxSteps) break;
+      final parent = <String, String>{};
+      var level = [start];
+      List<String>? found;
+      // A chain through depth d has d + 2 entries; stop when none is shorter.
+      for (
+        var depth = 0;
+        found == null &&
+            level.isNotEmpty &&
+            (best == null || depth + 2 < best.length);
+        depth++
+      ) {
+        final next = <String>[];
+        search:
+        for (final node in level) {
+          for (final to in adjacencyList[node] ?? const <String>{}) {
+            steps++;
+            if (to == start) {
+              found = [start];
+              for (String? n = node; n != null && n != start; n = parent[n]) {
+                found.add(n);
+              }
+              found.add(start);
+              break search;
+            }
+            if (!scc.contains(to) || parent.containsKey(to)) continue;
+            parent[to] = node;
+            next.add(to);
+          }
         }
+        level = next;
       }
-      return false;
+      if (found != null) best = found.reversed.toList();
+      if (best?.length == 3) break; // a <-> b: nothing is shorter.
     }
-
-    dfs(startNode);
-
-    if (resultPath != null) {
-      return resultPath!;
-    }
-
-    // Fallback if DFS from first node didn't hit a closed loop (try other nodes)
-    for (final node in sccNodes) {
-      if (node == startNode) continue;
-      path.clear();
-      visitedInPath.clear();
-      path.add(node);
-      visitedInPath[node] = 0;
-      if (dfs(node)) return resultPath!;
-    }
-
-    return sccNodes;
+    return best ?? sccNodes;
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
 /// Prints an error to stderr and returns false when [absProjectPath] is not
@@ -13,6 +14,13 @@ bool checkProjectDir(String absProjectPath) {
   );
   return false;
 }
+
+/// Whether to print ANSI colours: as `--[no-]color` says, else only when
+/// [out] is a terminal and `NO_COLOR` (https://no-color.org) is unset.
+bool wantsColor(ArgResults args, {Stdout? out}) => args.wasParsed('color')
+    ? args['color'] as bool
+    : (Platform.environment['NO_COLOR'] ?? '').isEmpty &&
+          (out ?? stdout).supportsAnsiEscapes;
 
 /// Prints a yellow `Warning:` line to stderr.
 void printWarning(String message, bool useColor) {

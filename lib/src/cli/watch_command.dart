@@ -3,21 +3,27 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../scanner/build_output.dart';
+
 const _configFiles = {'arch_guard.yaml', 'pubspec.yaml', 'dep_graph.yaml'};
 
 /// Whether a change to [relativePath] (relative to the project, `/` or `\`
 /// separators) should re-run the check: a Dart file, a config file or the
 /// baseline. A path ending in `/` is a folder that was moved or deleted,
-/// which may have held Dart files, so it counts too. Paths under `build/` or
-/// a segment starting with `.` (`.git`, `.dart_tool`) never count.
+/// which may have held Dart files, so it counts too. Paths in a package's `build/`
+/// output (under [projectRoot]) or a segment starting with `.` (`.git`, `.dart_tool`) never count.
 bool isRelevantChange(
   String relativePath, {
   required String baselineRelativePath,
+  required String projectRoot,
 }) {
   final path = relativePath.replaceAll(r'\', '/');
   if (path == baselineRelativePath.replaceAll(r'\', '/')) return true;
   final segments = path.split('/');
-  if (segments.any((s) => s.startsWith('.') || s == 'build')) return false;
+  if (segments.any((s) => s.startsWith('.')) ||
+      isInBuildOutput(path, root: projectRoot)) {
+    return false;
+  }
   return path.endsWith('.dart') ||
       path.endsWith('/') ||
       _configFiles.contains(segments.last);
@@ -79,8 +85,11 @@ Future<int> runWatch({
   // Subscribe before the first run so its edits are not missed.
   final sub = (changes ?? _watch(projectRoot))
       .where(
-        (path) =>
-            isRelevantChange(path, baselineRelativePath: baselineRelativePath),
+        (path) => isRelevantChange(
+          path,
+          baselineRelativePath: baselineRelativePath,
+          projectRoot: projectRoot,
+        ),
       )
       .listen(
         (_) {
@@ -122,7 +131,7 @@ Stream<String> _watch(String root) {
       p.relative(path, from: p.isWithin(real, path) ? real : root);
   final paths = Platform.isLinux
       ? _watchEachDirectory(root)
-      : Directory(root).watch(recursive: true).expand(_changes);
+      : Directory(root).watch(recursive: true).expand((e) => _changes(e, real));
   return paths.map(
     (path) => path.endsWith('/')
         ? '${relative(path.substring(0, path.length - 1))}/'
@@ -137,7 +146,7 @@ Stream<String> _watch(String root) {
 /// - a new or moved-in folder yields the files inside it;
 /// - a removed folder yields `<path>/`. A deleted path is not marked as a
 ///   folder, so any deleted path without an extension is treated as one.
-Iterable<String> _changes(FileSystemEvent e) sync* {
+Iterable<String> _changes(FileSystemEvent e, String root) sync* {
   final removed =
       e.type == FileSystemEvent.delete ||
       (e is FileSystemMoveEvent && e.isDirectory);
@@ -149,11 +158,11 @@ Iterable<String> _changes(FileSystemEvent e) sync* {
       : (e.type == FileSystemEvent.create ? e.path : null);
   if (added == null) return;
   if (added != e.path) yield added;
-  if (e.isDirectory) yield* _filesUnder(added);
+  if (e.isDirectory) yield* _filesUnder(added, root);
 }
 
 /// Files under [dir], skipping folders [isRelevantChange] ignores.
-Iterable<String> _filesUnder(String dir) sync* {
+Iterable<String> _filesUnder(String dir, String root) sync* {
   List<FileSystemEntity> entries;
   try {
     entries = Directory(dir).listSync(followLinks: false);
@@ -163,16 +172,14 @@ Iterable<String> _filesUnder(String dir) sync* {
   for (final entity in entries) {
     if (entity is! Directory) {
       yield entity.path;
-    } else if (!_skippedDirectory(entity.path)) {
-      yield* _filesUnder(entity.path);
+    } else if (!_skippedDirectory(entity.path, root)) {
+      yield* _filesUnder(entity.path, root);
     }
   }
 }
 
-bool _skippedDirectory(String path) {
-  final name = p.basename(path);
-  return name.startsWith('.') || name == 'build';
-}
+bool _skippedDirectory(String path, String root) =>
+    p.basename(path).startsWith('.') || isBuildOutputDir(path, root: root);
 
 /// Linux ignores `recursive: true` and reports only [root]'s own entries, so
 /// watch every directory, and new ones as they appear. Skips the directories
@@ -183,10 +190,12 @@ Stream<String> _watchEachDirectory(String root) {
   late final StreamController<String> out;
 
   void watchTree(String dir) {
-    if (subs.containsKey(dir) || _skippedDirectory(dir) && dir != root) return;
+    if (subs.containsKey(dir) || _skippedDirectory(dir, root) && dir != root) {
+      return;
+    }
     subs[dir] = Directory(dir).watch().listen(
       (e) {
-        _changes(e).forEach(out.add);
+        _changes(e, root).forEach(out.add);
         final added = e is FileSystemMoveEvent ? e.destination : e.path;
         if (e.isDirectory &&
             e.type != FileSystemEvent.delete &&

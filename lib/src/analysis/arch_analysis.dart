@@ -20,6 +20,7 @@ import '../models/scan_result.dart';
 import '../scanner/git_changes.dart';
 import '../scanner/code_folder_hint.dart';
 import '../scanner/project_scanner.dart';
+import '../scanner/pubspec_reader.dart';
 
 /// One full arch_guard run: scan, cycles, layer and package rules, baseline.
 ///
@@ -324,6 +325,11 @@ class ArchAnalysis {
                 : 'No Dart files were scanned. With --no-workspace only the '
                       "root package's --scan-dir folders are read.") +
             folderHint,
+      if (enableWorkspace)
+        for (final path in PubspecReader.literalWorkspaceEntries(root))
+          if (PubspecReader.readPackageName(p.join(root, path)) == null)
+            'pubspec.yaml: workspace member `$path` was not scanned: it has no '
+                'readable pubspec.yaml.',
       // `--scan-dir test` in a workspace reads the root's test/, not each
       // member's; say so instead of silently scanning nothing more.
       for (final dir in scanDirs)

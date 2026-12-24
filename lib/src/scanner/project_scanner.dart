@@ -5,7 +5,9 @@ import 'package:path/path.dart' as p;
 import '../models/file_node.dart';
 import '../models/scan_result.dart';
 import '../models/workspace_package.dart';
+import 'build_output.dart';
 import 'default_excludes.dart';
+import 'generated_code.dart';
 import 'ignore_comments.dart';
 import 'import_reader.dart';
 import 'pubspec_reader.dart';
@@ -55,7 +57,9 @@ class ProjectScanner {
 
     bool isExcluded(String relPath) {
       final normalized = relPath.replaceAll('\\', '/');
-      return excludeMatchers.any((matches) => matches(normalized));
+      return (useDefaultExcludes &&
+              isInBuildOutput(normalized, root: absRoot)) ||
+          excludeMatchers.any((matches) => matches(normalized));
     }
 
     // Discover workspace packages if enabled
@@ -256,6 +260,7 @@ class ProjectScanner {
   }) {
     final directives = ImportReader.extractDirectives(content);
     final ignores = IgnoreComments.parse(content);
+    final generated = isGeneratedSource(content);
     final imports = <String>[];
     final exports = <String>[];
     final parts = <String>[];
@@ -306,6 +311,7 @@ class ProjectScanner {
             line: directive.line,
             condition: directive.condition,
             ignored: ignored,
+            generated: generated,
           ),
         );
       }
@@ -342,6 +348,7 @@ class ProjectScanner {
             line: edge.line,
             condition: edge.condition,
             ignored: edge.ignored,
+            generated: edge.generated,
           ),
         );
       }
@@ -390,6 +397,7 @@ class _TempEdge {
   final int? line;
   final String? condition;
   final Set<String> ignored;
+  final bool generated;
 
   _TempEdge({
     required this.from,
@@ -398,5 +406,6 @@ class _TempEdge {
     this.line,
     this.condition,
     this.ignored = const {},
+    this.generated = false,
   });
 }

@@ -42,6 +42,17 @@ void main() {
       expect(hint.describe(), contains('shrinks the group from 3 to 2 files'));
     });
 
+    test('says so when no single import shrinks the group', () {
+      // Every pair imports each other: any one removal keeps all four files.
+      final hint = CycleBreaker.suggest(
+        files: ['a', 'b', 'c', 'd'],
+        edges: _edges('a>b b>a a>c c>a a>d d>a b>c c>b b>d d>b c>d d>c'),
+      )!;
+      expect(hint.remainingLargestCycle, 4);
+      expect(hint.describe(), contains('no single import shrinks this group'));
+      expect(hint.describe(), isNot(contains('from 4 to 4')));
+    });
+
     test('self-import', () {
       final hint = CycleBreaker.suggest(files: ['a'], edges: _edges('a>a'))!;
       expect(hint.breaksCycle, isTrue);

@@ -1,6 +1,15 @@
 # Unreleased
 
 - **Fix: `why` and `--explain` rejected absolute paths and paths starting with `./`.** The path an IDE copies, such as `/home/me/app/lib/main.dart`, failed with `no scanned file matches`, and so did `./lib/main.dart` with `--explain`. Both are now read relative to the project folder, as the MCP `check_import` and `layer_of` tools already did. The MCP `why` and `explain` tools accept absolute paths too.
+- **Fix: imports in generated files no longer close a cycle.** Every localized Flutter app failed by default, because `flutter gen-l10n` writes `app_localizations.dart` and `app_localizations_en.dart` that import each other, and the suggested fix was to edit a generated file. The same happened with injectable's `*.config.dart` and auto_route's `*.gr.dart`. A file counts as generated when its leading comments say it is generated and `DO NOT EDIT` or `DO NOT MODIFY`, or when it is a gen-l10n locale file. Its imports still count for every other rule, `affected`, `why` and unused files. The IDE plugin follows the same rule once it uses this version. Library: `GraphEdge.generated`.
+- **Fix: source folders named `build/`, `stub/` or `stubs/` were skipped silently**, so a cycle or layer violation in `lib/build/` passed. They are scanned now; only a package's own `build/` output is left out. `--watch` and `init` follow the same rule, and a workspace member whose folder is named `build` is no longer dropped. A project with such folders may see problems it did not see before: fix them, or add the folder to `ignore:`. Library: `defaultExcludePatterns` no longer lists these folders.
+- **Fix: workspace members more than four folders deep were dropped, even when listed under `workspace:`.** Listed members are found at any depth. A listed path with no readable `pubspec.yaml` now prints a warning. Library: `PubspecReader.literalWorkspaceEntries`.
+- **Fix: the example cycle of a group could be far longer than needed.** A two-file loop could be shown as a chain of 30 files. Reports now show the shortest cycle, and a group with thousands of files in one ring no longer crashes with a stack overflow.
+- **Fix: the MCP `check_import` tool allowed an import of a barrel that re-exports a forbidden layer**, which `check` then reported. It now follows re-exports the same way. Library: `LayerValidator.barrelChecker`.
+- **Fix: colour codes were written to files and pipes.** Colour is now on only in a terminal, and off when `NO_COLOR` is set. `--color` and `--no-color` still decide when given. The GitHub Action passes `--color`, so its log looks the same.
+- **Fix: extra arguments were ignored.** `arch_guard a b` checked only `a`, and so did `--exclude a b`. Both now exit `64`, in every command.
+- **Fix: `--explain` left out imports silenced with `// ignore: arch_guard_lint/circular_dependency`.** It lists every import now.
+- **Fix: the suggested fix could read "shrinks the group from 40 to 40 files".** It now says that no single import shrinks the group.
 
 # 1.28.1
 
