@@ -1,3 +1,8 @@
+## 0.4.4
+
+- **`forbidden_package` checks a layer's `allowed_packages`.** With `allowed_packages: [meta, equatable]` under a layer, an import of any other package in that layer gets a warning, as in the CLI. `[]` allows no package. See [Allowed packages](https://creatorpiyush.github.io/arch_guard/configuration.html#allowed-packages).
+- Requires `arch_guard` ^1.30.0.
+
 ## 0.4.3
 
 - **Fix: `circular_dependency` warned about cycles that only generated code closes**, such as `flutter gen-l10n`, injectable and auto_route output. Imports in a file marked as generated and `DO NOT EDIT` or `DO NOT MODIFY` no longer count, as in the CLI.
