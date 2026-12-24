@@ -88,6 +88,7 @@ void main() {
     expect(pkg.packageViolations.map((v) => '${v.sourceFile} ${v.uri}'), {
       'lib/data/serializer.dart dart:mirrors',
       'lib/domain/clock.dart dart:io',
+      'lib/data/api.dart package:dio/dio.dart',
     });
     final metrics = await run('metrics');
     expect(metrics.metricViolations.map((v) => '${v.file} ${v.metric}'), {

@@ -102,7 +102,7 @@ If the `arch_guard` MCP tools are available (`check`, `check_import`, `layer_of`
 
 ## Rules
 
-- Do not add a layer to `allowed_imports`, add a module to `modules: allowed`, widen `modules: public`, remove a `forbidden_packages` entry, raise `max_fan_in` / `max_fan_out` / `max_scc_size`, set `unused_files: fail: false`, or run `--update-baseline` to make a failure go away. Each weakens the user's rules. Ask first.
+- Do not add a layer to `allowed_imports`, add a module to `modules: allowed`, widen `modules: public`, remove a `forbidden_packages` entry, add to or remove `allowed_packages`, raise `max_fan_in` / `max_fan_out` / `max_scc_size`, set `unused_files: fail: false`, or run `--update-baseline` to make a failure go away. Each weakens the user's rules. Ask first.
 - When a baseline is in use and the report says known problems are fixed, tell the user. Suggest `--update-baseline` so they cannot return.
 - After a fix, rerun `dart run arch_guard` and confirm exit code `0` before you report the fix as done.
 
@@ -114,4 +114,4 @@ If the `arch_guard` MCP tools are available (`check`, `check_import`, `layer_of`
 - Machine-readable report: `dart run arch_guard --json` prints the JSON report to stdout (the human report goes to stderr; the exit code is the same). `-f json -o build/reports` writes it to a file instead.
 - GitLab merge request annotations: `dart run arch_guard -f codequality -o reports` writes `reports/gl-code-quality-report.json` for `artifacts: reports: codequality:`.
 - Where to refactor first: with `metrics: churn_since: "6 months ago"` in the config, the "Most coupled files" list ranks files by recent commits × coupling, and each line shows its commit count. It is a guide for planning, not a failure to fix.
-- Config reference (every key, workspaces, `forbidden_packages`, metric limits): https://creatorpiyush.github.io/arch_guard/configuration.html
+- Config reference (every key, workspaces, `forbidden_packages`, `allowed_packages`, metric limits): https://creatorpiyush.github.io/arch_guard/configuration.html

@@ -110,4 +110,88 @@ void main() {
       );
     });
   });
+
+  group('allowed_packages', () {
+    List<PackageViolation> check(
+      LayerDefinition layer,
+      List<PackageImport> imports,
+    ) => PackageValidator.validate(
+      result: _scan(imports),
+      config: ArchGuardConfig(layers: {layer.name: layer}),
+    );
+    const domain = LayerDefinition(
+      name: 'domain',
+      patterns: ['lib/domain/**'],
+      allowedPackages: ['meta', 'fpdart*'],
+      forbiddenPackages: ['fpdart_io', 'dart:io'],
+    );
+
+    test('reports packages not on the list, only in that layer', () {
+      final v = check(domain, [
+        _import('lib/domain/a.dart', 'package:meta/meta.dart'),
+        _import('lib/domain/a.dart', 'package:fpdart/fpdart.dart'),
+        _import('lib/domain/a.dart', 'package:dio/dio.dart', line: 3),
+        _import('lib/data/a.dart', 'package:dio/dio.dart'),
+      ]).single;
+      expect(v.sourceFile, 'lib/domain/a.dart');
+      expect(v.layer, 'domain');
+      expect(v.allowed, ['meta', 'fpdart*']);
+      expect(
+        v.rule,
+        'Layer `domain` may not import `dio` '
+        '(allowed_packages: `meta`, `fpdart*`).',
+      );
+      expect(v.suggestion, contains('add `dio` to the `allowed_packages`'));
+      expect(v.toJson(), {
+        'sourceFile': 'lib/domain/a.dart',
+        'uri': 'package:dio/dio.dart',
+        'package': 'dio',
+        'allowedPackages': ['meta', 'fpdart*'],
+        'layer': 'domain',
+        'line': 3,
+      });
+    });
+
+    test('forbidden_packages wins, and alone decides dart: libraries', () {
+      final v = check(domain, [
+        _import('lib/domain/a.dart', 'package:fpdart_io/io.dart'),
+        _import('lib/domain/a.dart', 'dart:io'),
+        _import('lib/domain/a.dart', 'dart:async'),
+      ]);
+      expect(v.map((e) => e.pattern), ['fpdart_io', 'dart:io']);
+      expect(v.map((e) => e.allowed), [null, null]);
+    });
+
+    test('an empty list allows no package', () {
+      final v = check(
+        const LayerDefinition(
+          name: 'domain',
+          patterns: ['lib/domain/**'],
+          allowedPackages: [],
+        ),
+        [
+          _import('lib/domain/a.dart', 'package:meta/meta.dart'),
+          _import('lib/domain/a.dart', 'dart:async'),
+        ],
+      ).single;
+      expect(
+        v.rule,
+        contains('may not import `meta` (allowed_packages: none)'),
+      );
+    });
+
+    test('an ignore comment accepts one import', () {
+      expect(
+        check(domain, [
+          const PackageImport(
+            file: 'lib/domain/a.dart',
+            uri: 'package:dio/dio.dart',
+            package: 'dio',
+            ignored: {'forbidden_package'},
+          ),
+        ]),
+        isEmpty,
+      );
+    });
+  });
 }

@@ -13,12 +13,17 @@ class LayerDefinition {
   /// import. Entries may be globs (`firebase_*`).
   final List<String> forbiddenPackages;
 
+  /// The only packages this layer may import, or `null` for no limit. Entries
+  /// may be globs. `dart:` libraries are not limited; see [forbiddenPackages].
+  final List<String>? allowedPackages;
+
   /// Creates a layer definition.
   const LayerDefinition({
     required this.name,
     required this.patterns,
     this.allowedImports = const [],
     this.forbiddenPackages = const [],
+    this.allowedPackages,
   });
 
   /// Reads a layer from its `arch_guard.yaml` map (`patterns`, `allowed_imports`).
@@ -38,6 +43,9 @@ class LayerDefinition {
       patterns: patterns,
       allowedImports: allowed,
       forbiddenPackages: forbidden,
+      allowedPackages: (map['allowed_packages'] as List?)
+          ?.map((e) => e.toString())
+          .toList(),
     );
   }
 }

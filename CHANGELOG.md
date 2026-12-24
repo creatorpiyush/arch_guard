@@ -1,3 +1,8 @@
+# Unreleased
+
+- **New: `allowed_packages` in a layer lists the only packages it may import.** `forbidden_packages` needs an entry for every package you want to keep out, so a new dependency gets in until someone lists it. With `allowed_packages: [meta, equatable]` under `domain`, any other package fails the run; `[]` allows none. Globs work, `dart:` libraries are still controlled by `forbidden_packages`, and `forbidden_packages` wins when both match. Problems appear as forbidden package imports in every report, the baseline and the MCP tools, and in the IDE plugin once it uses this version. In JSON, these entries have `allowedPackages` instead of `pattern`, and `PackageViolation.pattern` is empty for them. Library: `LayerDefinition.allowedPackages`, `PackageViolation.allowed`, `ArchGuardConfig.layerKeys`.
+- **Fix: a misspelled key inside a layer was ignored silently**, so `forbiden_packages:` turned the rule off. It now prints a warning, which fails the run with `--strict`.
+
 # 1.29.0
 
 - **New: `--strict` fails the run when a check could not run as configured.** A misspelled `layer:` instead of `layers:` turned off every layer rule, and a mistyped `--scan-dir` scanned nothing, yet both exited `0` with only a warning. With `--strict` they exit `1`, as do other config warnings, a workspace member that can't be read, unreadable files and a layer that matches no file. The Markdown and JSON reports list them too. Off by default. In a test, use `expectArchitecture(strict: true)`. Library: `ArchAnalysis.setupProblems`, `ArchAnalysis.adviceWarnings`, `failures(strict:)`, `strict` on `JsonExporter.fromAnalysis` and `MarkdownExporter.fromAnalysis`, and `setupProblems` on both `export` methods.

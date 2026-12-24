@@ -33,6 +33,14 @@ class ArchGuardConfig {
   static const schemaUrl =
       'https://creatorpiyush.github.io/arch_guard/arch_guard.schema.json';
 
+  /// Keys recognised in each layer under `layers:`.
+  static const layerKeys = {
+    'patterns',
+    'allowed_imports',
+    'forbidden_packages',
+    'allowed_packages',
+  };
+
   /// Keys recognised under `metrics:`.
   static const metricsKeys = {
     'max_fan_out',
@@ -568,6 +576,14 @@ class ArchGuardConfig {
           warnings.add('$source: layer `$name` must be a map; ignoring it.');
           return;
         }
+        for (final k in val.keys) {
+          if (!layerKeys.contains('$k')) {
+            warnings.add(
+              '$source: unknown key `$k` in layer `$name` (expected one of: '
+              '${layerKeys.join(', ')}).',
+            );
+          }
+        }
         if (val['patterns'] != null && val['patterns'] is! List) {
           warnings.add('$source: layer `$name` `patterns` must be a list.');
         }
@@ -582,6 +598,31 @@ class ArchGuardConfig {
             '$source: layer `$name` `forbidden_packages` must be a list.',
           );
         }
+        final rawLayerAllowed = val['allowed_packages'];
+        // Also when left empty: that would silently lift the limit.
+        if (val.containsKey('allowed_packages') && rawLayerAllowed is! List) {
+          warnings.add(
+            '$source: layer `$name` `allowed_packages` must be a list '
+            '(`[]` allows no package).',
+          );
+        }
+        final allowedPackages = rawLayerAllowed is List
+            ? _validGlobs(
+                _packageEntries(rawLayerAllowed),
+                'layer `$name` `allowed_packages`',
+                source,
+                warnings,
+              )
+            : null;
+        allowedPackages?.removeWhere((e) {
+          if (!e.startsWith('dart:')) return false;
+          warnings.add(
+            '$source: layer `$name` `allowed_packages` entry `$e` has no '
+            'effect: `dart:` libraries are allowed unless '
+            '`forbidden_packages` lists them.',
+          );
+          return true;
+        });
         var layer = LayerDefinition.fromYaml(name, {
           'patterns': val['patterns'] is List
               ? _validGlobs(
@@ -602,6 +643,7 @@ class ArchGuardConfig {
                   warnings,
                 )
               : null,
+          'allowed_packages': allowedPackages,
         });
         // Overriding a preset layer: keys left out keep the preset's values.
         final base = layersMap[name];
@@ -615,6 +657,7 @@ class ArchGuardConfig {
             forbiddenPackages: rawLayerForbidden is List
                 ? layer.forbiddenPackages
                 : base.forbiddenPackages,
+            allowedPackages: layer.allowedPackages ?? base.allowedPackages,
           );
         }
         if (layer.patterns.isEmpty) {

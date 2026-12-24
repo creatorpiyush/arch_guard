@@ -22,7 +22,7 @@ New here? [Getting started](getting-started.md) walks through these three comman
 | :--- | :--- | :--- |
 | Layer rules | `presentation` imports `data`, or any import your layers don't allow | [Presets](presets.md), [`layers:`](configuration.md#how-layers-are-matched) |
 | Circular dependencies | files import each other in a loop | on by default |
-| Forbidden packages | `domain` imports `flutter`, or any file imports `dart:mirrors` | [`forbidden_packages:`](configuration.md#forbidden-packages) |
+| Forbidden packages | `domain` imports `flutter`, or any file imports `dart:mirrors` | [`forbidden_packages:`](configuration.md#forbidden-packages), [`allowed_packages:`](configuration.md#allowed-packages) |
 | Workspace rules | `packages/core` imports `apps/mobile` in a monorepo | [`workspace_rules:`](configuration.md#workspace-rules) |
 | Module boundaries | `checkout` imports a private file of `cart` instead of its public barrel | [`modules:`](configuration.md#module-boundaries) |
 | Metric limits | one file imports, or is imported by, too many files | [`metrics:`](configuration.md#metric-limits) |

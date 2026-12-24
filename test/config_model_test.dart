@@ -178,6 +178,56 @@ layers:
     });
   });
 
+  group('allowed_packages', () {
+    ArchGuardConfig parse(String layer) => ArchGuardConfig.parse(
+      'preset: clean_architecture\nlayers:\n  domain:\n$layer',
+      rootPath: Directory.systemTemp.path,
+    );
+    List<String>? allowed(ArchGuardConfig c) =>
+        c.layers['domain']!.allowedPackages;
+
+    test('reads the list and keeps the preset values', () {
+      final config = parse(
+        '    allowed_packages: [meta, "package:dio/dio.dart"]',
+      );
+      expect(config.warnings, isEmpty);
+      expect(allowed(config), ['meta', 'dio']);
+      expect(config.layers['domain']!.patterns, isNotEmpty);
+    });
+
+    test('left out means no limit, [] means no package', () {
+      expect(allowed(parse('    forbidden_packages: [flutter]')), isNull);
+      final none = parse('    allowed_packages: []');
+      expect(allowed(none), isEmpty);
+      expect(none.warnings, isEmpty);
+    });
+
+    test('warns when empty or not a list, and sets no limit', () {
+      for (final value in ['', 'meta']) {
+        final config = parse('    allowed_packages: $value');
+        expect(allowed(config), isNull);
+        expect(config.warnings, [
+          contains('layer `domain` `allowed_packages` must be a list'),
+        ]);
+      }
+    });
+
+    test('warns about dart: entries, which have no effect', () {
+      final config = parse('    allowed_packages: [meta, "dart:io"]');
+      expect(allowed(config), ['meta']);
+      expect(config.warnings, [
+        allOf(contains('`dart:io`'), contains('forbidden_packages')),
+      ]);
+    });
+
+    test('a misspelled layer key warns', () {
+      final config = parse('    allowed_package: [meta]');
+      expect(config.warnings, [
+        contains('unknown key `allowed_package` in layer `domain`'),
+      ]);
+    });
+  });
+
   test('loadWith reads files through the given reader', () {
     final files = {
       'pubspec.yaml': 'name: app\narch_guard:\n  forbidden_packages: [http]\n',

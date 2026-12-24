@@ -6,7 +6,8 @@ import '../models/scan_result.dart';
 import '../scanner/ignore_comments.dart';
 import 'layer_validator.dart';
 
-/// An import of a package or core library that `forbidden_packages` rules out.
+/// An import of a package or core library that `forbidden_packages` or a
+/// layer's `allowed_packages` rules out.
 class PackageViolation {
   /// Path of the importing file.
   final String sourceFile;
@@ -17,8 +18,13 @@ class PackageViolation {
   /// Package name (`flutter`) or core library (`dart:io`) that was imported.
   final String package;
 
-  /// The `forbidden_packages` entry that matched (may be a glob).
+  /// The `forbidden_packages` entry that matched (may be a glob). Empty when
+  /// [allowed] is set, because then no entry matched.
   final String pattern;
+
+  /// The layer's `allowed_packages` when [package] is not on that list, or
+  /// `null` when a `forbidden_packages` entry matched.
+  final List<String>? allowed;
 
   /// Layer whose rule was broken, or `null` for a project-wide rule.
   final String? layer;
@@ -32,31 +38,43 @@ class PackageViolation {
     required this.uri,
     required this.package,
     required this.pattern,
+    this.allowed,
     this.layer,
     this.line,
   });
 
   /// The broken rule, e.g. "Layer `domain` may not import `flutter` ...".
-  String get rule => layer == null
-      ? '`$package` is forbidden in this project '
-            '(forbidden_packages: `$pattern`).'
-      : 'Layer `$layer` may not import `$package` '
-            '(forbidden_packages: `$pattern`).';
+  String get rule {
+    if (allowed case final allowed?) {
+      final list = allowed.isEmpty
+          ? 'none'
+          : allowed.map((e) => '`$e`').join(', ');
+      return 'Layer `$layer` may not import `$package` '
+          '(allowed_packages: $list).';
+    }
+    return layer == null
+        ? '`$package` is forbidden in this project '
+              '(forbidden_packages: `$pattern`).'
+        : 'Layer `$layer` may not import `$package` '
+              '(forbidden_packages: `$pattern`).';
+  }
 
   /// How to resolve the violation.
   String get suggestion => layer == null
       ? 'Remove the import, or, if `$package` is now allowed, remove '
             '`$pattern` from the top-level `forbidden_packages`.'
       : 'Depend on an interface declared in `$layer` and implement it in a '
-            'layer that may use `$package`, or, if this is intended, remove '
-            '`$pattern` from the `forbidden_packages` of `$layer`.';
+            'layer that may use `$package`, or, if this is intended, '
+            '${allowed != null ? 'add `$package` to the `allowed_packages`' : 'remove `$pattern` from the `forbidden_packages`'} '
+            'of `$layer`.';
 
   /// JSON form used by the JSON exporter.
   Map<String, dynamic> toJson() => {
     'sourceFile': sourceFile,
     'uri': uri,
     'package': package,
-    'pattern': pattern,
+    if (allowed == null) 'pattern': pattern,
+    'allowedPackages': ?allowed,
     'layer': ?layer,
     'line': ?line,
   };
@@ -67,7 +85,8 @@ class PackageViolation {
       '$sourceFile${line != null ? ':$line' : ''} -> $uri';
 }
 
-/// Checks `package:` and `dart:` imports against `forbidden_packages` rules.
+/// Checks `package:` and `dart:` imports against `forbidden_packages` and
+/// `allowed_packages` rules.
 class PackageValidator {
   /// Validates every [ScanResult.packageImports] entry against [config].
   static List<PackageViolation> validate({
@@ -98,7 +117,11 @@ class PackageValidator {
         if (l.forbiddenPackages.isNotEmpty)
           l.name: compile(l.forbiddenPackages),
     };
-    final layerOf = byLayer.isEmpty
+    final allowedByLayer = {
+      for (final l in config.layers.values)
+        if (l.allowedPackages case final allowed?) l.name: compile(allowed),
+    };
+    final layerOf = byLayer.isEmpty && allowedByLayer.isEmpty
         ? null
         : LayerValidator.layerResolver(config);
 
@@ -127,7 +150,23 @@ class PackageValidator {
       final layer = layerOf?.call(file);
       final globs = layer == null ? null : byLayer[layer];
       final layerHit = globs == null ? null : match(globs, package);
-      if (layerHit == null) return null;
+      if (layerHit == null) {
+        final allowed = allowedByLayer[layer];
+        if (allowed == null ||
+            package.startsWith('dart:') ||
+            match(allowed, package) != null) {
+          return null;
+        }
+        return PackageViolation(
+          sourceFile: file,
+          uri: uri,
+          package: package,
+          pattern: '',
+          allowed: [for (final (entry, _) in allowed) entry],
+          layer: layer,
+          line: line,
+        );
+      }
       return PackageViolation(
         sourceFile: file,
         uri: uri,

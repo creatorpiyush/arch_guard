@@ -11,3 +11,5 @@ layers:
   data:
     patterns: ["lib/data/**"]
     allowed_imports: [data, domain]
+    # The only packages data code may import.
+    allowed_packages: [http]

@@ -9,7 +9,7 @@ import 'package:arch_guard/arch_guard.dart';
 import 'project_rules.dart';
 
 /// Warns on imports of packages or core libraries ruled out by
-/// `forbidden_packages` in `arch_guard.yaml`.
+/// `forbidden_packages` or a layer's `allowed_packages` in `arch_guard.yaml`.
 class ForbiddenPackageRule extends AnalysisRule {
   /// The diagnostic; `static const` so `// ignore:` comments match it.
   static const LintCode code = LintCode(
@@ -24,8 +24,8 @@ class ForbiddenPackageRule extends AnalysisRule {
     : super(
         name: 'forbidden_package',
         description:
-            'Imports must not use packages listed under forbidden_packages in '
-            'arch_guard.yaml.',
+            'Imports must not use packages that forbidden_packages or '
+            'allowed_packages in arch_guard.yaml rule out.',
       );
 
   @override

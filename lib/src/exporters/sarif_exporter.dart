@@ -384,7 +384,8 @@ class SarifExporter {
         'text':
             'A file imports a package or core library listed under '
             '`forbidden_packages` in arch_guard.yaml, for the whole project '
-            'or for the layer the file belongs to.',
+            'or for the layer the file belongs to, or a package missing from '
+            "that layer's `allowed_packages`.",
       },
       'helpUri': '$_docsUri/configuration.html#forbidden-packages',
       'defaultConfiguration': {'level': 'error'},

@@ -27,6 +27,14 @@ void main() {
     );
   });
 
+  test('layer properties match ArchGuardConfig.layerKeys', () {
+    final layer = (props['layers'] as Map)['additionalProperties'] as Map;
+    expect(
+      keysOf(layer.cast<String, dynamic>()),
+      equals(ArchGuardConfig.layerKeys),
+    );
+  });
+
   test('unused_files properties match ArchGuardConfig.unusedFilesKeys', () {
     final variants = (props['unused_files'] as Map)['oneOf'] as List;
     final object = variants.cast<Map<String, dynamic>>().singleWhere(
