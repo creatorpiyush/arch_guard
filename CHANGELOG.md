@@ -1,4 +1,4 @@
-# Unreleased
+# 1.31.0
 
 - **New: `fail_on_unlayered_files: true` fails the run on files that belong to no layer.** Imports in such a file are never checked against the layer rules, so a new folder could sit outside the architecture with only a warning. The text, JSON, SARIF, GitLab and Markdown reports list the files, `--since` reports only changed ones, and `--update-baseline` records the ones you have today. Off by default. Library: `ArchGuardConfig.failOnUnlayeredFiles`, `ArchAnalysis.unlayeredFiles`, `ArchAnalysis.newUnlayeredFiles`, and `unlayeredFiles` on `Baseline` and the exporters.
 
