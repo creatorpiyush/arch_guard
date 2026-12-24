@@ -75,7 +75,7 @@ layers:
 
 | Key | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `ignore` | list of globs | none | Extra files to leave out of the scan. Generated files such as `*.g.dart` and `*.freezed.dart` are always skipped. |
+| `ignore` | list of globs | none | Extra files to leave out of the scan. Generated files such as `*.g.dart` and `*.freezed.dart`, and each package's `build/` output, are always skipped. |
 | `preset` | string | none | One of `clean_architecture`, `feature_first`, `bloc`, `riverpod`. See [Presets](presets.md). |
 | `layers` | map | none | Layer name → `patterns` (globs), `allowed_imports` (layer names) and optional `forbidden_packages`. With a preset, overrides or adds layers. |
 | `forbidden_packages` | list | none | Packages (`dio`) or core libraries (`dart:io`) no scanned file may import. Globs allowed (`firebase_*`). Also valid inside a layer, where it applies only to that layer's files. |
@@ -294,7 +294,7 @@ pubspec_check:
 - **Unused:** no Dart file of the package imports or exports it.
 - **Misplaced:** only `test/`, `tool/`, `integration_test/`, `test_driver/`, `benchmark/` or `example/` import it, never `lib/`, `bin/`, `hook/` or `web/`. Move it to `dev_dependencies:`.
 - Every package is checked: the root, each workspace member, and members with only `bin/`. A folder with its own `pubspec.yaml` inside a package (a plugin's `example/` app) is a separate package; its imports don't count for the parent.
-- All Dart files count, including generated files, `stub/` folders and anything under `ignore:` or `--exclude`.
+- All Dart files count, including generated files and anything under `ignore:` or `--exclude`.
 - Also used: a package named in an `analysis_options.yaml` `include:`; a federated plugin's `default_package` entries under `flutter: plugin: platforms:`; `intl` with `flutter: generate: true`; and packages referenced as `packages/<name>/...` in `flutter: assets:` or `fonts:`.
 - Never reported: `dev_dependencies`, entries with `sdk:` (`flutter`, `flutter_localizations`), `cupertino_icons`, and the `ignore:` list. An `ignore:` name that no pubspec declares gives a warning.
 - Imports of packages that aren't declared are not reported here: the `depend_on_referenced_packages` lint (in `package:lints` core) already reports them in your editor.

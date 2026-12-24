@@ -101,8 +101,11 @@ class _Visitor extends SimpleAstVisitor<void> {
         arguments: [
           'This import closes a circular dependency of '
               '${cycle.files.length} files: ${cycle.exampleChain.join(' -> ')}. '
-              'Removing it '
-              '${hint.breaksCycle ? 'breaks the cycle' : 'shrinks it to ${hint.remainingLargestCycle} files'}.',
+              '${hint.breaksCycle
+                  ? 'Removing it breaks the cycle'
+                  : hint.remainingLargestCycle < hint.groupSize
+                  ? 'Removing it shrinks it to ${hint.remainingLargestCycle} files'
+                  : 'Removing it is a start; no single import shrinks this group'}.',
           'Move the code both files need into a third file, or invert the '
               'dependency.',
         ],
@@ -199,8 +202,11 @@ class _PackageCycles {
   }
 
   static List<File> _dartFiles(Folder root) {
-    final config = ArchGuardConfig.loadWith(root.path, (name) {
-      final f = _file(root, name);
+    // In a workspace the config, and the paths its globs match, belong to the
+    // workspace root.
+    final configRoot = ProjectRules.configRoot(root);
+    final config = ArchGuardConfig.loadWith(configRoot.path, (name) {
+      final f = _file(configRoot, name);
       return f.exists ? f.readAsStringSync() : null;
     });
     final excludes = [
@@ -215,7 +221,7 @@ class _PackageCycles {
           walk(child);
         } else if (child is File && child.path.endsWith('.dart')) {
           final rel = ctx
-              .split(ctx.relative(child.path, from: root.path))
+              .split(ctx.relative(child.path, from: configRoot.path))
               .join('/');
           if (!excludes.any((g) => g.matches(rel))) files.add(child);
         }

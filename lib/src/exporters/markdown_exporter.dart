@@ -297,7 +297,11 @@ class MarkdownExporter {
             ? ''
             : ' Suggested fix: remove `${hint.from}'
                   '${hint.line != null ? ':${hint.line}' : ''}` → `${hint.to}`'
-                  '${hint.breaksCycle ? '' : ' (shrinks it to ${hint.remainingLargestCycle} files)'}.';
+                  '${hint.breaksCycle
+                      ? ''
+                      : hint.remainingLargestCycle < hint.groupSize
+                      ? ' (shrinks it to ${hint.remainingLargestCycle} files)'
+                      : ' (a start; no single import shrinks this group)'}.';
         final reason = comparison.newCycleReasons[c];
         return '- ${id != null ? '**Cycle $id** ' : ''}(${c.files.length} files): '
             '$chain${c.platformNote}$fix${reason == null ? '' : ' Why new: $reason.'}';

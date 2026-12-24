@@ -60,6 +60,7 @@ Future<String> _archGuard(List<String> args) async {
     'run',
     p.join(_repoRoot, 'bin', 'arch_guard.dart'),
     '--no-fail-on-cycle',
+    '--color',
     ...args,
   ], workingDirectory: _sampleProject);
   if (result.exitCode > 1) {

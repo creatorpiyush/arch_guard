@@ -22,6 +22,35 @@ void main() {
       expect(code, equals(64));
     });
 
+    test('rejects extra arguments instead of ignoring them', () async {
+      const project = 'example/cases/sample_project';
+      expect(await runCli([project, outDir.path]), 64);
+      expect(await runCli(['init', project, outDir.path, '--dry-run']), 64);
+      expect(await runCli(['mcp', project, outDir.path]), 64);
+      expect(
+        await runCli(['affected', '--since', 'HEAD', project, outDir.path]),
+        64,
+      );
+    });
+
+    test('no colour codes when piped unless --color is given', () async {
+      Future<String> run(List<String> args) async {
+        final r = await Process.run(Platform.resolvedExecutable, [
+          'bin/arch_guard.dart',
+          ...args,
+          'example/cases/sample_project',
+        ]);
+        return '${r.stdout}${r.stderr}';
+      }
+
+      final [plain, forced] = await Future.wait([
+        run([]),
+        run(['--color']),
+      ]);
+      expect(plain, isNot(contains('\x1B[')));
+      expect(forced, contains('\x1B['));
+    });
+
     test('returns exit code 2 for non-existent directory', () async {
       final code = await runCli(['non_existent_dir_xyz_123']);
       expect(code, equals(2));

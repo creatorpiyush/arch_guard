@@ -62,7 +62,7 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 | `--scope` | `cycles` | What graphs show: `cycles` (each cycle plus the files one import away) or `all` (the full graph). |
 | `--group-by` | – | `layer`, `module`, `package` or `folder`: graphs show one node per group, with import counts on edges and rule violations in red. Implies `--scope all` unless `--scope` is given. See [Output formats](#output-formats). |
 | `--offline` | off | Inline the scripts in the HTML report, for machines without internet. |
-| `--[no-]color` | on | ANSI colours in the terminal. |
+| `--[no-]color` | auto | ANSI colours. On in a terminal, off when the output is piped or `NO_COLOR` is set. |
 
 **Other**
 
@@ -73,11 +73,11 @@ Flags for the main check. Repeatable flags can be given more than once (`--scan-
 | `--version` | Print the version. |
 | `-h`, `--help` | Print usage. |
 
-These combinations are rejected with exit `64`: `--since` or `--watch` with `--update-baseline` or `--explain`, `--watch` with `init`, `affected` or `why`, and `--json` with `--watch` or `--explain`.
+These combinations are rejected with exit `64`: `--since` or `--watch` with `--update-baseline` or `--explain`, `--watch` with `init`, `affected` or `why`, and `--json` with `--watch` or `--explain`. So is an extra argument, such as a second project path.
 
 ## Fix a cycle
 
-Every cycle comes with the one import to remove to break it. When no single import does, it names the one that shrinks the cycle most.
+Every cycle comes with the one import to remove to break it. When no single import does, it names the one that shrinks the cycle most, or says that none shrinks it.
 
 ```text
   Strongly Connected Component #1 (2 files)
@@ -90,6 +90,7 @@ Every cycle comes with the one import to remove to break it. When no single impo
 ```
 
 - **Fan-in / fan-out**: how many files import a file, and how many it imports. The **hub** is the most connected file inside the cycle, usually the place to start untangling.
+- **Generated files.** Imports in a file whose leading comments say it is generated and `DO NOT EDIT` or `DO NOT MODIFY`, or in a `flutter gen-l10n` locale file, never close a cycle, because nobody can fix them by hand. They still count for every other rule.
 - **Platform-specific cycles.** A cycle that exists only through a conditional import (`import 'stub.dart' if (dart.library.io) 'io.dart'`) is marked `Platform-specific (only through conditional imports: if (dart.library.io))`. It still counts, because it is real on that platform. In JSON, the conditions are under `platformConditions` and each conditional edge has a `condition` (`default` for the fallback URI).
 
 ## Only files changed on this branch
@@ -148,7 +149,7 @@ arch_guard --watch --since origin/main     # only problems in changed files
 
 - It re-runs when a scanned `.dart` file, `arch_guard.yaml`, a `pubspec.yaml` or the baseline changes.
 - Changes are debounced by 300 ms, so one save is one run.
-- `build/`, dot folders such as `.dart_tool` and report files are ignored, so `-f html` doesn't loop.
+- Each package's `build/` output, dot folders such as `.dart_tool` and report files are ignored, so `-f html` doesn't loop.
 - After each run it prints `Watching <project> for changes (Ctrl+C to stop). Last run 14:02:11, exit 1.` A failing run keeps watching. Ctrl+C exits `0`.
 
 ## Explain one file

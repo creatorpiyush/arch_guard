@@ -117,9 +117,27 @@ class LayerValidator {
       for (final edge in checked) ?check(edge.from, edge.to, line: edge.line),
     ];
 
-    // A file in no layer is never checked, so a barrel there would hide
-    // `a -> barrel -> c` from the rules. Follow its re-exports to the first
-    // files that have a layer; their own exports are checked as edges above.
+    final reported = {
+      for (final v in violations) '${v.sourceFile}\n${v.targetFile}',
+    };
+    final checkBarrel = barrelChecker(result: result, config: config);
+    for (final edge in checked) {
+      for (final v in checkBarrel(edge.from, edge.to, line: edge.line)) {
+        if (reported.add('${edge.from}\n${v.targetFile}')) violations.add(v);
+      }
+    }
+    return violations;
+  }
+
+  /// Returns a function that finds the violations one import of [to] by
+  /// [from] causes through re-exports, when [to] is in no layer.
+  ///
+  /// A file in no layer is never checked, so a barrel there would hide
+  /// `a -> barrel -> c` from the rules. This follows its re-exports to the
+  /// first files that have a layer; their own exports are ordinary edges.
+  static List<LayerViolation> Function(String from, String to, {int? line})
+  barrelChecker({required ScanResult result, required ArchGuardConfig config}) {
+    final check = checker(config);
     final resolveLayer = layerResolver(config);
     final exports = <String, List<String>>{};
     for (final edge in result.edges) {
@@ -127,14 +145,12 @@ class LayerValidator {
         exports.putIfAbsent(edge.from, () => []).add(edge.to);
       }
     }
-    final reported = {
-      for (final v in violations) '${v.sourceFile}\n${v.targetFile}',
-    };
-    for (final edge in checked) {
-      if (resolveLayer(edge.from) == null || resolveLayer(edge.to) != null) {
-        continue;
+    return (from, to, {line}) {
+      if (resolveLayer(from) == null || resolveLayer(to) != null) {
+        return const [];
       }
-      final seen = {edge.to};
+      final violations = <LayerViolation>[];
+      final seen = {to};
       void follow(String barrel, List<String> via) {
         for (final next in exports[barrel] ?? const <String>[]) {
           if (!seen.add(next)) continue;
@@ -142,16 +158,14 @@ class LayerValidator {
             follow(next, [...via, next]);
             continue;
           }
-          final v = check(edge.from, next, line: edge.line, via: via);
-          if (v != null && reported.add('${edge.from}\n$next')) {
-            violations.add(v);
-          }
+          final v = check(from, next, line: line, via: via);
+          if (v != null) violations.add(v);
         }
       }
 
-      follow(edge.to, [edge.to]);
-    }
-    return violations;
+      follow(to, [to]);
+      return violations;
+    };
   }
 
   /// Returns a function that checks one import of [to] by [from], reached

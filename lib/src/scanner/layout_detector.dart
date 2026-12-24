@@ -212,7 +212,11 @@ class LayoutDetector {
           continue;
         }
         if (entry is! Directory) continue;
-        if (name.startsWith('.') || _skippedDirs.contains(name)) continue;
+        if (name.startsWith('.')) continue;
+        // `lib/build/` is source, not build output.
+        if (_skippedDirs.contains(name) && !(insideLib && name == 'build')) {
+          continue;
+        }
         if (insideLib) names.add(name);
         walk(entry, insideLib || name == 'lib', depth + 1);
       }

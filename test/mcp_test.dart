@@ -153,7 +153,7 @@ void main() {
           'Circular dependency: lib/widgets/nav.dart -> lib/screens/home.dart '
               '-> lib/widgets/nav.dart',
           'Circular dependency: lib/services/session_service.dart -> '
-              'lib/services/auth_service.dart -> lib/models/user.dart -> '
+              'lib/services/auth_service.dart -> '
               'lib/services/session_service.dart',
         ]);
         // fail_on_layer_violation: false, so the CLI prints it but exits 0
@@ -330,6 +330,39 @@ modules:
       });
       expect(r['allowed'], isFalse);
       expect(r['violations'], [containsPair('kind', 'forbidden_package')]);
+    });
+
+    test('check_import: a layer reached through an unlayered barrel', () async {
+      write('arch_guard.yaml', """
+layers:
+  domain:
+    patterns: ["lib/domain/**"]
+    allowed_imports: [domain]
+  data:
+    patterns: ["lib/data/**"]
+    allowed_imports: [data, domain]
+""");
+      write('lib/data/repo.dart', '');
+      write('lib/inner.dart', "export 'data/repo.dart';\n");
+      write('lib/exports.dart', "export 'inner.dart';\n");
+      Future<Map<String, dynamic>> check(String file) => callJson(
+        server,
+        'check_import',
+        {'file': file, 'import': 'package:app/exports.dart'},
+      );
+      final r = await check('lib/domain/new.dart');
+      expect(r['allowed'], isFalse);
+      expect(r['violations'], [
+        {
+          'kind': 'layer',
+          'rule': contains('domain'),
+          'suggestion': allOf(
+            contains('lib/data/repo.dart'),
+            contains('lib/exports.dart -> lib/inner.dart'),
+          ),
+        },
+      ]);
+      expect((await check('lib/data/other.dart'))['allowed'], isTrue);
     });
 
     test('check_import: module private file vs public api', () async {

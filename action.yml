@@ -95,7 +95,7 @@ runs:
         # as written instead of being expanded by bash.
         set -f
         # shellcheck disable=SC2086
-        "$EXE" . -f text -f sarif -f markdown -o "$OUTPUT_DIR" $EXTRA_ARGS
+        "$EXE" . --color -f text -f sarif -f markdown -o "$OUTPUT_DIR" $EXTRA_ARGS
         code=$?
         set +f
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Fix: in a workspace, `circular_dependency` did not apply the root config's `ignore:` globs.** It now reads the config at the workspace root, like the other lints and the CLI.
+- **Fix: the message for a cycle that no single import shrinks said "shrinks it to N files"** with the size it already had.
 - README: setup in a pub workspace (`plugins:` in the root `analysis_options.yaml`, and each member with its own options file `include:`s the root file).
 
 ## 0.4.2

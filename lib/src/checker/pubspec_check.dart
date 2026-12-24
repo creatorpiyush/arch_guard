@@ -113,7 +113,9 @@ class PubspecCheck {
           pkg.packagePath,
       // Explicit workspace entries whose pubspec can't be read are not
       // discovered; list them so they get a warning instead of silence.
-      if (enableWorkspace) ..._literalWorkspaceEntries(root),
+      if (enableWorkspace)
+        for (final path in PubspecReader.literalWorkspaceEntries(root))
+          if (File(p.join(root, path, 'pubspec.yaml')).existsSync()) path,
     };
     final rootIncludes = _includes(root);
     final declaredAnywhere = <String>{};
@@ -269,27 +271,6 @@ class PubspecCheck {
       };
     } on Object {
       return const {};
-    }
-  }
-
-  /// Entries of the root `workspace:` list that are plain paths (no glob)
-  /// to a folder with a `pubspec.yaml`.
-  static Iterable<String> _literalWorkspaceEntries(String root) {
-    try {
-      final doc = loadYaml(
-        File(p.join(root, 'pubspec.yaml')).readAsStringSync(),
-      );
-      final entries = doc is Map ? doc['workspace'] : null;
-      if (entries is! List) return const [];
-      return [
-        for (final e in entries)
-          if (p.posix.normalize('$e'.replaceAll(r'\', '/')) case final path
-              when !path.contains(RegExp(r'[*?\[\]{}]')) &&
-                  File(p.join(root, path, 'pubspec.yaml')).existsSync())
-            path,
-      ];
-    } on Object {
-      return const [];
     }
   }
 

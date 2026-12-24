@@ -52,7 +52,11 @@ Future<int> runAnalyze(
   final explainTarget = argResults['explain'] as String?;
   final scanDirs = argResults['scan-dir'] as List<String>;
   final excludes = argResults['exclude'] as List<String>;
-  final useColor = argResults['color'] as bool;
+  // With --json the readable report goes to stderr.
+  final useColor = wantsColor(
+    argResults,
+    out: argResults['json'] as bool ? stderr : stdout,
+  );
   final offline = argResults['offline'] as bool;
   final failOnCycle = argResults['fail-on-cycle'] as bool;
   final enableWorkspace = argResults['workspace'] as bool;

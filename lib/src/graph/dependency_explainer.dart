@@ -78,7 +78,13 @@ class DependencyExplainer {
     }
 
     // Incoming Edges
-    final incoming = graph.incomingEdges[matchedPath] ?? {};
+    // From the scan, not the graph, which leaves out imports that don't count
+    // toward cycles.
+    final edges = graph.scanResult.edges;
+    final incoming = {
+      for (final e in edges)
+        if (e.to == matchedPath) e.from,
+    };
     buffer.writeln(
       '${cBold}Incoming Dependencies (${incoming.length}):$cReset',
     );
@@ -92,7 +98,10 @@ class DependencyExplainer {
     buffer.writeln();
 
     // Outgoing Edges
-    final outgoing = graph.outgoingEdges[matchedPath] ?? {};
+    final outgoing = {
+      for (final e in edges)
+        if (e.from == matchedPath) e.to,
+    };
     buffer.writeln(
       '${cBold}Outgoing Dependencies (${outgoing.length}):$cReset',
     );

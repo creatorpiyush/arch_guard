@@ -60,6 +60,8 @@ flowchart TD
 | `import_reader.dart` | Regex extraction of `import` / `export` / `part` directives, including conditional imports (`if (dart.library.io) '...'`), with line numbers. Resolves relative and `package:` URIs. |
 | `pubspec_reader.dart` | Package name, Dart workspace members (`workspace:`) and Melos layouts (`packages/*`, `apps/*`), so cross-member `package:` imports resolve to files. |
 | `default_excludes.dart` | Generated and tool files skipped by default. |
+| `build_output.dart` | Tells a package's `build/` output from a source folder such as `lib/build/`. |
+| `generated_code.dart` | Recognises tool-written files, whose imports never close a cycle. |
 | `ignore_comments.dart` | `// ignore: arch_guard_lint/<code>` and `ignore_for_file` comments, honoured by the CLI as well as the plugin. |
 | `git_changes.dart` | Git access: changed files since a ref, merge base, `knownFiles` (tracked plus untracked, not ignored), commit counts for churn, and `withBaseCheckout` (a temporary worktree at the merge base, removed afterwards). |
 | `layout_detector.dart` | Guesses a preset from folder names and dependencies, for `arch_guard init`. |
@@ -78,9 +80,9 @@ Output is a `ScanResult` (`models/scan_result.dart`): `FileNode`s, `GraphEdge`s 
 
 | File | Role |
 | :--- | :--- |
-| `dependency_graph.dart` | Adjacency maps from a `ScanResult`. `findCircularDependencies()` returns one `Cycle` per multi-file SCC. |
+| `dependency_graph.dart` | Adjacency maps from a `ScanResult`, without ignored imports and those in generated files. `findCircularDependencies()` returns one `Cycle` per multi-file SCC. |
 | `tarjan_scc.dart` | Iterative Tarjan SCC, O(V + E), no recursion limit on deep graphs. |
-| `cycle_path_finder.dart` | A readable example chain inside an SCC. |
+| `cycle_path_finder.dart` | The shortest example chain inside an SCC (breadth-first, with a step cap). |
 | `cycle_breaker.dart` | Tries removing each edge inside a group and suggests the one that breaks it, or shrinks it most. |
 | `dependency_explainer.dart` | `--explain <file>`: SCC membership, metrics, incoming and outgoing imports. |
 | `import_path.dart` | Shortest import path from files to a file, folder or package (`arch_guard why`, MCP `why`). |
@@ -129,7 +131,7 @@ Each validator is a pure function over the scan (and config) that returns typed 
 - `run.dart`: `runCli` parses flags and dispatches subcommands from one table (`init`, `affected`, `why`, `mcp`). Each has a parser in `args_config.dart`. A `FileSystemException` from any command becomes exit `2` here.
 - `analyze_command.dart`: the default command. It calls `ArchAnalysis.run`, prints the text report, writes the `-f` formats to `-o` (JSON, SARIF and Markdown via each exporter's `fromAnalysis`), and handles `--update-baseline` and `--explain`. Its exit code is `ArchAnalysis.failures()` being empty or not.
 - `watch_command.dart`: `--watch` re-runs after debounced changes to Dart, config or baseline files, without the graph diff. `run.dart` passes `runCli` in, so `cli/` has no import cycle.
-- `cli_support.dart`: `checkProjectDir` and `printWarning`, shared by every command.
+- `cli_support.dart`: `checkProjectDir`, `printWarning` and `wantsColor`, shared by every command.
 - `init_command.dart`: detects the layout, writes a starter `arch_guard.yaml` and previews the first scan.
 - `affected_command.dart`, `why_command.dart`: thin wrappers over `AffectedFiles` and `ImportPath`.
 - `mcp_command.dart`: `McpServer`, a Model Context Protocol server on stdin/stdout (JSON-RPC, one message per line). Tools: `check`, `check_import`, `layer_of`, `why`, `affected`, `explain`. Bad arguments return `isError` results, not crashes.
