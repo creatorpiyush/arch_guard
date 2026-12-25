@@ -1,4 +1,4 @@
-# Unreleased
+# 1.33.0
 
 - **New: every import to remove to break a big cycle.** When no single import breaks a cycle, the report named only the one that shrinks it most. It now also lists the others to remove so that no cycle is left. The text, Markdown and SARIF reports show the first 10 others; JSON has every import in `scc.suggestedCuts`. The text and JSON reports also say how large the largest cycle still is after each one. Library: `CycleBreaker.suggestAll`, `SccComponent.suggestedCuts`, `CycleBreak.importText`.
 
