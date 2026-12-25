@@ -61,6 +61,90 @@ class GitChanges {
     return _projectPaths(repoPaths, root: root, top: top);
   }
 
+  /// Dart files and pubspecs under [projectRoot] that moved since the last
+  /// commit that changed [file], as old → new project-relative paths.
+  /// Includes moves that are not committed or staged yet. Empty when [file]
+  /// was never committed. Throws [GitException] when git fails.
+  static Map<String, String> movedSince(
+    String file, {
+    required String projectRoot,
+  }) {
+    final root = _real(projectRoot);
+    final top = _real(_git(['rev-parse', '--show-toplevel'], root).trim());
+    final path = p.join(_real(p.dirname(file)), p.basename(file));
+    final sha = _git(['rev-list', '-1', 'HEAD', '--', path], root).trim();
+    if (sha.isEmpty) return const {};
+    final index = p.join(
+      root,
+      _git(['rev-parse', '--git-path', 'index'], root).trim(),
+    );
+    final tmp = Directory.systemTemp.createTempSync('arch_guard_index_');
+    try {
+      // git pairs a move only when it knows the new file, so add untracked
+      // files to a copy of the index. The user's own index stays as it is.
+      final copy = p.join(tmp.path, 'index');
+      File(index).copySync(copy);
+      final environment = {'GIT_INDEX_FILE': copy};
+      const paths = ['*.dart', '*pubspec.yaml'];
+      try {
+        _git(
+          ['add', '--intent-to-add', '--', '.'],
+          root,
+          environment: environment,
+        );
+      } on GitException {
+        // E.g. an unreadable untracked file: committed moves still count.
+      }
+      final tokens = _nulSplit(
+        _git(
+          [
+            'diff',
+            '--no-relative',
+            '--no-ext-diff',
+            '--no-color',
+            '--name-status',
+            '--diff-filter=R',
+            '-M',
+            // No limit: past 1000 edited moves git would skip them silently.
+            '-l0',
+            '-z',
+            sha,
+            '--',
+            ...paths,
+          ],
+          root,
+          environment: environment,
+        ),
+      );
+      // Per move: status, old path, new path.
+      return {
+        for (var i = 0; i + 2 < tokens.length; i += 3)
+          ?_projectPath(tokens[i + 1], root: root, top: top): ?_projectPath(
+            tokens[i + 2],
+            root: root,
+            top: top,
+          ),
+      };
+    } on FileSystemException catch (e) {
+      throw GitException('cannot read the git index: ${e.message}');
+    } finally {
+      try {
+        tmp.deleteSync(recursive: true);
+      } on FileSystemException {
+        // A temp folder left behind must not hide the real result.
+      }
+    }
+  }
+
+  /// Whether [projectRoot] is in a shallow clone, where git can't see older
+  /// commits. Throws [GitException] when git fails.
+  static bool isShallow({required String projectRoot}) =>
+      _git([
+        'rev-parse',
+        '--is-shallow-repository',
+      ], _real(projectRoot)).trim() ==
+      'true';
+
   /// The full sha of the merge base of [ref] and HEAD. Throws [GitException]
   /// when git fails.
   static String mergeBase(String ref, {required String projectRoot}) {
@@ -273,6 +357,10 @@ class GitChanges {
     Map<String, String>? environment,
   }) {
     final ProcessResult r;
+    final parent = {...Platform.environment};
+    // Set in the hooks of a linked worktree. Without GIT_WORK_TREE, git then
+    // takes [cwd] for the top of the repository; let it look for itself.
+    if (!parent.containsKey('GIT_WORK_TREE')) parent.remove('GIT_DIR');
     try {
       // git prints paths as UTF-8; the default (systemEncoding) is the ANSI
       // code page on Windows and garbles non-ASCII file names.
@@ -280,7 +368,8 @@ class GitChanges {
         'git',
         args,
         workingDirectory: cwd,
-        environment: environment,
+        environment: {...parent, ...?environment},
+        includeParentEnvironment: false,
         stdoutEncoding: utf8,
         stderrEncoding: utf8,
       );

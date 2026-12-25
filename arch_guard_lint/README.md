@@ -80,6 +80,7 @@ plugins:
 - Rules come from the same `arch_guard.yaml` (or `pubspec.yaml` `arch_guard:` section) the CLI uses. The plugin looks for `arch_guard.yaml` in the package and its parent folders, so a workspace-root config works too.
 - Only files under `lib/` are checked, minus the config's `ignore:` globs.
 - Problems already in `arch_guard_baseline.json` are not shown, so enabling the plugin on an existing codebase doesn't fail `dart analyze`.
+- The plugin does not ask git about moved files: a known problem in a moved file is shown until you run `arch_guard --update-baseline`. The CLI already treats it as known.
 - Edits to `arch_guard.yaml` or the baseline take effect without a restart.
 
 Suppress a single warning:

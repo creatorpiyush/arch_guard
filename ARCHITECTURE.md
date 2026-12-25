@@ -110,6 +110,7 @@ Each validator is a pure function over the scan (and config) that returns typed 
 `Baseline` reads and writes `arch_guard_baseline.json`. `compare()` splits each problem list into new and known, and counts fixed ones. Matching:
 
 - A cycle is known if its files are a subset of one baseline cycle. A cycle that grew is new, not fixed. One that shrank counts as shrunk.
+- A file in the baseline that is gone may have moved: `GitChanges.movedSince` compares the last commit that changed the baseline with the working tree, and `Baseline.withRenames` applies the new paths in memory before comparing. Git runs only in that case; if it fails, the problems count as new.
 - Violations use stable keys (`source -> target` for layers, similar keys for the other kinds), with posix paths so a baseline written on macOS matches on Windows.
 
 ### `exporters/` and `reporters/`

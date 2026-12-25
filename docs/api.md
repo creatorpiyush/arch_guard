@@ -104,7 +104,7 @@ To read `arch_guard.yaml` instead of building the config in code, use `ArchGuard
 | `ArchAnalysis` | A full run in one call. See [above](#run-a-full-analysis). |
 | `expectArchitecture()` | In `package:arch_guard/testing.dart`. Runs `ArchAnalysis` and throws `ArchitectureViolationException` on failures. See [Tests](testing.md). |
 | `ArchGuardConfig` | Loads `arch_guard.yaml` or the `pubspec.yaml` section (`load`), presets included. |
-| `Baseline` | Reads, writes and compares against `arch_guard_baseline.json`. |
+| `Baseline` | Reads, writes and compares against `arch_guard_baseline.json`. `withRenames` gives moved files their new path. |
 | `GitChanges` | Files changed since a git ref (`since`), as used by `--since`. |
 
 **Scanning and the graph**

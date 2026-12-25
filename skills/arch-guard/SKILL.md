@@ -105,7 +105,7 @@ If the `arch_guard` MCP tools are available (`check`, `check_import`, `layer_of`
 ## Rules
 
 - Do not add a layer to `allowed_imports`, add a module to `modules: allowed`, widen `modules: public`, remove a `forbidden_packages` entry, add to or remove `allowed_packages`, raise `max_fan_in` / `max_fan_out` / `max_scc_size`, set `unused_files: fail: false`, turn off `fail_on_unlayered_files`, or run `--update-baseline` to make a failure go away. Each weakens the user's rules. Ask first.
-- When a baseline is in use and the report says known problems are fixed, tell the user. Suggest `--update-baseline` so they cannot return.
+- When a baseline is in use and the report says known problems are fixed, tell the user. Suggest `--update-baseline` so they cannot return. Do the same when it says files moved since the baseline: their problems are still known, but the file has the old paths.
 - After a fix, rerun `dart run arch_guard` and confirm exit code `0` before you report the fix as done.
 
 ## More commands
