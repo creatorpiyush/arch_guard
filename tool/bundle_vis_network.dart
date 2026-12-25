@@ -4,6 +4,8 @@ import 'dart:io';
 /// Maintainer utility to fetch vis-network standalone JS from unpkg
 /// and regenerate `lib/src/assets/vis_network_asset.dart`.
 ///
+/// When changing the version, change the unpkg URL in `HtmlExporter` too.
+///
 /// Usage:
 /// ```bash
 /// dart run tool/bundle_vis_network.dart

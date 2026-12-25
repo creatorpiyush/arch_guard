@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:arch_guard/arch_guard.dart';
+import 'package:arch_guard/src/assets/vis_network_asset.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -102,7 +103,11 @@ void main() {
 
     test('HtmlExporter without --offline references external CDN assets', () {
       final html = HtmlExporter.export(result: mockResult, cycles: mockCycles);
-      expect(html, contains('https://unpkg.com/vis-network'));
+      // The same version as the bundled copy, so both reports behave the same.
+      final bundled = RegExp(
+        r'@version (\S+)',
+      ).firstMatch(visNetworkMinJs)!.group(1);
+      expect(html, contains('https://unpkg.com/vis-network@$bundled/'));
       expect(html, contains('https://fonts.googleapis.com'));
     });
 

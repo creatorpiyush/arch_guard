@@ -14,5 +14,5 @@ outbound network requests (e.g. on air-gapped CI runners).
   upstream repository for full license text.
 
 vis-network is used only to render the interactive dependency graph in the HTML report
-(`-f html`). It is loaded from `unpkg.com` by default, and inlined from the bundled copy
+(`-f html`). The same version is loaded from `unpkg.com` by default, and inlined from the bundled copy
 above only when `--offline` is passed.
