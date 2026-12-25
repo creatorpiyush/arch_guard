@@ -57,7 +57,8 @@ class ArgsConfig {
       allowed: ['cycles', 'all'],
       defaultsTo: 'cycles',
       help:
-          'Export graph scope: cycles (SCCs only + 1-hop context) or all (entire graph).',
+          'Export graph scope: cycles (cycles and imports that break a rule, plus '
+          'nearby files in html) or all (entire graph).',
     );
 
     parser.addOption(

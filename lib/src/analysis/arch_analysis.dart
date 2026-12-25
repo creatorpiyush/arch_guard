@@ -196,6 +196,34 @@ class ArchAnalysis {
   List<Cycle> get newOversizedCycles =>
       oversizedCycles.where(newCycles.contains).toList();
 
+  /// Imports that break a layer, module or workspace rule, as `(from, to)`
+  /// file pairs with each broken rule. For a violation through a barrel, `to`
+  /// is the barrel, because that is the import in the code. Includes known
+  /// problems from the baseline.
+  Map<(String, String), List<String>> get violatingEdges {
+    final edges = <(String, String), List<String>>{};
+    void add(String from, String to, String rule) {
+      final rules = edges[(from, to)] ??= [];
+      // Importing and exporting the same file breaks one rule twice.
+      if (!rules.contains(rule)) rules.add(rule);
+    }
+
+    for (final v in layerViolations) {
+      if (v.via.isEmpty) {
+        add(v.sourceFile, v.targetFile, v.rule);
+      } else {
+        add(v.sourceFile, v.via.first, '${v.rule} (reaches ${v.targetFile})');
+      }
+    }
+    for (final v in moduleViolations) {
+      add(v.sourceFile, v.targetFile, v.rule);
+    }
+    for (final v in workspaceViolations) {
+      add(v.sourceFile, v.targetFile, v.rule);
+    }
+    return edges;
+  }
+
   /// What kept this run from checking everything: configuration warnings, an
   /// empty scan, missing folders, unreadable files and layers that match no
   /// file. These fail the run only with `--strict` (see [failures]). Files in

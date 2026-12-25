@@ -608,6 +608,8 @@ Future<int> runAnalyze(
                 : null,
           );
 
+    final violations = analysis.violatingEdges;
+
     if (exportAll || formats.contains('dot')) {
       final dotPath = p.join(absOutputDir, 'dependency_graph.dot');
       final dotContent = grouped != null
@@ -616,6 +618,7 @@ Future<int> runAnalyze(
               result: scanResult,
               cycles: cycles,
               scope: scope,
+              violations: violations,
             );
       File(dotPath).writeAsStringSync(dotContent);
       out.writeln('Exported DOT graph to: $dotPath');
@@ -629,6 +632,7 @@ Future<int> runAnalyze(
         scope: scope,
         offline: offline,
         grouped: grouped,
+        violations: violations,
       );
       File(htmlPath).writeAsStringSync(htmlContent);
       out.writeln('Exported interactive HTML visualizer to: $htmlPath');
@@ -648,6 +652,7 @@ Future<int> runAnalyze(
               result: scanResult,
               cycles: cycles,
               scope: scope,
+              violations: violations,
             );
       File(mermaidPath).writeAsStringSync(mermaidContent);
       out.writeln('Exported Mermaid diagram to: $mermaidPath');

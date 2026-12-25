@@ -1,3 +1,9 @@
+# Unreleased
+
+- **New: the file graphs show layer, module and workspace rule violations.** The `html`, `mermaid` and `dot` graphs marked only cycles, so a project with a layer violation and no cycle got "No circular dependencies detected". A violating import is now orange (and labelled in `mermaid` and `dot`), and the default `--scope cycles` includes its files. The HTML report also counts the violating imports, lists them in the sidebar (click one to focus it) and shows the broken rule for each. When a barrel leads to the violation, the import of the barrel is marked. Library: `ArchAnalysis.violatingEdges`, and `violations` on `HtmlExporter.export`, `MermaidExporter.export` and `DotExporter.export`.
+- **Fix: a `-f mermaid --group-by` diagram with a rule violation did not render.** Mermaid stopped with a parse error on the line that colours the violating edges.
+- **Fix: the HTML graph was blank when a file both imports and exports the same file.** The page stopped with a JavaScript error.
+
 # 1.31.0
 
 - **New: `fail_on_unlayered_files: true` fails the run on files that belong to no layer.** Imports in such a file are never checked against the layer rules, so a new folder could sit outside the architecture with only a warning. The text, JSON, SARIF, GitLab and Markdown reports list the files, `--since` reports only changed ones, and `--update-baseline` records the ones you have today. Off by default. Library: `ArchGuardConfig.failOnUnlayeredFiles`, `ArchAnalysis.unlayeredFiles`, `ArchAnalysis.newUnlayeredFiles`, and `unlayeredFiles` on `Baseline` and the exporters.

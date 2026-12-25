@@ -16,12 +16,17 @@ class HtmlExporter {
   ///
   /// With [grouped], the report opens on that graph (one node per group) and
   /// a button switches between it and the file graph.
+  ///
+  /// [violations] (see `ArchAnalysis.violatingEdges`) are drawn in orange and
+  /// listed in the sidebar with the broken rules, also when [scope] is
+  /// 'cycles'.
   static String export({
     required ScanResult result,
     required List<Cycle> cycles,
     String scope = 'cycles',
     bool offline = false,
     GroupedGraph? grouped,
+    Map<(String, String), List<String>> violations = const {},
   }) {
     final cyclicFiles = cycles.expand((c) => c.files).toSet();
 
@@ -40,12 +45,15 @@ class HtmlExporter {
     // Determine nodes to export based on scope
     final Set<String> targetNodes;
     if (scope == 'cycles') {
-      if (cyclicFiles.isEmpty) {
-        // If no cycles found, include top 20 files as context sample
+      if (cyclicFiles.isEmpty && violations.isEmpty) {
+        // If nothing is wrong, include top 20 files as context sample
         targetNodes = result.files.keys.take(20).toSet();
       } else {
-        // Include cyclic files + 1 hop neighbor context
-        targetNodes = <String>{...cyclicFiles};
+        // Include cyclic files + 1 hop neighbor context, and violations
+        targetNodes = <String>{
+          ...cyclicFiles,
+          for (final (from, to) in violations.keys) ...[from, to],
+        };
         for (final edge in result.edges) {
           if (cyclicFiles.contains(edge.from) ||
               cyclicFiles.contains(edge.to)) {
@@ -91,9 +99,14 @@ class HtmlExporter {
             'to': edge.to,
             'type': edge.type,
             'isCycle': isCycleEdge,
+            'violations': ?violations[(edge.from, edge.to)],
           };
         })
         .toList();
+
+    final violationCount = edgesJsonList
+        .where((e) => e['violations'] != null)
+        .length;
 
     final cyclesJsonList = cycles
         .map(
@@ -111,6 +124,7 @@ class HtmlExporter {
       'fileCount': result.files.length,
       'edgeCount': result.edges.length,
       'cycleCount': cycles.length,
+      'violationCount': violationCount,
       'workspacePackageCount': result.workspacePackageCount,
       'isWorkspace': result.isWorkspace,
       'scope': scope,
@@ -209,6 +223,9 @@ class HtmlExporter {
     .stat-value.danger {
       color: #f87171;
     }
+    .stat-value.warning {
+      color: #fbbf24;
+    }
     main {
       flex: 1;
       /* Without this, the graph canvas keeps growing the page past the
@@ -273,6 +290,15 @@ class HtmlExporter {
       margin-bottom: 6px;
       display: flex;
       justify-content: space-between;
+    }
+    .violation-card.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .violation-card .cycle-title,
+    .violation-card .chain-arrow,
+    .violation-rule {
+      color: #fbbf24;
     }
     .cycle-chain {
       font-family: 'Fira Code', monospace;
@@ -385,6 +411,7 @@ class HtmlExporter {
       <div class="stat-card">Files: <span class="stat-value">${result.files.length}</span></div>
       <div class="stat-card">Edges: <span class="stat-value">${result.edges.length}</span></div>
       <div class="stat-card">Cycles: <span class="stat-value ${cycles.isNotEmpty ? 'danger' : ''}">${cycles.length}</span></div>
+      ${violationCount == 0 ? '' : '<div class="stat-card">Violating imports: <span class="stat-value warning">$violationCount</span></div>'}
     </div>
   </header>
   <main>
@@ -485,13 +512,20 @@ class HtmlExporter {
     }));
 
     // Convert edges for vis-network
-    const fileEdges = new vis.DataSet(graphData.edges.map(e => ({
-      id: `\${e.from}->\${e.to}`,
+    // A file can be imported and exported by the same file, so the pair is not
+    // a unique id.
+    const fileEdges = new vis.DataSet(graphData.edges.map((e, i) => ({
+      id: i,
       from: e.from,
       to: e.to,
       arrows: 'to',
-      color: e.isCycle ? { color: '#ef4444', highlight: '#f87171' } : { color: '#334155', highlight: '#64748b' },
-      width: e.isCycle ? 2 : 1,
+      title: e.violations ? e.violations.join('\\n') : undefined,
+      color: e.violations
+        ? { color: '#f59e0b', highlight: '#fbbf24' }
+        : e.isCycle
+          ? { color: '#ef4444', highlight: '#f87171' }
+          : { color: '#334155', highlight: '#64748b' },
+      width: e.violations ? 3 : (e.isCycle ? 2 : 1),
       dashes: e.type === 'export' ? true : (e.type === 'part' ? [2, 4] : false)
     })));
 
@@ -592,12 +626,8 @@ class HtmlExporter {
 
     // Render sidebar cycles
     function renderCyclesSidebar() {
-      if (graphData.cycles.length === 0) {
-        cycleListContainer.innerHTML = '<div style="color: #4ade80; text-align: center; padding: 20px; font-weight: 500;">✓ No circular dependencies detected!</div>';
-        return;
-      }
-
-      cycleListContainer.innerHTML = graphData.cycles.map((cycle, idx) => {
+      const noCycles = '<div style="color: #4ade80; text-align: center; padding: 20px; font-weight: 500;">✓ No circular dependencies detected!</div>';
+      cycleListContainer.innerHTML = (graphData.cycles.length === 0 ? noCycles : '') + graphData.cycles.map((cycle, idx) => {
         const cycleNum = idx + 1;
         const chainHtml = cycle.chain.map((step, i) => {
           if (i === 0) return `<div class="chain-node">\${escapeHtml(step)}</div>`;
@@ -613,17 +643,45 @@ class HtmlExporter {
             <div class="cycle-chain">\${chainHtml}</div>
           </div>
         `;
-      }).join('');
+      }).join('') + graphData.edges.map((e, i) => !e.violations ? '' : `
+          <div class="cycle-card violation-card" data-edge-idx="\${i}">
+            <div class="cycle-title"><span>Violation</span></div>
+            <div class="cycle-chain">
+              <div class="chain-node">\${escapeHtml(e.from)}</div>
+              <div class="chain-node"><span class="chain-arrow">&rarr;</span> \${escapeHtml(e.to)}</div>
+              \${e.violations.map(r => `<div class="violation-rule">\${escapeHtml(r)}</div>`).join('')}
+            </div>
+          </div>
+        `).join('');
 
       document.querySelectorAll('.cycle-card').forEach(card => {
         card.addEventListener('click', () => {
-          const idx = parseInt(card.getAttribute('data-cycle-idx'), 10);
-          focusCycle(idx);
+          if (card.hasAttribute('data-edge-idx')) {
+            focusViolation(card);
+          } else {
+            focusCycle(parseInt(card.getAttribute('data-cycle-idx'), 10));
+          }
         });
       });
     }
 
     renderCyclesSidebar();
+
+    function focusViolation(card) {
+      setView(false);
+      selectedCycleIndex = null;
+      document.querySelectorAll('.cycle-card').forEach(c => c.classList.toggle('active', c === card));
+      const edgeId = parseInt(card.getAttribute('data-edge-idx'), 10);
+      const edge = graphData.edges[edgeId];
+      // A search or "Focus Cycles Only" may have hidden these.
+      nodes.update([{ id: edge.from, hidden: false }, { id: edge.to, hidden: false }]);
+      network.setSelection({ nodes: [edge.from, edge.to], edges: [edgeId] }, { highlightEdges: false });
+      network.focus(edge.from, {
+        scale: 1.1,
+        animation: { duration: 800, easingFunction: 'easeInOutQuad' }
+      });
+      showNodeDetails(edge.from);
+    }
 
     function focusCycle(cycleIdx) {
       setView(false);
@@ -741,15 +799,22 @@ class HtmlExporter {
       }
 
       // Incoming & Outgoing edges
-      const outgoing = graphData.edges.filter(e => e.from === nodeId).map(e => e.to);
-      const incoming = graphData.edges.filter(e => e.to === nodeId).map(e => e.from);
+      const outgoing = graphData.edges.filter(e => e.from === nodeId);
+      const incoming = graphData.edges.filter(e => e.to === nodeId);
+      const fileLine = (file, e) => `<div>\${escapeHtml(file)}\${(e.violations || [])
+        .map(r => `<div class="violation-rule">\${escapeHtml(r)}</div>`).join('')}</div>`;
+      const broken = outgoing.filter(e => e.violations).length;
+      if (broken > 0) {
+        const text = `<span class="violation-rule">\${broken} violating import\${broken === 1 ? '' : 's'}</span>`;
+        panelStatus.innerHTML = nodeData.group === 'cycle' ? `\${panelStatus.innerHTML}, \${text}` : text;
+      }
 
       panelImports.innerHTML = outgoing.length > 0
-        ? outgoing.map(f => `<div>\${escapeHtml(f)}</div>`).join('')
+        ? outgoing.map(e => fileLine(e.to, e)).join('')
         : '<div>None</div>';
 
       panelImporters.innerHTML = incoming.length > 0
-        ? incoming.map(f => `<div>\${escapeHtml(f)}</div>`).join('')
+        ? incoming.map(e => fileLine(e.from, e)).join('')
         : '<div>None</div>';
 
       detailsPanel.style.display = 'block';

@@ -6,11 +6,15 @@ import '../models/scan_result.dart';
 /// suitable for native rendering in GitHub/GitLab PRs and markdown files.
 class MermaidExporter {
   /// Generates a Mermaid markdown string.
-  /// If [scope] is 'cycles', only nodes and edges involved in SCC cycles are included.
+  ///
+  /// If [scope] is 'cycles', only files in cycles and files of [violations]
+  /// (see `ArchAnalysis.violatingEdges`) are included. Violating edges are
+  /// orange and labelled.
   static String export({
     required ScanResult result,
     required List<Cycle> cycles,
     String scope = 'cycles',
+    Map<(String, String), List<String>> violations = const {},
   }) {
     final buffer = StringBuffer();
     buffer.writeln('```mermaid');
@@ -21,7 +25,10 @@ class MermaidExporter {
     // Collect relevant nodes
     final Set<String> targetNodes;
     if (scope == 'cycles') {
-      targetNodes = cyclicFiles;
+      targetNodes = {
+        ...cyclicFiles,
+        for (final (from, to) in violations.keys) ...[from, to],
+      };
     } else {
       targetNodes = result.files.keys.toSet();
     }
@@ -64,17 +71,22 @@ class MermaidExporter {
       }
     }
 
-    // Write edges
+    // Write edges. linkStyle refers to edges by position.
+    var index = 0;
+    final violating = <int>[];
     for (final edge in result.edges) {
       if (targetNodes.contains(edge.from) && targetNodes.contains(edge.to)) {
         final fromId = idByPath[edge.from]!;
         final toId = idByPath[edge.to]!;
+        final broken = violations.containsKey((edge.from, edge.to));
         final arrow = switch (edge.type) {
-          'export' => '-. export .->',
-          'part' => '-. part .->',
-          _ => '-->',
+          'export' => broken ? '-. export, violation .->' : '-. export .->',
+          'part' => broken ? '-. part, violation .->' : '-. part .->',
+          _ => broken ? '-->|"violation"|' : '-->',
         };
         buffer.writeln('    $fromId $arrow $toId');
+        if (broken) violating.add(index);
+        index++;
       }
     }
 
@@ -82,6 +94,12 @@ class MermaidExporter {
     if (cyclicFiles.isNotEmpty) {
       buffer.writeln(
         '    classDef cyclicNode fill:#ff4d4d,stroke:#b30000,stroke-width:2px,color:#fff;',
+      );
+    }
+    if (violating.isNotEmpty) {
+      // No trailing `;`: Mermaid would read `#b45309;` as an HTML entity.
+      buffer.writeln(
+        '    linkStyle ${violating.join(',')} stroke:#f59e0b,stroke-width:3px,color:#b45309',
       );
     }
 
@@ -119,8 +137,9 @@ class MermaidExporter {
       if (e.violations > 0) red.add(i);
     }
     if (red.isNotEmpty) {
+      // No trailing `;`, as in [export].
       buffer.writeln(
-        '    linkStyle ${red.join(',')} stroke:#ef4444,stroke-width:2px,color:#ef4444;',
+        '    linkStyle ${red.join(',')} stroke:#ef4444,stroke-width:2px,color:#ef4444',
       );
     }
     buffer.writeln('```');

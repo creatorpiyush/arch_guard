@@ -116,7 +116,11 @@ modules:
     final mermaid = MermaidExporter.exportGrouped(g);
     expect(mermaid, contains('g0["(none)<br/>1 file"]'));
     expect(mermaid, contains('g3 -->|"1, 1 violation"| g1'));
-    expect(mermaid, contains('linkStyle 2 stroke:#ef4444'));
+    // A trailing `;` makes Mermaid read the colour as an HTML entity.
+    expect(
+      mermaid,
+      contains('linkStyle 2 stroke:#ef4444,stroke-width:2px,color:#ef4444\n'),
+    );
 
     final dot = DotExporter.exportGrouped(g);
     expect(dot, contains('"data" [label="data\\n2 files"];'));

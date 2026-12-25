@@ -117,8 +117,8 @@ Each validator is a pure function over the scan (and config) that returns typed 
 | Class | Output |
 | :--- | :--- |
 | `TextReporter` (and the text printing in `analyze_command.dart`) | Terminal report, colour optional |
-| `HtmlExporter` | Single-file interactive graph (bundled vis-network, works offline). Physics freezes after the first layout. `--scope cycles` (default) draws SCCs plus one hop of context. |
-| `MermaidExporter`, `DotExporter` | Diagrams, file-level or grouped (`exportGrouped`) |
+| `HtmlExporter` | Single-file interactive graph (bundled vis-network, works offline). Physics freezes after the first layout. `--scope cycles` (default) draws SCCs plus one hop of context, and the files of violating imports. |
+| `MermaidExporter`, `DotExporter` | Diagrams, file-level or grouped (`exportGrouped`). Like `HtmlExporter`, they mark `ArchAnalysis.violatingEdges` |
 | `JsonExporter` | Everything, including `diff` (graph diff and `diff.scorecard`) |
 | `SarifExporter` | SARIF 2.1.0, one rule per problem kind, 1-based lines, paths relative to the git root, `baselineState` with a baseline |
 | `CodeQualityExporter` | GitLab Code Quality JSON, derived from the SARIF log |

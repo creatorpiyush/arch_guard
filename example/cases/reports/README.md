@@ -20,7 +20,7 @@ dart run arch_guard example/cases/cycles -f all -o build/reports
 | `arch_guard_report.md` | `-f markdown` | PR comments and CI job summaries. |
 | `gl-code-quality-report.json` | `-f codequality` | GitLab merge request Code Quality widget. |
 
-`-f` can be repeated (`-f sarif -f markdown`). By default the graphs show only the cycles and the files next to them. Use `--scope all` for the full graph.
+`-f` can be repeated (`-f sarif -f markdown`). By default the graphs show only the cycles, the imports that break a rule, and (in HTML) the files next to the cycles. Use `--scope all` for the full graph.
 
 The Markdown report for this case begins:
 
