@@ -1,4 +1,4 @@
-# Unreleased
+# 1.35.0
 
 - **New: `Problem`, a shared type for custom tooling.** Layer, package, workspace, module and metric violations and dependency problems now extend it, so code can handle them all the same way: `location` (`file:line`), `rule`, `key` (as in the baseline file) and `message` (one line). Reports, exit codes and baseline files are unchanged. Library: `Problem`.
 
