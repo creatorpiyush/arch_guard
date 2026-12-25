@@ -1,3 +1,7 @@
+# Unreleased
+
+- **New: every import to remove to break a big cycle.** When no single import breaks a cycle, the report named only the one that shrinks it most. It now also lists the others to remove so that no cycle is left. The text, Markdown and SARIF reports show the first 10 others; JSON has every import in `scc.suggestedCuts`. The text and JSON reports also say how large the largest cycle still is after each one. Library: `CycleBreaker.suggestAll`, `SccComponent.suggestedCuts`, `CycleBreak.importText`.
+
 # 1.32.0
 
 - **New: the file graphs show layer, module and workspace rule violations.** The `html`, `mermaid` and `dot` graphs marked only cycles, so a project with a layer violation and no cycle got "No circular dependencies detected". A violating import is now orange (and labelled in `mermaid` and `dot`), and the default `--scope cycles` includes its files. The HTML report also counts the violating imports, lists them in the sidebar (click one to focus it) and shows the broken rule for each. When a barrel leads to the violation, the import of the barrel is marked. Library: `ArchAnalysis.violatingEdges`, and `violations` on `HtmlExporter.export`, `MermaidExporter.export` and `DotExporter.export`.

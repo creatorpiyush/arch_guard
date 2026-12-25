@@ -114,6 +114,26 @@ class TextReporter {
         buffer.writeln(
           '    ${green}Suggested fix: remove ${hint.describe()}$reset',
         );
+        final others = scc!.suggestedCuts.skip(1).toList();
+        if (others.isNotEmpty) {
+          const shown = 10;
+          buffer.writeln(
+            '    ${green}To break the whole cycle, also remove '
+            '${others.length} more:$reset',
+          );
+          for (final cut in others.take(shown)) {
+            final left = cut.remainingLargestCycle;
+            buffer.writeln(
+              '      $green${cut.importText} '
+              '(${left == 0 ? 'breaks the cycle' : 'largest cycle left: $left file${left == 1 ? '' : 's'}'})$reset',
+            );
+          }
+          if (others.length > shown) {
+            buffer.writeln(
+              '      $dim... (+${others.length - shown} more; -f json lists all)$reset',
+            );
+          }
+        }
       }
       buffer.writeln();
     }

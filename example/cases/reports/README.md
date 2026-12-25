@@ -15,7 +15,7 @@ dart run arch_guard example/cases/cycles -f all -o build/reports
 | `dependency_graph.html` | `-f html` | Exploring the graph in a browser. Add `--offline` to inline every asset. |
 | `dependency_graph.mmd` | `-f mermaid` | Diagrams in GitHub or GitLab Markdown. |
 | `dependency_graph.dot` | `-f dot` | Graphviz: `dot -Tsvg example/cases/cycles/build/reports/dependency_graph.dot > graph.svg`. |
-| `dependency_graph.json` | `-f json` | Scripts and dashboards; cycles carry `scc.suggestedBreak`. |
+| `dependency_graph.json` | `-f json` | Scripts and dashboards; cycles carry `scc.suggestedBreak` and `scc.suggestedCuts`. |
 | `arch_guard.sarif` | `-f sarif` | GitHub Code Scanning; results point at the import line. |
 | `arch_guard_report.md` | `-f markdown` | PR comments and CI job summaries. |
 | `gl-code-quality-report.json` | `-f codequality` | GitLab merge request Code Quality widget. |

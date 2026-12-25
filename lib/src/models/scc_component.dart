@@ -33,6 +33,11 @@ class SccComponent {
   /// Suggested import to remove, if one could be computed.
   final CycleBreak? suggestedBreak;
 
+  /// Imports that together break the whole group when removed, starting with
+  /// [suggestedBreak]. Has more than one entry when no single import is
+  /// enough. Empty if they could not be computed.
+  final List<CycleBreak> suggestedCuts;
+
   /// Creates a component; usually built by `DependencyGraph`.
   const SccComponent({
     required this.id,
@@ -45,6 +50,7 @@ class SccComponent {
     required this.density,
     required this.hubFile,
     this.suggestedBreak,
+    this.suggestedCuts = const [],
   });
 
   /// Additional files in this component not on the main representative chain.
@@ -61,6 +67,7 @@ class SccComponent {
     required Map<String, Set<String>> outgoingEdges,
     required Map<String, Set<String>> incomingEdges,
     CycleBreak? suggestedBreak,
+    List<CycleBreak> suggestedCuts = const [],
   }) {
     final fileSet = files.toSet();
     int internalEdges = 0;
@@ -106,6 +113,7 @@ class SccComponent {
       density: double.parse(dens.toStringAsFixed(2)),
       hubFile: topHub,
       suggestedBreak: suggestedBreak,
+      suggestedCuts: suggestedCuts,
     );
   }
 
@@ -121,5 +129,7 @@ class SccComponent {
     'density': density,
     'hubFile': hubFile,
     'suggestedBreak': ?suggestedBreak?.toJson(),
+    if (suggestedCuts.isNotEmpty)
+      'suggestedCuts': [for (final c in suggestedCuts) c.toJson()],
   };
 }

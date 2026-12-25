@@ -121,6 +121,81 @@ void main() {
       );
     });
 
+    test('lists the other imports to remove, at most 10', () {
+      CycleBreak cut(int i, int left) => CycleBreak(
+        from: 'lib/f$i.dart',
+        to: 'lib/a.dart',
+        line: 3,
+        groupSize: left + 1,
+        remainingLargestCycle: left,
+      );
+      (String, String, String) reports(int count) {
+        final cuts = [for (var i = 0; i < count; i++) cut(i, count - 1 - i)];
+        final cycle = Cycle(
+          files: ['lib/a.dart', 'lib/b.dart'],
+          exampleChain: ['lib/a.dart', 'lib/b.dart', 'lib/a.dart'],
+          scc: SccComponent(
+            id: 1,
+            files: ['lib/a.dart', 'lib/b.dart'],
+            exampleChain: ['lib/a.dart', 'lib/b.dart', 'lib/a.dart'],
+            internalEdgesCount: 2,
+            averageFanIn: 1,
+            averageFanOut: 1,
+            instability: 0.5,
+            density: 1,
+            hubFile: 'lib/a.dart',
+            suggestedBreak: cuts.first,
+            suggestedCuts: cuts,
+          ),
+        );
+        return (
+          const TextReporter(
+            useColor: false,
+          ).formatReport(result: result, cycles: [cycle]),
+          MarkdownExporter.export(result: result, cycles: [cycle]),
+          SarifExporter.export(result: result, cycles: [cycle]),
+        );
+      }
+
+      final (text, md, sarif) = reports(3);
+      expect(
+        text,
+        contains(
+          '    To break the whole cycle, also remove 2 more:\n'
+          '      lib/f1.dart:3 -> lib/a.dart (largest cycle left: 1 file)\n'
+          '      lib/f2.dart:3 -> lib/a.dart (breaks the cycle)\n',
+        ),
+      );
+      expect(
+        md,
+        contains(
+          'To break the whole cycle, also remove '
+          '`lib/f1.dart:3` → `lib/a.dart`, `lib/f2.dart:3` → `lib/a.dart`.',
+        ),
+      );
+      expect(
+        sarif,
+        contains(
+          'To break the whole cycle, also remove '
+          'lib/f1.dart:3 -> lib/a.dart, lib/f2.dart:3 -> lib/a.dart"',
+        ),
+      );
+
+      final (longText, longMd, longSarif) = reports(14);
+      expect(longText, contains('... (+3 more; -f json lists all)'));
+      expect(longMd, contains(' and 3 more.'));
+      expect(longSarif, contains(' and 3 more"'));
+      for (final report in [longText, longMd, longSarif]) {
+        expect(report, contains('lib/f10.dart'));
+        expect(report, isNot(contains('lib/f11.dart')));
+      }
+
+      final (one, oneMd, oneSarif) = reports(1);
+      for (final report in [one, oneMd, oneSarif]) {
+        expect(report, isNot(contains('break the whole cycle')));
+      }
+    });
+
     test('Markdown and SARIF', () {
       final md = MarkdownExporter.export(result: result, cycles: [hintedCycle]);
       expect(

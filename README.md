@@ -137,7 +137,7 @@ Strongly Connected Component #1 (2 files)
   Suggested fix: remove lib/screens/home.dart:1 -> lib/widgets/nav.dart (breaks the cycle)
 ```
 
-Each cycle comes with a `Suggested fix:` line naming the one import whose removal breaks it, or, when no single import does, the one that shrinks it most.
+Each cycle comes with a `Suggested fix:` line naming the one import whose removal breaks it, or, when no single import does, the one that shrinks it most followed by the others to remove to break the whole cycle.
 
 ## Adopting on an existing codebase
 

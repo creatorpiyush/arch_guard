@@ -41,6 +41,16 @@ void main() {
             '(shrinks the group from 3 to 2 files)',
         'lib/shop/cart.dart:1 -> lib/shop/checkout.dart (breaks the cycle)',
       ]);
+      expect(
+        a.cycles.map((c) => c.scc!.suggestedCuts.map((s) => s.importText)),
+        [
+          [
+            'lib/account/profile.dart:1 -> lib/account/settings.dart',
+            'lib/account/settings.dart:2 -> lib/account/theme.dart',
+          ],
+          ['lib/shop/cart.dart:1 -> lib/shop/checkout.dart'],
+        ],
+      );
       expect(a.oversizedCycles, hasLength(2));
     },
   );

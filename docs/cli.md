@@ -78,7 +78,17 @@ These combinations are rejected with exit `64`: `--since` or `--watch` with `--u
 
 ## Fix a cycle
 
-Every cycle comes with the one import to remove to break it. When no single import does, it names the one that shrinks the cycle most, or says that none shrinks it.
+Every cycle comes with the one import to remove to break it. When no single import does, it names the one that shrinks the cycle most, or says that none shrinks it. It then lists the other imports to remove so that no cycle is left:
+
+```text
+    Suggested fix: remove lib/account/profile.dart:1 -> lib/account/settings.dart (shrinks the group from 3 to 2 files)
+    To break the whole cycle, also remove 1 more:
+      lib/account/settings.dart:2 -> lib/account/theme.dart (breaks the cycle)
+```
+
+Each line says how large the largest cycle still is after that removal and all the ones above it. The list is short, but not always the shortest possible: the `Suggested fix:` import is always part of it, even when the others would be enough. The terminal, Markdown and SARIF reports show the first 10 others (Markdown and SARIF without the sizes); JSON has every import in `scc.suggestedCuts`. A group with more than 2000 imports gets no suggestion.
+
+A full cycle report:
 
 ```text
   Strongly Connected Component #1 (2 files)

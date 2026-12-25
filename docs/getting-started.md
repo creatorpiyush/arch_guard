@@ -83,7 +83,7 @@ A *strongly connected component* (SCC) is a group of files that import each othe
 | Problem | Fix it in code | Or change the rule | Or accept it for now |
 | :--- | :--- | :--- | :--- |
 | Layer violation | Invert the dependency (an interface in the importing layer), or move the code | Add the layer to `allowed_imports` | Baseline, or an ignore comment |
-| Cycle | Remove the import on the `Suggested fix:` line | – | Baseline, or an ignore comment |
+| Cycle | Remove the import on the `Suggested fix:` line, and the ones listed under it | – | Baseline, or an ignore comment |
 
 An ignore comment accepts one import: put `// ignore: arch_guard_lint/layer_violation` (or `circular_dependency`, `forbidden_package`) on the line above it.
 

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:arch_guard/arch_guard.dart';
 import 'package:test/test.dart';
 
@@ -126,5 +128,109 @@ void main() {
       ],
     )!;
     expect('${hint.from}:${hint.line}', 'a:2');
+  });
+
+  group('CycleBreaker.suggestAll', () {
+    List<CycleBreak> cuts(List<String> files, List<GraphEdge> edges) =>
+        CycleBreaker.suggestAll(
+          files: files,
+          edges: edges,
+          first: CycleBreaker.suggest(files: files, edges: edges)!,
+        );
+    List<String> pairs(List<CycleBreak> cuts) => [
+      for (final c in cuts) '${c.from}>${c.to}',
+    ];
+
+    test('one cut when a single import breaks the cycle', () {
+      final all = cuts(['a', 'b', 'c'], _edges('a>b a>c b>c c>a'));
+      expect(pairs(all), ['c>a']);
+      expect(all.single.breaksCycle, isTrue);
+    });
+
+    test('starts with the single hint and ends with no cycle', () {
+      final all = cuts(['a', 'b', 'c'], _edges('a>b b>a b>c c>b'));
+      expect(pairs(all), ['a>b', 'c>b']);
+      expect(all.map((c) => c.groupSize), [3, 2]);
+      expect(all.map((c) => c.remainingLargestCycle), [2, 0]);
+    });
+
+    test('JSON has every cut', () {
+      // f0 <-> f1 <-> ... <-> f14: one cut per pair.
+      final files = [for (var i = 0; i < 15; i++) 'f$i'];
+      final cycle = DependencyGraph.fromScanResult(
+        ScanResult(
+          packageName: 'app',
+          files: {
+            for (final f in files)
+              f: FileNode(relativePath: f, absolutePath: '/$f'),
+          },
+          edges: [
+            for (var i = 1; i < 15; i++) ...[
+              GraphEdge(from: files[i - 1], to: files[i]),
+              GraphEdge(from: files[i], to: files[i - 1]),
+            ],
+          ],
+        ),
+      ).findCircularDependencies().single;
+      final scc = cycle.toJson()['scc'] as Map<String, dynamic>;
+      final json = scc['suggestedCuts'] as List;
+      expect(json, hasLength(14));
+      expect(json.first, scc['suggestedBreak']);
+      expect(json.last['breaksCycle'], isTrue);
+    });
+
+    test('any graph: the cuts break it and none after the first is spare', () {
+      final random = Random(7);
+      for (var round = 0; round < 200; round++) {
+        final n = 3 + random.nextInt(8);
+        final files = [for (var i = 0; i < n; i++) 'f$i'];
+        final edges = [
+          // A ring keeps all the files in one group.
+          for (var i = 0; i < n; i++)
+            GraphEdge(from: files[i], to: files[(i + 1) % n]),
+          for (var i = 0; i < n * 2; i++)
+            GraphEdge(
+              from: files[random.nextInt(n)],
+              to: files[random.nextInt(n)],
+            ),
+        ];
+        final all = pairs(cuts(files, edges));
+        bool cyclic(Iterable<String> removed) => DependencyGraph.fromScanResult(
+          ScanResult(
+            packageName: 'app',
+            files: {
+              for (final f in files)
+                f: FileNode(relativePath: f, absolutePath: '/$f'),
+            },
+            edges: [
+              for (final e in edges)
+                if (!removed.contains('${e.from}>${e.to}')) e,
+            ],
+          ),
+        ).findCircularDependencies().isNotEmpty;
+        expect(cyclic(all), isFalse, reason: 'round $round: $all');
+        for (final spare in all.skip(1)) {
+          expect(
+            cyclic(all.where((c) => c != spare)),
+            isTrue,
+            reason: 'round $round: $spare of $all',
+          );
+        }
+      }
+    });
+
+    test('never cuts a part; empty when parts alone form a cycle', () {
+      const part = GraphEdge(from: 'a', to: 'b', type: 'part');
+      final all = cuts(['a', 'b', 'c'], [part, ..._edges('a>b b>a b>c c>b')]);
+      expect(pairs(all), isNot(contains('a>b')));
+      expect(all.last.breaksCycle, isTrue);
+      const parts = [
+        part,
+        GraphEdge(from: 'b', to: 'a', type: 'part'),
+        GraphEdge(from: 'b', to: 'c'),
+        GraphEdge(from: 'c', to: 'b'),
+      ];
+      expect(cuts(['a', 'b', 'c'], parts), isEmpty);
+    });
   });
 }

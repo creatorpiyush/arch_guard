@@ -268,6 +268,8 @@ class SarifExporter {
         });
       }
       final id = cycle.scc?.id;
+      final hint = cycle.scc?.suggestedBreak;
+      final others = [...?cycle.scc?.suggestedCuts.skip(1)];
       results.add({
         'ruleId': circularDependencyRule,
         'level': failOnCycle ? 'error' : 'warning',
@@ -276,7 +278,9 @@ class SarifExporter {
               'Circular dependency (${id != null ? 'SCC #$id, ' : ''}'
               '${cycle.files.length} files): ${chain.join(' → ')}'
               '${cycle.platformNote}'
-              '${cycle.scc?.suggestedBreak == null ? '' : '. Suggested fix: remove ${cycle.scc!.suggestedBreak!.describe()}'}',
+              '${hint == null ? '' : '. Suggested fix: remove ${hint.describe()}'}'
+              '${others.isEmpty ? '' : '. To break the whole cycle, also remove ${others.take(10).map((o) => o.importText).join(', ')}'
+                        '${others.length > 10 ? ' and ${others.length - 10} more' : ''}'}',
         },
         'locations': [
           location(first, line: next == null ? null : lineOf['$first\n$next']),
