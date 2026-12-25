@@ -16,6 +16,7 @@ import '../graph/graph_diff.dart';
 import '../models/config_model.dart';
 import '../models/cycle.dart';
 import '../models/file_metrics.dart';
+import '../models/problem.dart';
 import '../models/scan_result.dart';
 import '../scanner/git_changes.dart';
 import '../scanner/code_folder_hint.dart';
@@ -256,29 +257,19 @@ class ArchAnalysis {
     return [
       if (strict)
         for (final s in setupProblems) 'Setup: $s',
-      for (final v in newPackageViolations)
-        'Forbidden package: ${at(v.sourceFile, v.line)} imports ${v.uri}. '
-            '${v.rule}',
-      for (final v in newMetricViolations) 'Metric limit: ${v.rule}',
+      for (final v in newPackageViolations) v.message,
+      for (final v in newMetricViolations) v.message,
       if (config.failOnDependencyProblems)
-        for (final d in newDependencyProblems) 'Dependency: ${d.rule}',
+        for (final d in newDependencyProblems) d.message,
       for (final f in newUnlayeredFiles)
         "No layer: $f matches no layer's patterns.",
       if (config.failOnUnusedFiles)
         for (final f in newUnusedFiles)
           'Unused file: $f (no entry point reaches it).',
-      for (final v in newWorkspaceViolations)
-        'Workspace rule: ${at(v.sourceFile, v.line)} imports ${v.targetFile}. '
-            '${v.rule}',
-      for (final v in newModuleViolations)
-        'Module boundary: ${at(v.sourceFile, v.line)} '
-            '(${v.sourceModule}) imports ${v.targetFile} '
-            '(${v.targetModule}). ${v.rule}',
+      for (final v in newWorkspaceViolations) v.message,
+      for (final v in newModuleViolations) v.message,
       if (config.failOnLayerViolation)
-        for (final v in newLayerViolations)
-          'Layer violation: ${at(v.sourceFile, v.line)} '
-              '(${v.sourceLayer}) imports ${v.targetFile} '
-              '(${v.targetLayer}). ${v.rule}',
+        for (final v in newLayerViolations) v.message,
       for (final c in newOversizedCycles)
         'Too large: a circular dependency group has ${c.files.length} files '
             '(max_scc_size: ${config.maxSccSize}).',
@@ -550,8 +541,8 @@ class ArchAnalysis {
     List<Cycle> cyc(List<Cycle> l) => l.where(cycleTouches).toList();
     List<LayerViolation> lay(List<LayerViolation> l) =>
         l.where((v) => touches(v.sourceFile) || v.via.any(touches)).toList();
-    List<PackageViolation> pkg(List<PackageViolation> l) =>
-        l.where((v) => touches(v.sourceFile)).toList();
+    List<T> inChanged<T extends Problem>(List<T> l) =>
+        l.where((v) => touches(v.file)).toList();
     // A file goes over max_fan_in because another file starts importing it.
     final importedByChanged = {
       for (final e in scan.edges)
@@ -564,10 +555,6 @@ class ArchAnalysis {
               (v.metric == 'fan_in' && importedByChanged.contains(v.file)),
         )
         .toList();
-    List<WorkspaceViolation> ws(List<WorkspaceViolation> l) =>
-        l.where((v) => touches(v.sourceFile)).toList();
-    List<ModuleViolation> mod(List<ModuleViolation> l) =>
-        l.where((v) => touches(v.sourceFile)).toList();
     // A file also becomes unused when a changed (or deleted) file drops its
     // last import of it, so keep files the changed files imported at the
     // merge base.
@@ -614,11 +601,11 @@ class ArchAnalysis {
       graph: graph,
       cycles: cyc(cycles),
       layerViolations: lay(layerViolations),
-      packageViolations: pkg(packageViolations),
+      packageViolations: inChanged(packageViolations),
       fileMetrics: fileMetrics,
       metricViolations: met(metricViolations),
-      workspaceViolations: ws(workspaceViolations),
-      moduleViolations: mod(moduleViolations),
+      workspaceViolations: inChanged(workspaceViolations),
+      moduleViolations: inChanged(moduleViolations),
       memberCycles: mcyc(memberCycles),
       unusedFiles: unusedIn([...?unused?.files]),
       unlayeredFiles: [...?unlayered?.where(touches)],
@@ -640,12 +627,18 @@ class ArchAnalysis {
               newCycleReasons: comparison.newCycleReasons,
               newViolations: lay(comparison.newViolations),
               knownViolations: lay(comparison.knownViolations),
-              newPackageViolations: pkg(comparison.newPackageViolations),
-              knownPackageViolations: pkg(comparison.knownPackageViolations),
+              newPackageViolations: inChanged(comparison.newPackageViolations),
+              knownPackageViolations: inChanged(
+                comparison.knownPackageViolations,
+              ),
               newMetricViolations: met(comparison.newMetricViolations),
               knownMetricViolations: met(comparison.knownMetricViolations),
-              newWorkspaceViolations: ws(comparison.newWorkspaceViolations),
-              knownWorkspaceViolations: ws(comparison.knownWorkspaceViolations),
+              newWorkspaceViolations: inChanged(
+                comparison.newWorkspaceViolations,
+              ),
+              knownWorkspaceViolations: inChanged(
+                comparison.knownWorkspaceViolations,
+              ),
               fixedCycleCount: comparison.fixedCycleCount,
               shrunkCycleCount: comparison.shrunkCycleCount,
               improvedMetricCount: comparison.improvedMetricCount,
@@ -669,8 +662,10 @@ class ArchAnalysis {
               knownDependencyProblems: deps(comparison.knownDependencyProblems),
               fixedDependencyProblemCount:
                   comparison.fixedDependencyProblemCount,
-              newModuleViolations: mod(comparison.newModuleViolations),
-              knownModuleViolations: mod(comparison.knownModuleViolations),
+              newModuleViolations: inChanged(comparison.newModuleViolations),
+              knownModuleViolations: inChanged(
+                comparison.knownModuleViolations,
+              ),
               fixedModuleViolationCount: comparison.fixedModuleViolationCount,
               newMemberCycles: mcyc(comparison.newMemberCycles),
               knownMemberCycles: mcyc(comparison.knownMemberCycles),

@@ -6,9 +6,10 @@ import 'package:yaml/yaml.dart';
 import '../models/config_model.dart';
 import '../scanner/project_scanner.dart';
 import '../scanner/pubspec_reader.dart';
+import '../models/problem.dart';
 
 /// A `dependencies:` entry that nothing imports, or that only tests import.
-class DependencyProblem {
+class DependencyProblem extends Problem {
   /// Name of the package whose `pubspec.yaml` declares [dependency].
   final String package;
 
@@ -22,6 +23,7 @@ class DependencyProblem {
   final String kind;
 
   /// 1-based line of [dependency] in the `pubspec.yaml`, if known.
+  @override
   final int? line;
 
   /// Creates a problem.
@@ -33,7 +35,14 @@ class DependencyProblem {
     this.line,
   });
 
+  @override
+  String get file => pubspecPath;
+
+  @override
+  String get message => 'Dependency: $rule';
+
   /// What is wrong and how to fix it.
+  @override
   String get rule => kind == 'misplaced'
       ? '`$dependency` is used only from tests; move it to dev_dependencies '
             'in $pubspecPath.'
@@ -41,9 +50,11 @@ class DependencyProblem {
             'imports it. Remove it, or add it to pubspec_check: ignore.';
 
   /// Baseline key: `<pubspecPath>: <dependency> (<kind>)`.
+  @override
   String get key => '$pubspecPath: $dependency ($kind)';
 
   /// JSON form used by the JSON exporter.
+  @override
   Map<String, Object> toJson() => {
     'package': package,
     'pubspec': pubspecPath,

@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import '../models/config_model.dart';
 import '../models/scan_result.dart';
 import '../scanner/ignore_comments.dart';
+import '../models/problem.dart';
 
 /// One module: a folder matched by a `modules: roots` glob.
 class Module {
@@ -22,7 +23,7 @@ class Module {
 }
 
 /// An import from one module into another that `modules:` does not allow.
-class ModuleViolation {
+class ModuleViolation extends Problem {
   /// Path of the importing file.
   final String sourceFile;
 
@@ -39,6 +40,7 @@ class ModuleViolation {
   final String targetModuleDir;
 
   /// 1-based line of the directive in [sourceFile], if known.
+  @override
   final int? line;
 
   /// Modules [sourceModule] may import (`modules: allowed`). Set only when
@@ -64,7 +66,19 @@ class ModuleViolation {
   /// than importing a private file of it.
   bool get notAllowed => allowedModules != null;
 
+  @override
+  String get file => sourceFile;
+
+  @override
+  String get key => '$sourceFile -> $targetFile';
+
+  @override
+  String get message =>
+      'Module boundary: $location ($sourceModule) imports $targetFile '
+      '($targetModule). $rule';
+
   /// The broken rule.
+  @override
   String get rule {
     final allowed = allowedModules;
     if (allowed != null) {
@@ -87,6 +101,7 @@ class ModuleViolation {
             'the code out of `$targetModule`.';
 
   /// JSON form used by the JSON exporter.
+  @override
   Map<String, dynamic> toJson() => {
     'sourceFile': sourceFile,
     'targetFile': targetFile,

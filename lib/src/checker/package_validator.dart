@@ -5,10 +5,11 @@ import '../models/config_model.dart';
 import '../models/scan_result.dart';
 import '../scanner/ignore_comments.dart';
 import 'layer_validator.dart';
+import '../models/problem.dart';
 
 /// An import of a package or core library that `forbidden_packages` or a
 /// layer's `allowed_packages` rules out.
-class PackageViolation {
+class PackageViolation extends Problem {
   /// Path of the importing file.
   final String sourceFile;
 
@@ -30,6 +31,7 @@ class PackageViolation {
   final String? layer;
 
   /// 1-based line of the directive in [sourceFile], if known.
+  @override
   final int? line;
 
   /// Creates a violation of [sourceFile] importing [uri].
@@ -43,7 +45,17 @@ class PackageViolation {
     this.line,
   });
 
+  @override
+  String get file => sourceFile;
+
+  @override
+  String get key => '$sourceFile -> $package';
+
+  @override
+  String get message => 'Forbidden package: $location imports $uri. $rule';
+
   /// The broken rule, e.g. "Layer `domain` may not import `flutter` ...".
+  @override
   String get rule {
     if (allowed case final allowed?) {
       final list = allowed.isEmpty
@@ -69,6 +81,7 @@ class PackageViolation {
             'of `$layer`.';
 
   /// JSON form used by the JSON exporter.
+  @override
   Map<String, dynamic> toJson() => {
     'sourceFile': sourceFile,
     'uri': uri,

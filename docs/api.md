@@ -131,6 +131,8 @@ To read `arch_guard.yaml` instead of building the config in code, use `ArchGuard
 | `FileMetrics` | Fan-in, fan-out and instability per file (`compute`), most coupled first. | – |
 | `UnusedFiles` | Files no entry point reaches (`find`). | – |
 
+Each violation, and `DependencyProblem`, is a `Problem`: `file`, `line`, `location` (`file:line`), `rule`, `message` (the whole problem in one line), `key` (its identity in the baseline file) and `toJson()`.
+
 **Reports**
 
 `TextReporter`, `HtmlExporter`, `MermaidExporter`, `DotExporter`, `JsonExporter`, `SarifExporter` and `MarkdownExporter` render the results in each [output format](cli.md#output-formats). `JsonExporter.fromAnalysis(analysis)`, `SarifExporter.fromAnalysis(analysis)` and `MarkdownExporter.fromAnalysis(analysis)` write the report the CLI writes. `GroupedGraph.build(analysis, groupBy: 'layer')` groups an `ArchAnalysis` by layer, module, package or folder (each `GroupEdge` has an import count and a violation count); `MermaidExporter.exportGrouped`, `DotExporter.exportGrouped` and `HtmlExporter.export(grouped: ...)` draw it.

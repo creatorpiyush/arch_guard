@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../analysis/arch_analysis.dart';
+import '../models/problem.dart';
 import '../reporters/text_reporter.dart';
 
 /// The terminal report of the default command: one method per part, called
@@ -76,7 +77,7 @@ class AnalyzeReport {
         : p.basename(config.sourcePath!);
     _ruleSection(
       'LAYER BOUNDARY VIOLATIONS DETECTED',
-      [for (final v in analysis.newLayerViolations) ('$v', v.rule)],
+      analysis.newLayerViolations,
       [
         'How to fix: invert the dependency (an interface in the importing '
             'layer, implemented by the imported one), move the code to a layer '
@@ -90,23 +91,18 @@ class AnalyzeReport {
     );
   }
 
-  void _printPackageViolations() => _ruleSection(
-    'FORBIDDEN PACKAGE IMPORTS',
-    [for (final v in analysis.newPackageViolations) ('$v', v.rule)],
-    [
-      'How to fix: depend on an interface in the importing layer and '
-          'implement it where the package is allowed, or, if the import is '
-          'intended, change `forbidden_packages` or `allowed_packages`.',
-    ],
-  );
+  void _printPackageViolations() =>
+      _ruleSection('FORBIDDEN PACKAGE IMPORTS', analysis.newPackageViolations, [
+        'How to fix: depend on an interface in the importing layer and '
+            'implement it where the package is allowed, or, if the import is '
+            'intended, change `forbidden_packages` or `allowed_packages`.',
+      ]);
 
   void _printWorkspaceViolations() {
     final violations = analysis.newWorkspaceViolations;
-    _ruleSection(
-      'WORKSPACE RULE VIOLATIONS',
-      [for (final v in violations) ('$v', v.rule)],
-      [for (final v in violations.take(1)) 'How to fix: ${v.suggestion}'],
-    );
+    _ruleSection('WORKSPACE RULE VIOLATIONS', violations, [
+      for (final v in violations.take(1)) 'How to fix: ${v.suggestion}',
+    ]);
   }
 
   void _printMemberCycles() {
@@ -135,21 +131,16 @@ class AnalyzeReport {
     final violations = analysis.newModuleViolations;
     // One hint per kind: a private file and a module not allowed differ.
     final byKind = {for (final v in violations) v.notAllowed: v};
-    _ruleSection(
-      'MODULE BOUNDARY VIOLATIONS',
-      [for (final v in violations) ('$v', v.rule)],
-      [for (final v in byKind.values) 'How to fix: ${v.suggestion}'],
-    );
+    _ruleSection('MODULE BOUNDARY VIOLATIONS', violations, [
+      for (final v in byKind.values) 'How to fix: ${v.suggestion}',
+    ]);
   }
 
-  void _printMetricViolations() => _ruleSection(
-    'METRIC LIMITS EXCEEDED',
-    [for (final v in analysis.newMetricViolations) ('$v', v.rule)],
-    [
-      'How to fix: split large files by responsibility so each depends on, '
-          'and is used by, fewer files; or raise the limit under `metrics:`.',
-    ],
-  );
+  void _printMetricViolations() =>
+      _ruleSection('METRIC LIMITS EXCEEDED', analysis.newMetricViolations, [
+        'How to fix: split large files by responsibility so each depends on, '
+            'and is used by, fewer files; or raise the limit under `metrics:`.',
+      ]);
 
   void _printHotspots() {
     if (!analysis.config.metricsConfigured || analysis.hotspots.isEmpty) return;
@@ -198,10 +189,7 @@ class AnalyzeReport {
       'misplaced dependencies (${problems.length}):$_reset',
     );
     for (final d in problems) {
-      out.writeln(
-        '  ${d.pubspecPath}${d.line == null ? '' : ':${d.line}'} '
-        '${d.dependency} (${d.kind})',
-      );
+      out.writeln('  ${d.location} ${d.dependency} (${d.kind})');
       out.writeln('     ${d.rule}');
     }
     out.writeln();
@@ -338,16 +326,12 @@ class AnalyzeReport {
 
   /// A red heading, each problem with its rule, then the [hints]. Prints
   /// nothing when there are no [problems].
-  void _ruleSection(
-    String title,
-    List<(String problem, String rule)> problems,
-    List<String> hints,
-  ) {
+  void _ruleSection(String title, List<Problem> problems, List<String> hints) {
     if (problems.isEmpty) return;
     out.writeln('$_red[!] $_new$title (${problems.length}):$_reset');
-    for (final (problem, rule) in problems) {
-      out.writeln('  $problem');
-      out.writeln('     ${_dim}Rule: $rule$_reset');
+    for (final v in problems) {
+      out.writeln('  $v');
+      out.writeln('     ${_dim}Rule: ${v.rule}$_reset');
     }
     _hints(hints);
   }

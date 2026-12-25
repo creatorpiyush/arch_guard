@@ -93,7 +93,7 @@ Output is a `ScanResult` (`models/scan_result.dart`): `FileNode`s, `GraphEdge`s 
 
 ### `checker/`: rules
 
-Each validator is a pure function over the scan (and config) that returns typed violations with `toJson()`:
+Each validator is a pure function over the scan (and config) that returns typed violations. The object ones extend `Problem` (`models/problem.dart`): `file`, `line`, `rule`, `message`, `toJson()` and the baseline `key`. `Baseline.compare`, `ArchAnalysis.failures()`, the `--since` filter and the SARIF exporter use only that where they can.
 
 | Validator | Config key | Violation |
 | :--- | :--- | :--- |

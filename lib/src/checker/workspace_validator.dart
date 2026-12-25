@@ -5,9 +5,10 @@ import '../models/config_model.dart';
 import '../models/scan_result.dart';
 import '../models/workspace_package.dart';
 import '../scanner/ignore_comments.dart';
+import '../models/problem.dart';
 
 /// An import between workspace members that `workspace_rules` doesn't allow.
-class WorkspaceViolation {
+class WorkspaceViolation extends Problem {
   /// Path of the importing file.
   final String sourceFile;
 
@@ -27,6 +28,7 @@ class WorkspaceViolation {
   final List<String> allowed;
 
   /// 1-based line of the directive in [sourceFile], if known.
+  @override
   final int? line;
 
   /// Creates a violation.
@@ -40,7 +42,17 @@ class WorkspaceViolation {
     this.line,
   });
 
+  @override
+  String get file => sourceFile;
+
+  @override
+  String get key => '$sourceFile -> $targetFile';
+
+  @override
+  String get message => 'Workspace rule: $location imports $targetFile. $rule';
+
   /// The broken rule.
+  @override
   String get rule => allowed.isEmpty
       ? '`$sourcePackage` (rule `$selector`) may not import other workspace '
             'members.'
@@ -54,6 +66,7 @@ class WorkspaceViolation {
       'list of `$selector`.';
 
   /// JSON form used by the JSON exporter.
+  @override
   Map<String, dynamic> toJson() => {
     'sourceFile': sourceFile,
     'targetFile': targetFile,

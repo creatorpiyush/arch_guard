@@ -255,32 +255,37 @@ class MarkdownExporter {
     if (newViolations.isNotEmpty) {
       b.writeln('### New layer violations');
       b.writeln();
-      _writeCapped(b, newViolations, (v) {
-        final at = v.line != null ? ':${v.line}' : '';
-        return '- `${v.sourceFile}$at` (**${v.sourceLayer}**) imports '
-            '`${v.targetFile}` (**${v.targetLayer}**)${v.viaSuffix}. ${v.rule}';
-      });
+      _writeCapped(
+        b,
+        newViolations,
+        (v) =>
+            '- `${v.location}` (**${v.sourceLayer}**) imports '
+            '`${v.targetFile}` (**${v.targetLayer}**)${v.viaSuffix}. ${v.rule}',
+      );
       b.writeln();
     }
 
     if (newPackages.isNotEmpty) {
       b.writeln('### New forbidden package imports');
       b.writeln();
-      _writeCapped(b, newPackages, (v) {
-        final at = v.line != null ? ':${v.line}' : '';
-        return '- `${v.sourceFile}$at` imports `${v.uri}`. ${v.rule}';
-      });
+      _writeCapped(
+        b,
+        newPackages,
+        (v) => '- `${v.location}` imports `${v.uri}`. ${v.rule}',
+      );
       b.writeln();
     }
 
     if (newWorkspace.isNotEmpty) {
       b.writeln('### New workspace rule violations');
       b.writeln();
-      _writeCapped(b, newWorkspace, (v) {
-        final at = v.line != null ? ':${v.line}' : '';
-        return '- `${v.sourceFile}$at` (**${v.sourcePackage}**) imports '
-            '`${v.targetFile}` (**${v.targetPackage}**). ${v.rule}';
-      });
+      _writeCapped(
+        b,
+        newWorkspace,
+        (v) =>
+            '- `${v.location}` (**${v.sourcePackage}**) imports '
+            '`${v.targetFile}` (**${v.targetPackage}**). ${v.rule}',
+      );
       b.writeln();
     }
 
@@ -300,11 +305,13 @@ class MarkdownExporter {
     if (newModules.isNotEmpty) {
       b.writeln('### New module boundary violations');
       b.writeln();
-      _writeCapped(b, newModules, (v) {
-        final at = v.line != null ? ':${v.line}' : '';
-        return '- `${v.sourceFile}$at` (**${v.sourceModule}**) imports '
-            '`${v.targetFile}` (**${v.targetModule}**). ${v.rule}';
-      });
+      _writeCapped(
+        b,
+        newModules,
+        (v) =>
+            '- `${v.location}` (**${v.sourceModule}**) imports '
+            '`${v.targetFile}` (**${v.targetModule}**). ${v.rule}',
+      );
       b.writeln();
     }
 
@@ -363,7 +370,7 @@ class MarkdownExporter {
         b,
         newDeps,
         (d) =>
-            '- `${d.pubspecPath}${d.line == null ? '' : ':${d.line}'}` '
+            '- `${d.location}` '
             '`${d.dependency}` (${d.kind}): ${d.rule}',
       );
       b.writeln();

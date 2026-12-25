@@ -1,3 +1,7 @@
+# Unreleased
+
+- **New: `Problem`, a shared type for custom tooling.** Layer, package, workspace, module and metric violations and dependency problems now extend it, so code can handle them all the same way: `location` (`file:line`), `rule`, `key` (as in the baseline file) and `message` (one line). Reports, exit codes and baseline files are unchanged. Library: `Problem`.
+
 # 1.34.1
 
 - **Fix: the online HTML report loaded the newest vis-network, whatever version that was.** A new vis-network release could change or break the graph, also in reports you had already generated. It now loads 10.1.0, the version that `--offline` inlines. Generate old reports again to pin them.
