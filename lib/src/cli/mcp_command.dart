@@ -287,24 +287,18 @@ class McpServer {
         final analysis = await _analyse(since: optional('since'));
         final failures = analysis.failures();
         final config = analysis.config;
-        String at(String file, int? line) =>
-            line == null ? file : '$file:$line';
         return json.convert({
           'passed': failures.isEmpty,
           'failures': failures,
           // Printed by the CLI but not failing the run under this config.
           'reportOnly': [
             if (!config.failOnLayerViolation)
-              for (final v in analysis.newLayerViolations)
-                'Layer violation: ${at(v.sourceFile, v.line)} '
-                    '(${v.sourceLayer}) imports ${v.targetFile} '
-                    '(${v.targetLayer}). ${v.rule}',
+              for (final v in analysis.newLayerViolations) v.message,
             if (!config.failOnUnusedFiles)
               for (final f in analysis.newUnusedFiles)
                 'Unused file: $f (no entry point reaches it).',
             if (!config.failOnDependencyProblems)
-              for (final d in analysis.newDependencyProblems)
-                'Dependency: ${d.rule}',
+              for (final d in analysis.newDependencyProblems) d.message,
           ],
           'warnings': [...analysis.setupProblems, ...analysis.adviceWarnings],
           'since': ?analysis.since,

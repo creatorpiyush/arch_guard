@@ -1,9 +1,11 @@
 import '../models/config_model.dart';
 import '../models/file_metrics.dart';
+import '../models/problem.dart';
 
 /// A file over a `metrics:` limit.
-class MetricViolation {
+class MetricViolation extends Problem {
   /// Relative path of the file.
+  @override
   final String file;
 
   /// `fan_out` or `fan_in`.
@@ -23,7 +25,18 @@ class MetricViolation {
     required this.limit,
   });
 
+  /// Always `null`: the whole file is over the limit.
+  @override
+  int? get line => null;
+
+  @override
+  String get key => '$file|$metric';
+
+  @override
+  String get message => 'Metric limit: $rule';
+
   /// The broken rule.
+  @override
   String get rule => metric == 'fan_out'
       ? '`$file` imports $value files (max_fan_out: $limit).'
       : '`$file` is imported by $value files (max_fan_in: $limit).';
@@ -35,6 +48,7 @@ class MetricViolation {
             'max_fan_in if it is a deliberate shared core.';
 
   /// JSON form used by the JSON exporter and baseline.
+  @override
   Map<String, dynamic> toJson() => {
     'file': file,
     'metric': metric,

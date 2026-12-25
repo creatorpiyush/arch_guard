@@ -13,9 +13,9 @@ Work test-first: write the failing test in `test/<rule>_test.dart` before the va
 
 1. **Config**: `lib/src/models/config_model.dart`. Parse the new key. Wrong keys or values become `warnings`, never exceptions. Add a test in `test/config_model_test.dart`.
 2. **Schema**: `docs/arch_guard.schema.json`. `test/config_schema_test.dart` checks it against the config keys.
-3. **Validator**: `lib/src/checker/<rule>.dart`. Pure function over the scan/graph. Use `package:path` `p.posix` for keys and output, so paths match on Windows.
+3. **Validator**: `lib/src/checker/<rule>.dart`. Pure function over the scan/graph. Return a class that extends `Problem` (`lib/src/models/problem.dart`), unless the problem is a bare file path or a cycle. Use `package:path` `p.posix` for keys and output, so paths match on Windows.
 4. **Analysis**: `lib/src/analysis/arch_analysis.dart`. Add the field, the `new<Rule>` getter (baseline-filtered), and a line in `failures()`. The CLI exit code and `expectArchitecture()` both derive from `failures()`.
-5. **Baseline**: `lib/src/baseline/baseline.dart`. Add a stable key (`source -> target` style), read/write, and the comparison. Test in `test/baseline_test.dart`.
+5. **Baseline**: `lib/src/baseline/baseline.dart`. The key is `Problem.key` (`source -> target` style). Add read/write, and a `_split` call in `compare()`. Test in `test/baseline_test.dart`.
 6. **Ignore comments**: if the problem sits on an import line, honour `// ignore: arch_guard_lint/<code>` via `lib/src/scanner/ignore_comments.dart`.
 7. **Outputs**:
    - text: `lib/src/cli/analyze_report.dart` (a section, and the kind in `_counts`)

@@ -9,6 +9,7 @@ import '../checker/package_validator.dart';
 import '../checker/pubspec_check.dart';
 import '../checker/workspace_validator.dart';
 import '../models/cycle.dart';
+import '../models/problem.dart';
 
 /// Default baseline file name, resolved relative to the scanned project.
 const defaultBaselineFileName = 'arch_guard_baseline.json';
@@ -79,14 +80,14 @@ class Baseline {
     List<MemberCycle> memberCycles = const [],
   }) => Baseline(
     cycles: cycles.map((c) => c.files.toSet()).toList(),
-    layerViolations: layerViolations.map(violationKey).toSet(),
-    packageViolations: packageViolations.map(packageViolationKey).toSet(),
-    metricViolations: {for (final v in metricViolations) metricKey(v): v.value},
-    workspaceViolations: workspaceViolations.map(workspaceViolationKey).toSet(),
-    moduleViolations: moduleViolations.map(moduleViolationKey).toSet(),
+    layerViolations: layerViolations.map(_keyOf).toSet(),
+    packageViolations: packageViolations.map(_keyOf).toSet(),
+    metricViolations: {for (final v in metricViolations) v.key: v.value},
+    workspaceViolations: workspaceViolations.map(_keyOf).toSet(),
+    moduleViolations: moduleViolations.map(_keyOf).toSet(),
     unusedFiles: unusedFiles.toSet(),
     unlayeredFiles: unlayeredFiles.toSet(),
-    dependencyProblems: {for (final d in dependencyProblems) d.key},
+    dependencyProblems: dependencyProblems.map(_keyOf).toSet(),
     memberCycles: [for (final c in memberCycles) c.members.toSet()],
   );
 
@@ -347,38 +348,29 @@ class Baseline {
       return e.value.length > 1 || current.length < this.cycles[e.key].length;
     }).length;
 
-    final newViolations = <LayerViolation>[];
-    final knownViolations = <LayerViolation>[];
-    final seenViolations = <String>{};
-    for (final violation in layerViolations) {
-      final key = violationKey(violation);
-      if (this.layerViolations.contains(key)) {
-        knownViolations.add(violation);
-        seenViolations.add(key);
-      } else {
-        newViolations.add(violation);
-      }
-    }
+    final layers = _split(layerViolations, this.layerViolations, _keyOf);
+    final packages = _split(packageViolations, this.packageViolations, _keyOf);
+    final workspace = _split(
+      workspaceViolations,
+      this.workspaceViolations,
+      _keyOf,
+    );
+    final modules = _split(moduleViolations, this.moduleViolations, _keyOf);
+    final unused = _split(unusedFiles, this.unusedFiles, (f) => f);
+    final unlayered = _split(unlayeredFiles, this.unlayeredFiles, (f) => f);
+    final dependencies = _split(
+      dependencyProblems,
+      this.dependencyProblems,
+      _keyOf,
+    );
 
-    final newPackages = <PackageViolation>[];
-    final knownPackages = <PackageViolation>[];
-    final seenPackages = <String>{};
-    for (final violation in packageViolations) {
-      final key = packageViolationKey(violation);
-      if (this.packageViolations.contains(key)) {
-        knownPackages.add(violation);
-        seenPackages.add(key);
-      } else {
-        newPackages.add(violation);
-      }
-    }
-
+    // Metrics also compare the value: a file that got worse is new again.
     final newMetrics = <MetricViolation>[];
     final knownMetrics = <MetricViolation>[];
     final seenMetrics = <String>{};
     var improvedMetricCount = 0;
     for (final violation in metricViolations) {
-      final key = metricKey(violation);
+      final key = violation.key;
       seenMetrics.add(key);
       final known = this.metricViolations[key];
       if (known != null && violation.value <= known) {
@@ -389,41 +381,10 @@ class Baseline {
       }
     }
 
-    final newWorkspace = <WorkspaceViolation>[];
-    final knownWorkspace = <WorkspaceViolation>[];
-    final seenWorkspace = <String>{};
-    for (final violation in workspaceViolations) {
-      final key = workspaceViolationKey(violation);
-      if (this.workspaceViolations.contains(key)) {
-        knownWorkspace.add(violation);
-        seenWorkspace.add(key);
-      } else {
-        newWorkspace.add(violation);
-      }
-    }
-
-    final newModules = <ModuleViolation>[];
-    final knownModules = <ModuleViolation>[];
-    final seenModules = <String>{};
-    for (final violation in moduleViolations) {
-      final key = moduleViolationKey(violation);
-      if (this.moduleViolations.contains(key)) {
-        knownModules.add(violation);
-        seenModules.add(key);
-      } else {
-        newModules.add(violation);
-      }
-    }
-
-    final checkedUnused = unusedFiles ?? const <String>[];
-    final checkedUnlayered = unlayeredFiles ?? const <String>[];
-    final checkedDependencies = dependencyProblems ?? const [];
     return BaselineComparison(
       newCycles: newCycles,
       knownCycles: knownCycles,
       newCycleReasons: newCycleReasons,
-      newViolations: newViolations,
-      knownViolations: knownViolations,
       // A baseline cycle swallowed by a bigger new one still loops: not fixed.
       fixedCycleCount: [
         for (var i = 0; i < this.cycles.length; i++)
@@ -435,65 +396,33 @@ class Baseline {
       ].length,
       shrunkCycleCount: shrunkCycleCount,
       improvedMetricCount: improvedMetricCount,
-      fixedViolationCount: this.layerViolations
-          .difference(seenViolations)
-          .length,
-      newPackageViolations: newPackages,
-      knownPackageViolations: knownPackages,
-      fixedPackageViolationCount: this.packageViolations
-          .difference(seenPackages)
-          .length,
+      newViolations: layers.added,
+      knownViolations: layers.known,
+      fixedViolationCount: layers.fixed,
+      newPackageViolations: packages.added,
+      knownPackageViolations: packages.known,
+      fixedPackageViolationCount: packages.fixed,
       newMetricViolations: newMetrics,
       knownMetricViolations: knownMetrics,
       fixedMetricViolationCount: this.metricViolations.keys
           .toSet()
           .difference(seenMetrics)
           .length,
-      newWorkspaceViolations: newWorkspace,
-      knownWorkspaceViolations: knownWorkspace,
-      fixedWorkspaceViolationCount: this.workspaceViolations
-          .difference(seenWorkspace)
-          .length,
-      newModuleViolations: newModules,
-      knownModuleViolations: knownModules,
-      fixedModuleViolationCount: this.moduleViolations
-          .difference(seenModules)
-          .length,
-      newUnusedFiles: [
-        for (final f in checkedUnused)
-          if (!this.unusedFiles.contains(f)) f,
-      ],
-      knownUnusedFiles: [
-        for (final f in checkedUnused)
-          if (this.unusedFiles.contains(f)) f,
-      ],
-      fixedUnusedFileCount: unusedFiles == null
-          ? 0
-          : this.unusedFiles.difference(unusedFiles.toSet()).length,
-      newUnlayeredFiles: [
-        for (final f in checkedUnlayered)
-          if (!this.unlayeredFiles.contains(f)) f,
-      ],
-      knownUnlayeredFiles: [
-        for (final f in checkedUnlayered)
-          if (this.unlayeredFiles.contains(f)) f,
-      ],
-      fixedUnlayeredFileCount: unlayeredFiles == null
-          ? 0
-          : this.unlayeredFiles.difference(unlayeredFiles.toSet()).length,
-      newDependencyProblems: [
-        for (final d in checkedDependencies)
-          if (!this.dependencyProblems.contains(d.key)) d,
-      ],
-      knownDependencyProblems: [
-        for (final d in checkedDependencies)
-          if (this.dependencyProblems.contains(d.key)) d,
-      ],
-      fixedDependencyProblemCount: dependencyProblems == null
-          ? 0
-          : this.dependencyProblems.difference({
-              for (final d in dependencyProblems) d.key,
-            }).length,
+      newWorkspaceViolations: workspace.added,
+      knownWorkspaceViolations: workspace.known,
+      fixedWorkspaceViolationCount: workspace.fixed,
+      newModuleViolations: modules.added,
+      knownModuleViolations: modules.known,
+      fixedModuleViolationCount: modules.fixed,
+      newUnusedFiles: unused.added,
+      knownUnusedFiles: unused.known,
+      fixedUnusedFileCount: unused.fixed,
+      newUnlayeredFiles: unlayered.added,
+      knownUnlayeredFiles: unlayered.known,
+      fixedUnlayeredFileCount: unlayered.fixed,
+      newDependencyProblems: dependencies.added,
+      knownDependencyProblems: dependencies.known,
+      fixedDependencyProblemCount: dependencies.fixed,
       newMemberCycles: [
         for (final c in memberCycles)
           if (!knownMembers(c)) c,
@@ -512,6 +441,23 @@ class Baseline {
                 !memberCycles.any((c) => known.containsAll(c.members)),
           )
           .length,
+    );
+  }
+
+  /// Splits [current] by whether its key is in [baseline], and counts the
+  /// baseline keys that no longer occur. A `null` [current] was not checked,
+  /// so nothing counts as fixed.
+  static ({List<T> added, List<T> known, int fixed}) _split<T>(
+    List<T>? current,
+    Set<String> baseline,
+    String Function(T) keyOf,
+  ) {
+    if (current == null) return (added: [], known: [], fixed: 0);
+    bool isKnown(T item) => baseline.contains(keyOf(item));
+    return (
+      added: [...current.where((item) => !isKnown(item))],
+      known: [...current.where(isKnown)],
+      fixed: baseline.difference(current.map(keyOf).toSet()).length,
     );
   }
 
@@ -534,25 +480,23 @@ class Baseline {
   }
 
   /// Stable identity of a layer violation, independent of layer names and lines.
-  static String violationKey(LayerViolation v) =>
-      _key(v.sourceFile, v.targetFile);
+  static String violationKey(LayerViolation v) => v.key;
 
   /// Stable identity of a forbidden-package import: file and package.
-  static String packageViolationKey(PackageViolation v) =>
-      _key(v.sourceFile, v.package);
+  static String packageViolationKey(PackageViolation v) => v.key;
 
   /// Identity of a metric violation: `file|metric` (the value is compared
   /// separately, so a file that gets worse is new again).
-  static String metricKey(MetricViolation v) => '${v.file}|${v.metric}';
+  static String metricKey(MetricViolation v) => v.key;
 
   /// Stable identity of a workspace rule violation: importing and imported file.
-  static String workspaceViolationKey(WorkspaceViolation v) =>
-      _key(v.sourceFile, v.targetFile);
+  static String workspaceViolationKey(WorkspaceViolation v) => v.key;
 
   /// Stable identity of a module boundary violation: importing and imported
   /// file.
-  static String moduleViolationKey(ModuleViolation v) =>
-      _key(v.sourceFile, v.targetFile);
+  static String moduleViolationKey(ModuleViolation v) => v.key;
+
+  static String _keyOf(Problem p) => p.key;
 
   static const _separator = ' -> ';
 

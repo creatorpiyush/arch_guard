@@ -3,9 +3,10 @@ import 'package:path/path.dart' as p;
 import '../models/config_model.dart';
 import '../models/scan_result.dart';
 import '../scanner/ignore_comments.dart';
+import '../models/problem.dart';
 
 /// Violation record for Clean Architecture layer rule checking.
-class LayerViolation {
+class LayerViolation extends Problem {
   /// Path of the importing file.
   final String sourceFile;
 
@@ -19,6 +20,7 @@ class LayerViolation {
   final String targetLayer;
 
   /// 1-based line of the offending directive in [sourceFile], if known.
+  @override
   final int? line;
 
   /// Layers that [sourceLayer] is allowed to import (the rule that was broken).
@@ -39,7 +41,19 @@ class LayerViolation {
     this.via = const [],
   });
 
+  @override
+  String get file => sourceFile;
+
+  @override
+  String get key => '$sourceFile -> $targetFile';
+
+  @override
+  String get message =>
+      'Layer violation: $location ($sourceLayer) imports $targetFile '
+      '($targetLayer). $rule';
+
   /// The broken rule, e.g. "`presentation` may only import `domain`, `core`."
+  @override
   String get rule => allowedImports.isEmpty
       ? '`$sourceLayer` may not import other layers.'
       : '`$sourceLayer` may only import '
@@ -53,6 +67,7 @@ class LayerViolation {
       'the `allowed_imports` of `$sourceLayer`.';
 
   /// JSON form used by the JSON exporter and the baseline.
+  @override
   Map<String, dynamic> toJson() => {
     'sourceFile': sourceFile,
     'targetFile': targetFile,

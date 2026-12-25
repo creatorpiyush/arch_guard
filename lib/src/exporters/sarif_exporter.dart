@@ -9,6 +9,7 @@ import '../checker/package_validator.dart';
 import '../checker/pubspec_check.dart';
 import '../checker/workspace_validator.dart';
 import '../models/cycle.dart';
+import '../models/problem.dart';
 import '../models/scan_result.dart';
 import '../version.dart';
 import '../analysis/arch_analysis.dart';
@@ -128,126 +129,118 @@ class SarifExporter {
           'message': ?(message == null ? null : {'text': message}),
         };
 
-    String? state(bool isNew) =>
-        baseline == null ? null : (isNew ? 'new' : 'unchanged');
-
     final results = <Map<String, dynamic>>[];
+    void add(
+      String ruleId, {
+      bool fails = true,
+      required String text,
+      required Map<String, dynamic> at,
+      List<Map<String, dynamic>> related = const [],
+      required String key,
+      required bool isNew,
+    }) => results.add({
+      'ruleId': ruleId,
+      'level': fails ? 'error' : 'warning',
+      'message': {'text': text},
+      'locations': [at],
+      if (related.isNotEmpty) 'relatedLocations': related,
+      'partialFingerprints': {'archGuard/v1': '$ruleId:$key'},
+      if (baseline != null) 'baselineState': isNew ? 'new' : 'unchanged',
+    });
+    void addProblem(
+      String ruleId,
+      Problem v, {
+      bool fails = true,
+      required String text,
+      required bool isNew,
+    }) => add(
+      ruleId,
+      fails: fails,
+      text: text,
+      at: location(v.file, line: v.line),
+      key: v.key,
+      isNew: isNew,
+    );
 
     for (final v in layerViolations) {
-      results.add({
-        'ruleId': layerViolationRule,
-        'level': failOnLayerViolation ? 'error' : 'warning',
-        'message': {
-          'text':
-              '`${v.sourceFile}` (layer `${v.sourceLayer}`) imports '
-              '`${v.targetFile}` (layer `${v.targetLayer}`)${v.viaSuffix}. '
-              '${v.rule} ${v.suggestion}',
-        },
-        'locations': [location(v.sourceFile, line: v.line)],
-        'partialFingerprints': {
-          'archGuard/v1': '$layerViolationRule:${Baseline.violationKey(v)}',
-        },
-        'baselineState': ?state(baseline?.isNewViolation(v) ?? true),
-      });
+      addProblem(
+        layerViolationRule,
+        v,
+        fails: failOnLayerViolation,
+        text:
+            '`${v.sourceFile}` (layer `${v.sourceLayer}`) imports '
+            '`${v.targetFile}` (layer `${v.targetLayer}`)${v.viaSuffix}. '
+            '${v.rule} ${v.suggestion}',
+        isNew: baseline?.isNewViolation(v) ?? true,
+      );
     }
 
     for (final v in packageViolations) {
-      results.add({
-        'ruleId': forbiddenPackageRule,
-        'level': 'error',
-        'message': {
-          'text':
-              '`${v.sourceFile}` imports `${v.uri}`. ${v.rule} ${v.suggestion}',
-        },
-        'locations': [location(v.sourceFile, line: v.line)],
-        'partialFingerprints': {
-          'archGuard/v1':
-              '$forbiddenPackageRule:${Baseline.packageViolationKey(v)}',
-        },
-        'baselineState': ?state(baseline?.isNewPackageViolation(v) ?? true),
-      });
+      addProblem(
+        forbiddenPackageRule,
+        v,
+        text: '`${v.sourceFile}` imports `${v.uri}`. ${v.rule} ${v.suggestion}',
+        isNew: baseline?.isNewPackageViolation(v) ?? true,
+      );
     }
 
     for (final v in metricViolations) {
-      results.add({
-        'ruleId': metricLimitRule,
-        'level': 'error',
-        'message': {'text': '${v.rule} ${v.suggestion}'},
-        'locations': [location(v.file)],
-        'partialFingerprints': {
-          'archGuard/v1': '$metricLimitRule:${Baseline.metricKey(v)}',
-        },
-        'baselineState': ?state(baseline?.isNewMetricViolation(v) ?? true),
-      });
+      addProblem(
+        metricLimitRule,
+        v,
+        text: '${v.rule} ${v.suggestion}',
+        isNew: baseline?.isNewMetricViolation(v) ?? true,
+      );
     }
 
     for (final v in workspaceViolations) {
-      results.add({
-        'ruleId': workspaceDependencyRule,
-        'level': 'error',
-        'message': {
-          'text':
-              '`${v.sourceFile}` (`${v.sourcePackage}`) imports '
-              '`${v.targetFile}` (`${v.targetPackage}`). ${v.rule} '
-              '${v.suggestion}',
-        },
-        'locations': [location(v.sourceFile, line: v.line)],
-        'partialFingerprints': {
-          'archGuard/v1':
-              '$workspaceDependencyRule:${Baseline.workspaceViolationKey(v)}',
-        },
-        'baselineState': ?state(baseline?.isNewWorkspaceViolation(v) ?? true),
-      });
+      addProblem(
+        workspaceDependencyRule,
+        v,
+        text:
+            '`${v.sourceFile}` (`${v.sourcePackage}`) imports '
+            '`${v.targetFile}` (`${v.targetPackage}`). ${v.rule} '
+            '${v.suggestion}',
+        isNew: baseline?.isNewWorkspaceViolation(v) ?? true,
+      );
     }
 
     for (final v in moduleViolations) {
-      results.add({
-        'ruleId': moduleViolationRule,
-        'level': 'error',
-        'message': {
-          'text':
-              '`${v.sourceFile}` (module `${v.sourceModule}`) imports '
-              '`${v.targetFile}` (module `${v.targetModule}`). ${v.rule} '
-              '${v.suggestion}',
-        },
-        'locations': [location(v.sourceFile, line: v.line)],
-        'partialFingerprints': {
-          'archGuard/v1':
-              '$moduleViolationRule:${Baseline.moduleViolationKey(v)}',
-        },
-        'baselineState': ?state(baseline?.isNewModuleViolation(v) ?? true),
-      });
+      addProblem(
+        moduleViolationRule,
+        v,
+        text:
+            '`${v.sourceFile}` (module `${v.sourceModule}`) imports '
+            '`${v.targetFile}` (module `${v.targetModule}`). ${v.rule} '
+            '${v.suggestion}',
+        isNew: baseline?.isNewModuleViolation(v) ?? true,
+      );
     }
 
     for (final c in memberCycles) {
       final first = c.imports.first;
-      results.add({
-        'ruleId': memberCycleRule,
-        'level': failOnCycle ? 'error' : 'warning',
-        'message': {
-          'text':
-              'Workspace members depend on each other in a loop: '
-              '${c.chain.join(' → ')}. Move the shared code into a lower '
-              'member, or invert one direction.',
-        },
-        'locations': [location(first.from, line: first.line)],
-        if (c.imports.length > 1)
-          'relatedLocations': [
-            for (var i = 1; i < c.imports.length; i++)
-              {
-                'id': i,
-                ...location(
-                  c.imports[i].from,
-                  line: c.imports[i].line,
-                  message: 'imports ${c.imports[i].to}',
-                ),
-              },
-          ],
-        'partialFingerprints': {
-          'archGuard/v1': '$memberCycleRule:${c.members.join('|')}',
-        },
-        'baselineState': ?state(baseline?.isNewMemberCycle(c) ?? true),
-      });
+      add(
+        memberCycleRule,
+        fails: failOnCycle,
+        text:
+            'Workspace members depend on each other in a loop: '
+            '${c.chain.join(' → ')}. Move the shared code into a lower '
+            'member, or invert one direction.',
+        at: location(first.from, line: first.line),
+        related: [
+          for (final (i, import) in c.imports.indexed.skip(1))
+            {
+              'id': i,
+              ...location(
+                import.from,
+                line: import.line,
+                message: 'imports ${import.to}',
+              ),
+            },
+        ],
+        key: c.members.join('|'),
+        isNew: baseline?.isNewMemberCycle(c) ?? true,
+      );
     }
 
     for (final cycle in cycles) {
@@ -270,99 +263,76 @@ class SarifExporter {
       final id = cycle.scc?.id;
       final hint = cycle.scc?.suggestedBreak;
       final others = [...?cycle.scc?.suggestedCuts.skip(1)];
-      results.add({
-        'ruleId': circularDependencyRule,
-        'level': failOnCycle ? 'error' : 'warning',
-        'message': {
-          'text':
-              'Circular dependency (${id != null ? 'SCC #$id, ' : ''}'
-              '${cycle.files.length} files): ${chain.join(' → ')}'
-              '${cycle.platformNote}'
-              '${hint == null ? '' : '. Suggested fix: remove ${hint.describe()}'}'
-              '${others.isEmpty ? '' : '. To break the whole cycle, also remove ${others.take(10).map((o) => o.importText).join(', ')}'
-                        '${others.length > 10 ? ' and ${others.length - 10} more' : ''}'}',
-        },
-        'locations': [
-          location(first, line: next == null ? null : lineOf['$first\n$next']),
-        ],
-        if (related.isNotEmpty) 'relatedLocations': related,
-        'partialFingerprints': {
-          'archGuard/v1':
-              '$circularDependencyRule:${(cycle.files.toList()..sort()).join('|')}',
-        },
-        'baselineState': ?state(baseline?.isNewCycle(cycle) ?? true),
-      });
+      add(
+        circularDependencyRule,
+        fails: failOnCycle,
+        text:
+            'Circular dependency (${id != null ? 'SCC #$id, ' : ''}'
+            '${cycle.files.length} files): ${chain.join(' → ')}'
+            '${cycle.platformNote}'
+            '${hint == null ? '' : '. Suggested fix: remove ${hint.describe()}'}'
+            '${others.isEmpty ? '' : '. To break the whole cycle, also remove ${others.take(10).map((o) => o.importText).join(', ')}'
+                      '${others.length > 10 ? ' and ${others.length - 10} more' : ''}'}',
+        at: location(
+          first,
+          line: next == null ? null : lineOf['$first\n$next'],
+        ),
+        related: related,
+        key: (cycle.files.toList()..sort()).join('|'),
+        isNew: baseline?.isNewCycle(cycle) ?? true,
+      );
     }
 
     for (final cycle in oversizedCycles) {
       final hub = cycle.scc?.hubFile ?? cycle.files.first;
-      results.add({
-        'ruleId': sccSizeLimitRule,
-        'level': 'error',
-        'message': {
-          'text':
-              'Circular dependency group has ${cycle.files.length} files, '
-              'more than max_scc_size ($maxSccSize). Hub file: $hub',
-        },
-        'locations': [location(hub)],
-        'partialFingerprints': {
-          'archGuard/v1':
-              '$sccSizeLimitRule:${(cycle.files.toList()..sort()).join('|')}',
-        },
-        'baselineState': ?state(baseline?.isNewCycle(cycle) ?? true),
-      });
+      add(
+        sccSizeLimitRule,
+        text:
+            'Circular dependency group has ${cycle.files.length} files, '
+            'more than max_scc_size ($maxSccSize). Hub file: $hub',
+        at: location(hub),
+        key: (cycle.files.toList()..sort()).join('|'),
+        isNew: baseline?.isNewCycle(cycle) ?? true,
+      );
     }
 
     for (final file in unusedFiles) {
-      results.add({
-        'ruleId': unusedFileRule,
-        'level': failOnUnusedFiles ? 'error' : 'warning',
-        'message': {
-          'text':
-              '`$file` is not imported by any entry point, directly or '
-              'indirectly. Delete it, or add the file that uses it under '
-              '`unused_files: entry_points`.',
-        },
-        'locations': [location(file)],
-        'partialFingerprints': {'archGuard/v1': '$unusedFileRule:$file'},
-        'baselineState': ?state(
-          !(baseline?.knownUnusedFiles.contains(file) ?? false),
-        ),
-      });
+      add(
+        unusedFileRule,
+        fails: failOnUnusedFiles,
+        text:
+            '`$file` is not imported by any entry point, directly or '
+            'indirectly. Delete it, or add the file that uses it under '
+            '`unused_files: entry_points`.',
+        at: location(file),
+        key: file,
+        isNew: !(baseline?.knownUnusedFiles.contains(file) ?? false),
+      );
     }
 
     for (final file in unlayeredFiles) {
-      results.add({
-        'ruleId': unlayeredFileRule,
-        'level': 'error',
-        'message': {
-          'text':
-              '`$file` belongs to no layer, so it is not checked for layer '
-              'violations. '
-              'Move it into a layer, or add a layer whose `patterns` cover it.',
-        },
-        'locations': [location(file)],
-        'partialFingerprints': {'archGuard/v1': '$unlayeredFileRule:$file'},
-        'baselineState': ?state(
-          !(baseline?.knownUnlayeredFiles.contains(file) ?? false),
-        ),
-      });
+      add(
+        unlayeredFileRule,
+        text:
+            '`$file` belongs to no layer, so it is not checked for layer '
+            'violations. '
+            'Move it into a layer, or add a layer whose `patterns` cover it.',
+        at: location(file),
+        key: file,
+        isNew: !(baseline?.knownUnlayeredFiles.contains(file) ?? false),
+      );
     }
 
     for (final d in dependencyProblems) {
-      results.add({
-        'ruleId': dependencyProblemRule,
-        'level': failOnDependencyProblems ? 'error' : 'warning',
-        'message': {'text': d.rule},
-        'locations': [location(d.pubspecPath, line: d.line)],
-        'partialFingerprints': {
-          'archGuard/v1': '$dependencyProblemRule:${d.key}',
-        },
-        'baselineState': ?state(
-          !(baseline?.knownDependencyProblems.any((k) => k.key == d.key) ??
-              false),
-        ),
-      });
+      addProblem(
+        dependencyProblemRule,
+        d,
+        fails: failOnDependencyProblems,
+        text: d.rule,
+        isNew:
+            !(baseline?.knownDependencyProblems.any((k) => k.key == d.key) ??
+                false),
+      );
     }
 
     final log = {

@@ -47,6 +47,7 @@ export 'src/models/cycle.dart';
 export 'src/models/file_metrics.dart';
 export 'src/models/file_node.dart';
 export 'src/models/layer_presets.dart';
+export 'src/models/problem.dart';
 export 'src/models/scan_result.dart';
 export 'src/models/scc_component.dart';
 export 'src/models/workspace_package.dart';
