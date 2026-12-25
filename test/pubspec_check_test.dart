@@ -288,6 +288,10 @@ flutter:
       write('pubspec.yaml', 'name: app\n');
       final fixed = await ArchAnalysis.run(projectPath: dir.path);
       expect(fixed.baseline!.fixedDependencyProblemCount, 1);
+      expect(
+        MarkdownExporter.fromAnalysis(fixed),
+        contains('1 unused or misplaced dependency from the baseline'),
+      );
     });
 
     test('--since keeps only problems in changed packages', () async {
