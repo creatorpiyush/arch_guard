@@ -1,3 +1,8 @@
+# Unreleased
+
+- **New: moving or renaming a file no longer turns its known problems into new ones.** The baseline lists problems by path, so a refactor that only moved files failed the run until you updated the baseline. When a file in the baseline is gone, arch_guard now asks git where it moved, also for moves you have not committed yet, and compares under the new path. The report says how many files moved; run `--update-baseline` to record the new paths. In CI this needs the full history (`fetch-depth: 0`); a shallow clone gets a warning. Library: `Baseline.withRenames`, `Baseline.files`, `BaselineComparison.movedFileCount`, `BaselineComparison.hasNewProblems`, `GitChanges.movedSince`, `GitChanges.isShallow`. `BaselineComparison.improvements` now also lists moved files; use `shrunkCycleCount` and `improvedMetricCount` for problems that got smaller.
+- **Fix: `--since` in a git hook of a linked worktree reported files that had not changed.** This happened when the project is in a subfolder of the repository.
+
 # 1.33.0
 
 - **New: every import to remove to break a big cycle.** When no single import breaks a cycle, the report named only the one that shrinks it most. It now also lists the others to remove so that no cycle is left. The text, Markdown and SARIF reports show the first 10 others; JSON has every import in `scc.suggestedCuts`. The text and JSON reports also say how large the largest cycle still is after each one. Library: `CycleBreaker.suggestAll`, `SccComponent.suggestedCuts`, `CycleBreak.importText`.

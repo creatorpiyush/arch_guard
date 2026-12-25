@@ -536,19 +536,7 @@ Future<int> runAnalyze(
       comparison.fixedUnlayeredFileCount,
     );
     out.writeln('  Known (ignored): ${known.join(', ')}');
-    final newColor =
-        newCycles.isEmpty &&
-            newViolations.isEmpty &&
-            newPackageViolations.isEmpty &&
-            newMetricViolations.isEmpty &&
-            newWorkspaceViolations.isEmpty &&
-            newModuleViolations.isEmpty &&
-            analysis.newUnusedFiles.isEmpty &&
-            newDependencyProblems.isEmpty &&
-            newMemberCycles.isEmpty &&
-            newUnlayeredFiles.isEmpty
-        ? cGreen
-        : cRed;
+    final newColor = comparison.hasNewProblems ? cRed : cGreen;
     out.writeln('  New:             $newColor${added.join(', ')}$cReset');
     for (final cycle in newCycles) {
       final id = cycle.scc?.id;

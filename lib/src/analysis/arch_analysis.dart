@@ -486,7 +486,31 @@ class ArchAnalysis {
     final absBaseline = p.isAbsolute(baselinePath)
         ? baselinePath
         : p.join(root, baselinePath);
-    final baseline = useBaseline ? Baseline.load(absBaseline) : null;
+    var baseline = useBaseline ? Baseline.load(absBaseline) : null;
+    // Only a file that is gone can have moved: skip git in every other run.
+    final gone = {
+      for (final f in baseline?.files ?? const <String>{})
+        if (!scan.files.containsKey(f) &&
+            // Scanned names are exact; `existsSync` ignores case on macOS
+            // and Windows, and would miss a.dart -> A.dart.
+            (f.endsWith('.dart') || !File(p.join(root, f)).existsSync()))
+          f,
+    };
+    var shallow = false;
+    if (gone.isNotEmpty) {
+      try {
+        final all = GitChanges.movedSince(absBaseline, projectRoot: root);
+        final moved = {for (final f in gone) f: ?all[f]};
+        baseline = baseline!.withRenames(moved);
+        shallow =
+            moved.length < gone.length &&
+            GitChanges.isShallow(projectRoot: root);
+        gone.retainAll(moved.keys);
+      } on GitException {
+        gone.clear(); // No git: a moved file's problems count as new.
+      }
+    }
+    final movedFileCount = gone.length;
 
     final oversized = maxScc == null
         ? const <Cycle>[]
@@ -509,6 +533,13 @@ class ArchAnalysis {
       dependencyProblems: pubspecCheck?.problems,
       memberCycles: memberCycles,
     );
+    if (shallow && comparison!.hasNewProblems) {
+      advice.add(
+        'Files in the baseline are gone, and this shallow git clone cannot '
+        'tell whether they moved. If problems of moved files show up as new, '
+        'fetch the full history (actions/checkout `fetch-depth: 0`).',
+      );
+    }
 
     // Without --since every predicate is true; with it, keep only problems
     // whose importing file (or re-exporting barrel, or for cycles any member)
@@ -618,6 +649,7 @@ class ArchAnalysis {
               fixedCycleCount: comparison.fixedCycleCount,
               shrunkCycleCount: comparison.shrunkCycleCount,
               improvedMetricCount: comparison.improvedMetricCount,
+              movedFileCount: movedFileCount,
               fixedViolationCount: comparison.fixedViolationCount,
               fixedPackageViolationCount: comparison.fixedPackageViolationCount,
               fixedMetricViolationCount: comparison.fixedMetricViolationCount,

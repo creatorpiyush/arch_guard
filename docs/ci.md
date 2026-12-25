@@ -160,6 +160,9 @@ How later runs compare against the baseline:
   - Each new cycle says why it is new, e.g. `Why new: grew from a known 3-file cycle, adding lib/d.dart`, `merges 2 known cycles`, or `none of its files is in a baseline cycle`.
 - An **unused file** is known if its path is listed. One that is used again or deleted counts as fixed.
 - A **file in no layer** is known if its path is listed. One that gets a layer or is deleted counts as fixed.
+- A **moved or renamed file** keeps its known problems. When a file in the baseline is gone, arch_guard asks git where it went since the last commit that changed the baseline, including moves you have not committed yet. The run says how many files moved; run `--update-baseline` to record the new paths.
+  - This needs git and the baseline committed. In CI, check out with full history (`fetch-depth: 0`): a shallow clone cannot see the move, so the problems count as new and the run prints a warning.
+  - git sees a move when at least half of the file stayed the same. A file that was moved and mostly rewritten counts as new. In the same way, a deleted file and a very similar new one can count as a move.
 - When baseline entries disappear, the run says so. Run `--update-baseline` again to lock in the improvement so the problems cannot come back.
 - The run also says when a known problem got smaller without going away: a cycle group that lost files or split, or a metric value that dropped. Update the baseline to lock that in too. Otherwise a saved `{a, b, c}` still accepts `c` coming back after you shrank the group to `{a, b}`.
 - Updating is always manual. "No regression" means no worse than the saved baseline file, not than the last passing run.

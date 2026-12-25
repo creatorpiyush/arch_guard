@@ -254,6 +254,49 @@ class Baseline {
     );
   }
 
+  /// Project-relative paths of every file named in this baseline.
+  Set<String> get files => {
+    for (final c in cycles) ...c,
+    for (final set in [layerViolations, workspaceViolations, moduleViolations])
+      for (final key in set) ...key.split(_separator),
+    for (final key in packageViolations) key.split(_separator).first,
+    for (final key in metricViolations.keys)
+      key.substring(0, key.lastIndexOf('|')),
+    ...unusedFiles,
+    ...unlayeredFiles,
+    for (final key in dependencyProblems) key.split(': ').first,
+  };
+
+  /// This baseline with moved files under their new path. [renames] maps old
+  /// to new project-relative paths.
+  Baseline withRenames(Map<String, String> renames) {
+    String path(String f) => renames[f] ?? f;
+    Set<String> pairs(Set<String> keys) => {
+      for (final key in keys) key.split(_separator).map(path).join(_separator),
+    };
+    return Baseline(
+      cycles: [for (final c in cycles) c.map(path).toSet()],
+      layerViolations: pairs(layerViolations),
+      // The second half is a package, never a renamed path.
+      packageViolations: pairs(packageViolations),
+      metricViolations: {
+        for (final MapEntry(:key, :value) in metricViolations.entries)
+          '${path(key.substring(0, key.lastIndexOf('|')))}'
+                  '${key.substring(key.lastIndexOf('|'))}':
+              value,
+      },
+      workspaceViolations: pairs(workspaceViolations),
+      moduleViolations: pairs(moduleViolations),
+      unusedFiles: unusedFiles.map(path).toSet(),
+      unlayeredFiles: unlayeredFiles.map(path).toSet(),
+      dependencyProblems: {
+        for (final key in dependencyProblems)
+          key.replaceFirst(key.split(': ').first, path(key.split(': ').first)),
+      },
+      memberCycles: memberCycles,
+    );
+  }
+
   /// Splits current problems into new and already-known ones.
   ///
   /// A cycle is known when all of its files sit inside one baseline cycle, so
@@ -543,6 +586,10 @@ class BaselineComparison {
   /// the baseline would stop the removed files from coming back.
   final int shrunkCycleCount;
 
+  /// Files in the baseline that git shows as moved or renamed since it was
+  /// written. Their problems were compared under the new path.
+  final int movedFileCount;
+
   /// Baseline layer violations that no longer occur.
   final int fixedViolationCount;
 
@@ -631,6 +678,7 @@ class BaselineComparison {
     this.fixedCycleCount = 0,
     this.shrunkCycleCount = 0,
     this.improvedMetricCount = 0,
+    this.movedFileCount = 0,
     this.fixedViolationCount = 0,
     this.newPackageViolations = const [],
     this.knownPackageViolations = const [],
@@ -685,11 +733,25 @@ class BaselineComparison {
     newMemberCycles: memberCycles,
   );
 
-  /// Known problems that got smaller without going away, e.g.
+  /// Whether any problem is not in the baseline.
+  bool get hasNewProblems =>
+      newCycles.isNotEmpty ||
+      newViolations.isNotEmpty ||
+      newPackageViolations.isNotEmpty ||
+      newMetricViolations.isNotEmpty ||
+      newWorkspaceViolations.isNotEmpty ||
+      newModuleViolations.isNotEmpty ||
+      newUnusedFiles.isNotEmpty ||
+      newUnlayeredFiles.isNotEmpty ||
+      newDependencyProblems.isNotEmpty ||
+      newMemberCycles.isNotEmpty;
+
+  /// What changed about known problems without fixing them, e.g.
   /// `1 cycle group(s) shrank`. Updating the baseline locks these in.
   List<String> get improvements => [
     if (shrunkCycleCount > 0) '$shrunkCycleCount cycle group(s) shrank',
     if (improvedMetricCount > 0) '$improvedMetricCount metric value(s) dropped',
+    if (movedFileCount > 0) '$movedFileCount file(s) moved',
   ];
 
   /// Whether [cycle] is new relative to the baseline.
