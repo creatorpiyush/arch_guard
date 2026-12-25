@@ -473,6 +473,7 @@ class MarkdownExporter {
             baseline.fixedModuleViolationCount > 0 ||
             baseline.fixedMemberCycleCount > 0 ||
             baseline.fixedUnusedFileCount > 0 ||
+            baseline.fixedDependencyProblemCount > 0 ||
             baseline.fixedUnlayeredFileCount > 0)) {
       final fixed = _andJoin([
         '${baseline.fixedCycleCount} cycle group(s)',
@@ -490,6 +491,9 @@ class MarkdownExporter {
           '${baseline.fixedMemberCycleCount} workspace member cycle(s)',
         if (baseline.fixedUnusedFileCount > 0)
           '${baseline.fixedUnusedFileCount} unused file(s)',
+        if (baseline.fixedDependencyProblemCount > 0)
+          '${baseline.fixedDependencyProblemCount} unused or misplaced '
+              'dependenc${baseline.fixedDependencyProblemCount == 1 ? 'y' : 'ies'}',
         if (baseline.fixedUnlayeredFileCount > 0)
           '${baseline.fixedUnlayeredFileCount} file(s) in no layer',
       ]);
