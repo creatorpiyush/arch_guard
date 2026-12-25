@@ -81,7 +81,7 @@ For a module violation, import the other module's public file (its barrel) inste
 Suggested fix: remove lib/screens/home.dart:1 -> lib/widgets/nav.dart (breaks the cycle)
 ```
 
-For a cycle, start with the import named on the `Suggested fix:` line. Move the code both files need into a third file, or invert the dependency. Never just delete the import and leave the code broken.
+For a cycle, start with the import named on the `Suggested fix:` line. When one import is not enough, the lines under `To break the whole cycle, also remove` list the others; fix them in that order. Move the code both files need into a third file, or invert the dependency. Never just delete the import and leave the code broken.
 
 For a `WORKSPACE MEMBER CYCLES` entry (`cart -> checkout -> cart`), each listed line is one import from a member into the next. Move the code both members need into a lower member, or put an interface in one member and its implementation in the other, then suggest `workspace_rules` to keep the direction.
 

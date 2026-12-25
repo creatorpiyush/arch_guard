@@ -331,9 +331,16 @@ class MarkdownExporter {
                       : hint.remainingLargestCycle < hint.groupSize
                       ? ' (shrinks it to ${hint.remainingLargestCycle} files)'
                       : ' (a start; no single import shrinks this group)'}.';
+        final others = [...?c.scc?.suggestedCuts.skip(1)];
+        final more = others.isEmpty
+            ? ''
+            : ' To break the whole cycle, also remove '
+                  '${others.take(10).map((o) => '`${o.from}'
+                      '${o.line != null ? ':${o.line}' : ''}` → `${o.to}`').join(', ')}'
+                  '${others.length > 10 ? ' and ${others.length - 10} more' : ''}.';
         final reason = comparison.newCycleReasons[c];
         return '- ${id != null ? '**Cycle $id** ' : ''}(${c.files.length} files): '
-            '$chain${c.platformNote}$fix${reason == null ? '' : ' Why new: $reason.'}';
+            '$chain${c.platformNote}$fix$more${reason == null ? '' : ' Why new: $reason.'}';
       });
       b.writeln();
     }

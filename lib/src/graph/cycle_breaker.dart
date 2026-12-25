@@ -13,10 +13,12 @@ class CycleBreak {
   /// 1-based line of the import in [from], if known.
   final int? line;
 
-  /// Number of files in the group before the import is removed.
+  /// Number of files in the group before the import is removed. In
+  /// [CycleBreaker.suggestAll], files in the largest cycle at that point.
   final int groupSize;
 
   /// Files in the largest cycle left after removal; `0` when none is left.
+  /// In [CycleBreaker.suggestAll], after this and all earlier cuts.
   final int remainingLargestCycle;
 
   /// Creates a hint.
@@ -31,9 +33,12 @@ class CycleBreak {
   /// Whether removing the import leaves no cycle among the group's files.
   bool get breaksCycle => remainingLargestCycle == 0;
 
+  /// The import, e.g. `lib/a.dart:3 -> lib/b.dart`.
+  String get importText => '$from${line != null ? ':$line' : ''} -> $to';
+
   /// E.g. `lib/a.dart:3 -> lib/b.dart (breaks the cycle)`.
   String describe() =>
-      '$from${line != null ? ':$line' : ''} -> $to '
+      '$importText '
       '(${breaksCycle
           ? 'breaks the cycle'
           : remainingLargestCycle < groupSize
@@ -60,51 +65,15 @@ class CycleBreaker {
     required List<GraphEdge> edges,
     int maxEdges = 2000,
   }) {
-    final fileSet = files.toSet();
-    final internal = <GraphEdge>[
-      for (final e in edges)
-        if (fileSet.contains(e.from) && fileSet.contains(e.to)) e,
-    ];
-    // One candidate per file pair, pointing at its first import/export line.
-    final byPair = <String, GraphEdge>{};
-    for (final e in internal) {
-      if (e.type == 'part') continue;
-      final key = '${e.from}\n${e.to}';
-      final seen = byPair[key];
-      if (seen == null ||
-          (e.line != null && (seen.line == null || e.line! < seen.line!))) {
-        byPair[key] = e;
-      }
-    }
-    final candidates = byPair.values.toList()
-      ..sort((a, b) {
-        final c = a.from.compareTo(b.from);
-        return c != 0 ? c : a.to.compareTo(b.to);
-      });
+    final group = _Group(files, edges);
+    final candidates = group.candidates;
     // ponytail: E × (V+E) per group; past maxEdges we skip the hint rather
-    // than slow the run. Upgrade path: a greedy feedback-arc-set heuristic.
+    // than slow the run, and with it [suggestAll].
     if (candidates.isEmpty || candidates.length > maxEdges) return null;
-
-    // Int-indexed graph built once; each candidate only skips its pair.
-    final n = files.length;
-    final index = {for (var i = 0; i < n; i++) files[i]: i};
-    final adjacency = [for (var i = 0; i < n; i++) <int>[]];
-    final pairs = <int>{};
-    // A pair also linked by a `part` directive stays linked after the cut.
-    final partPairs = <int>{};
-    for (final e in internal) {
-      final a = index[e.from]!, b = index[e.to]!;
-      if (pairs.add(a * n + b)) adjacency[a].add(b);
-      if (e.type == 'part') partPairs.add(a * n + b);
-    }
 
     CycleBreak? best;
     for (final cut in candidates) {
-      final code = index[cut.from]! * n + index[cut.to]!;
-      final remaining = _largestCycle(
-        adjacency,
-        partPairs.contains(code) ? -1 : code,
-      );
+      final remaining = _largestCycle(group.adjacency, group.code(cut));
       if (best == null || remaining < best.remainingLargestCycle) {
         best = CycleBreak(
           from: cut.from,
@@ -117,6 +86,128 @@ class CycleBreaker {
       }
     }
     return best;
+  }
+
+  /// Imports whose removal together leaves no cycle among [files], starting
+  /// with [first] (the result of [suggest]). A small set, not always the
+  /// smallest one: [first] is included even when the others would do. The
+  /// first 10 are ordered by how fast they shrink the group. Empty if `part`
+  /// directives alone form a cycle.
+  static List<CycleBreak> suggestAll({
+    required List<String> files,
+    required List<GraphEdge> edges,
+    required CycleBreak first,
+  }) {
+    if (first.breaksCycle) return [first];
+    final group = _Group(files, edges);
+    final n = files.length;
+    final adjacency = group.adjacency;
+    final kept = [for (var i = 0; i < n; i++) <int>[]];
+    for (final code in group.fixed) {
+      kept[code ~/ n].add(code % n);
+    }
+    if (_largestCycle(kept, -1) > 0) return const [];
+
+    // Put back every import that closes no loop, those that follow a good
+    // file order first. What can't go back is the cut.
+    final position = _fileOrder(adjacency);
+    bool backward(GraphEdge e) =>
+        position[group.index[e.from]!] >= position[group.index[e.to]!];
+    final cuts = <GraphEdge>[];
+    for (final e in [
+      ...group.candidates.where((e) => !backward(e)),
+      ...group.candidates.where(backward),
+    ]) {
+      final from = group.index[e.from]!, to = group.index[e.to]!;
+      final isFirst = e.from == first.from && e.to == first.to;
+      if (isFirst || _reaches(kept, to, from)) {
+        if (!isFirst) cuts.add(e);
+      } else {
+        kept[from].add(to);
+      }
+    }
+
+    final result = [first];
+    var size = first.remainingLargestCycle;
+    adjacency[group.index[first.from]!].remove(group.index[first.to]!);
+    while (cuts.isNotEmpty) {
+      var best = 0;
+      var bestSize = n + 1;
+      // ponytail: only the first cuts are ranked, the rest keep their order.
+      final ranked = result.length < 10 ? cuts.length : 1;
+      for (var i = 0; i < ranked; i++) {
+        final left = _largestCycle(adjacency, group.code(cuts[i]));
+        if (left < bestSize) (best, bestSize) = (i, left);
+      }
+      final cut = cuts.removeAt(best);
+      adjacency[group.index[cut.from]!].remove(group.index[cut.to]!);
+      result.add(
+        CycleBreak(
+          from: cut.from,
+          to: cut.to,
+          line: cut.line,
+          groupSize: size,
+          remainingLargestCycle: bestSize,
+        ),
+      );
+      size = bestSize;
+    }
+    return result;
+  }
+
+  /// Position of each file in an order where few edges point backwards
+  /// (Eades, Lin and Smyth's heuristic): files nobody imports go first, files
+  /// that import nothing last, otherwise the most "importing" file is next.
+  static List<int> _fileOrder(List<List<int>> adjacency) {
+    final n = adjacency.length;
+    final out = List.filled(n, 0), inc = List.filled(n, 0);
+    final incoming = [for (var i = 0; i < n; i++) <int>[]];
+    for (var u = 0; u < n; u++) {
+      for (final v in adjacency[u]) {
+        if (u == v) continue;
+        out[u]++;
+        inc[v]++;
+        incoming[v].add(u);
+      }
+    }
+    final left = {for (var i = 0; i < n; i++) i};
+    final position = List.filled(n, 0);
+    var head = 0, tail = n - 1;
+    while (left.isNotEmpty) {
+      var pick = left.first;
+      for (final u in left) {
+        if (out[u] == 0 || inc[u] == 0) {
+          pick = u;
+          break;
+        }
+        if (out[u] - inc[u] > out[pick] - inc[pick]) pick = u;
+      }
+      left.remove(pick);
+      position[pick] = out[pick] == 0 ? tail-- : head++;
+      for (final v in adjacency[pick]) {
+        if (v != pick) inc[v]--;
+      }
+      for (final v in incoming[pick]) {
+        out[v]--;
+      }
+    }
+    return position;
+  }
+
+  static bool _reaches(List<List<int>> adjacency, int from, int target) {
+    final seen = List.filled(adjacency.length, false)..[from] = true;
+    final stack = [from];
+    while (stack.isNotEmpty) {
+      final u = stack.removeLast();
+      if (u == target) return true;
+      for (final v in adjacency[u]) {
+        if (!seen[v]) {
+          seen[v] = true;
+          stack.add(v);
+        }
+      }
+    }
+    return false;
   }
 
   /// Size of the largest cycle in [adjacency] (a self-import counts as 1)
@@ -180,4 +271,50 @@ class CycleBreaker {
     }
     return largest;
   }
+}
+
+/// The edges inside one group, with files as ints.
+class _Group {
+  /// Position of each file.
+  final Map<String, int> index;
+
+  /// Imported files per file.
+  final List<List<int>> adjacency;
+
+  /// Pairs linked by a `part` directive: no cut can separate them.
+  final Set<int> fixed = {};
+
+  /// One removable import/export per file pair (its first line), sorted.
+  late final List<GraphEdge> candidates;
+
+  _Group(List<String> files, List<GraphEdge> edges)
+    : index = {for (var i = 0; i < files.length; i++) files[i]: i},
+      adjacency = [for (var i = 0; i < files.length; i++) <int>[]] {
+    final byPair = <int, GraphEdge>{};
+    final pairs = <int>{};
+    for (final e in edges) {
+      final a = index[e.from], b = index[e.to];
+      if (a == null || b == null) continue;
+      final pair = code(e);
+      if (pairs.add(pair)) adjacency[a].add(b);
+      if (e.type == 'part') {
+        fixed.add(pair);
+        continue;
+      }
+      final seen = byPair[pair];
+      if (seen == null ||
+          (e.line != null && (seen.line == null || e.line! < seen.line!))) {
+        byPair[pair] = e;
+      }
+    }
+    byPair.removeWhere((pair, _) => fixed.contains(pair));
+    candidates = byPair.values.toList()
+      ..sort((a, b) {
+        final c = a.from.compareTo(b.from);
+        return c != 0 ? c : a.to.compareTo(b.to);
+      });
+  }
+
+  /// One int per file pair.
+  int code(GraphEdge e) => index[e.from]! * index.length + index[e.to]!;
 }

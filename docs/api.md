@@ -113,7 +113,7 @@ To read `arch_guard.yaml` instead of building the config in code, use `ArchGuard
 | :--- | :--- |
 | `ProjectScanner` | Finds Dart files and workspace packages and reads their directives into a `ScanResult`. `scanSources()` scans in-memory content. |
 | `DependencyGraph` | Builds the graph and finds cycles (`findCircularDependencies`). |
-| `CycleBreaker` | Suggests the import to remove to break a cycle (`suggest`). The graph attaches it as `SccComponent.suggestedBreak`. |
+| `CycleBreaker` | Suggests the import to remove to break a cycle (`suggest`), and all the imports to remove when one is not enough (`suggestAll`). The graph attaches them as `SccComponent.suggestedBreak` and `SccComponent.suggestedCuts`. |
 | `DependencyExplainer` | One file's imports, importers and cycle membership, as `--explain` prints. |
 | `ImportPath` | Shortest import chain between files, folders or packages (`find`), as `why` prints. |
 | `AffectedFiles` | Files and tests reachable backwards from changed files (`find`), as `affected` prints. |

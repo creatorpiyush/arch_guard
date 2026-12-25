@@ -83,7 +83,7 @@ Output is a `ScanResult` (`models/scan_result.dart`): `FileNode`s, `GraphEdge`s 
 | `dependency_graph.dart` | Adjacency maps from a `ScanResult`, without ignored imports and those in generated files. `findCircularDependencies()` returns one `Cycle` per multi-file SCC. |
 | `tarjan_scc.dart` | Iterative Tarjan SCC, O(V + E), no recursion limit on deep graphs. |
 | `cycle_path_finder.dart` | The shortest example chain inside an SCC (breadth-first, with a step cap). |
-| `cycle_breaker.dart` | Tries removing each edge inside a group and suggests the one that breaks it, or shrinks it most. |
+| `cycle_breaker.dart` | Tries removing each edge inside a group and suggests the one that breaks it, or shrinks it most (`suggest`). When one is not enough, `suggestAll` finds a set that breaks the whole group: it puts imports back in a good file order (Eades, Lin and Smyth) and cuts those that close a loop. |
 | `dependency_explainer.dart` | `--explain <file>`: SCC membership, metrics, incoming and outgoing imports. |
 | `import_path.dart` | Shortest import path from files to a file, folder or package (`arch_guard why`, MCP `why`). |
 | `affected_files.dart` | Reverse reachability from changed files to tests, files and packages (`arch_guard affected`). |

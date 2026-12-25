@@ -92,6 +92,7 @@ class DependencyGraph {
       final groupEdges = internal[i] ?? const <GraphEdge>[];
       if (scc.length > 1) {
         // Multi-node cycle
+        final hint = CycleBreaker.suggest(files: scc, edges: groupEdges);
         final exampleChain = CyclePathFinder.findExampleChain(
           sccNodes: scc,
           adjacencyList: outgoingEdges,
@@ -102,7 +103,14 @@ class DependencyGraph {
           exampleChain: exampleChain,
           outgoingEdges: outgoingEdges,
           incomingEdges: incomingEdges,
-          suggestedBreak: CycleBreaker.suggest(files: scc, edges: groupEdges),
+          suggestedBreak: hint,
+          suggestedCuts: hint == null
+              ? const []
+              : CycleBreaker.suggestAll(
+                  files: scc,
+                  edges: groupEdges,
+                  first: hint,
+                ),
         );
         cycles.add(
           Cycle(
@@ -117,6 +125,7 @@ class DependencyGraph {
         final targets = outgoingEdges[node] ?? const {};
         if (targets.contains(node)) {
           // Self-import cycle
+          final hint = CycleBreaker.suggest(files: scc, edges: groupEdges);
           final exampleChain = [node, node];
           final sccComp = SccComponent.compute(
             id: sccIndex++,
@@ -124,7 +133,8 @@ class DependencyGraph {
             exampleChain: exampleChain,
             outgoingEdges: outgoingEdges,
             incomingEdges: incomingEdges,
-            suggestedBreak: CycleBreaker.suggest(files: scc, edges: groupEdges),
+            suggestedBreak: hint,
+            suggestedCuts: [?hint],
           );
           cycles.add(
             Cycle(
