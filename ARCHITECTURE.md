@@ -117,7 +117,7 @@ Each validator is a pure function over the scan (and config) that returns typed 
 
 | Class | Output |
 | :--- | :--- |
-| `TextReporter` (and the text printing in `analyze_command.dart`) | Terminal report, colour optional |
+| `TextReporter` (and `cli/analyze_report.dart`) | Terminal report, colour optional |
 | `HtmlExporter` | Single-file interactive graph (bundled vis-network, works offline). Physics freezes after the first layout. `--scope cycles` (default) draws SCCs plus one hop of context, and the files of violating imports. |
 | `MermaidExporter`, `DotExporter` | Diagrams, file-level or grouped (`exportGrouped`). Like `HtmlExporter`, they mark `ArchAnalysis.violatingEdges` |
 | `JsonExporter` | Everything, including `diff` (graph diff and `diff.scorecard`) |
@@ -130,7 +130,9 @@ Each validator is a pure function over the scan (and config) that returns typed 
 ### `cli/`
 
 - `run.dart`: `runCli` parses flags and dispatches subcommands from one table (`init`, `affected`, `why`, `mcp`). Each has a parser in `args_config.dart`. A `FileSystemException` from any command becomes exit `2` here.
-- `analyze_command.dart`: the default command. It calls `ArchAnalysis.run`, prints the text report, writes the `-f` formats to `-o` (JSON, SARIF and Markdown via each exporter's `fromAnalysis`), and handles `--update-baseline` and `--explain`. Its exit code is `ArchAnalysis.failures()` being empty or not.
+- `analyze_command.dart`: the default command. It rejects flags that can't be combined, calls `ArchAnalysis.run`, then prints the report and writes the exports. It also handles `--update-baseline` and `--explain`. Its exit code is `ArchAnalysis.failures()` being empty or not.
+- `analyze_report.dart`: `AnalyzeReport`, the terminal report after the scan: one method per problem kind, then the baseline counts.
+- `analyze_exports.dart`: `writeExports` writes the `-f` formats to `-o` (JSON, SARIF and Markdown via each exporter's `fromAnalysis`).
 - `watch_command.dart`: `--watch` re-runs after debounced changes to Dart, config or baseline files, without the graph diff. `run.dart` passes `runCli` in, so `cli/` has no import cycle.
 - `cli_support.dart`: `checkProjectDir`, `printWarning` and `wantsColor`, shared by every command.
 - `init_command.dart`: detects the layout, writes a starter `arch_guard.yaml` and previews the first scan.
