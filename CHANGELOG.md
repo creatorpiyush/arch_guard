@@ -1,4 +1,4 @@
-# Unreleased
+# 1.32.0
 
 - **New: the file graphs show layer, module and workspace rule violations.** The `html`, `mermaid` and `dot` graphs marked only cycles, so a project with a layer violation and no cycle got "No circular dependencies detected". A violating import is now orange (and labelled in `mermaid` and `dot`), and the default `--scope cycles` includes its files. The HTML report also counts the violating imports, lists them in the sidebar (click one to focus it) and shows the broken rule for each. When a barrel leads to the violation, the import of the barrel is marked. Library: `ArchAnalysis.violatingEdges`, and `violations` on `HtmlExporter.export`, `MermaidExporter.export` and `DotExporter.export`.
 - **Fix: a `-f mermaid --group-by` diagram with a rule violation did not render.** Mermaid stopped with a parse error on the line that colours the violating edges.
