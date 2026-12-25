@@ -143,7 +143,7 @@ class HtmlExporter {
 
     final visNetworkTag = offline
         ? '<script>\n${_escapeInlineScript(visNetworkMinJs)}\n</script>'
-        : '<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>';
+        : '<script src="https://unpkg.com/vis-network@10.1.0/standalone/umd/vis-network.min.js"></script>';
 
     final fontsTag = offline
         ? '<!-- --offline: Google Fonts skipped, using system font fallback -->'

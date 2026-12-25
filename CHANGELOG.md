@@ -1,3 +1,7 @@
+# Unreleased
+
+- **Fix: the online HTML report loaded the newest vis-network, whatever version that was.** A new vis-network release could change or break the graph, also in reports you had already generated. It now loads 10.1.0, the version that `--offline` inlines. Generate old reports again to pin them.
+
 # 1.34.0
 
 - **New: moving or renaming a file no longer turns its known problems into new ones.** The baseline lists problems by path, so a refactor that only moved files failed the run until you updated the baseline. When a file in the baseline is gone, arch_guard now asks git where it moved, also for moves you have not committed yet, and compares under the new path. The report says how many files moved; run `--update-baseline` to record the new paths. In CI this needs the full history (`fetch-depth: 0`); a shallow clone gets a warning. Library: `Baseline.withRenames`, `Baseline.files`, `BaselineComparison.movedFileCount`, `BaselineComparison.hasNewProblems`, `GitChanges.movedSince`, `GitChanges.isShallow`. `BaselineComparison.improvements` now also lists moved files; use `shrunkCycleCount` and `improvedMetricCount` for problems that got smaller.
