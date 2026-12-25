@@ -1,4 +1,4 @@
-# Unreleased
+# 1.35.1
 
 - **Fix: the Markdown report did not say when unused or misplaced dependencies from the baseline were fixed.** It now counts them in the "from the baseline are fixed" line, as the terminal report does, also when nothing else was fixed.
 
