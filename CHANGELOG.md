@@ -1,4 +1,4 @@
-# Unreleased
+# 1.34.1
 
 - **Fix: the online HTML report loaded the newest vis-network, whatever version that was.** A new vis-network release could change or break the graph, also in reports you had already generated. It now loads 10.1.0, the version that `--offline` inlines. Generate old reports again to pin them.
 
