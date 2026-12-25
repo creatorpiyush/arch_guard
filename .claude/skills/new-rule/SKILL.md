@@ -18,7 +18,7 @@ Work test-first: write the failing test in `test/<rule>_test.dart` before the va
 5. **Baseline**: `lib/src/baseline/baseline.dart`. Add a stable key (`source -> target` style), read/write, and the comparison. Test in `test/baseline_test.dart`.
 6. **Ignore comments**: if the problem sits on an import line, honour `// ignore: arch_guard_lint/<code>` via `lib/src/scanner/ignore_comments.dart`.
 7. **Outputs**:
-   - text: `lib/src/cli/analyze_command.dart`
+   - text: `lib/src/cli/analyze_report.dart` (a section, and the kind in `_counts`)
    - JSON: `lib/src/exporters/json_exporter.dart`
    - SARIF: `lib/src/exporters/sarif_exporter.dart` (GitLab Code Quality is derived from SARIF, so it follows for free)
    - Markdown/PR comment: `lib/src/exporters/markdown_exporter.dart`

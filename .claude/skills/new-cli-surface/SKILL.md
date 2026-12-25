@@ -13,7 +13,7 @@ Reference: GitLab Code Quality, `git show --stat 3495af4`.
 
 1. `lib/src/exporters/<name>_exporter.dart`. Build from `ArchAnalysis` (or from SARIF, like `CodeQualityExporter.fromSarif`). Only new problems when a baseline exists.
 2. `lib/src/cli/args_config.dart`: add to `--format` allowed values and help text.
-3. `lib/src/cli/analyze_command.dart`: write the file, include it in `all`.
+3. `lib/src/cli/analyze_exports.dart`: write the file with `write(...)`, which also covers `all`.
 4. Export the class from `lib/arch_guard.dart`.
 5. Tests: `test/report_exporters_test.dart` (content), `test/cli_test.dart` (file written, exit code).
 6. Docs: `docs/cli.md` format table and `-f` row. `docs/ci.md` if it is CI-facing.
