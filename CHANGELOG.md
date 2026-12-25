@@ -1,4 +1,4 @@
-# Unreleased
+# 1.34.0
 
 - **New: moving or renaming a file no longer turns its known problems into new ones.** The baseline lists problems by path, so a refactor that only moved files failed the run until you updated the baseline. When a file in the baseline is gone, arch_guard now asks git where it moved, also for moves you have not committed yet, and compares under the new path. The report says how many files moved; run `--update-baseline` to record the new paths. In CI this needs the full history (`fetch-depth: 0`); a shallow clone gets a warning. Library: `Baseline.withRenames`, `Baseline.files`, `BaselineComparison.movedFileCount`, `BaselineComparison.hasNewProblems`, `GitChanges.movedSince`, `GitChanges.isShallow`. `BaselineComparison.improvements` now also lists moved files; use `shrunkCycleCount` and `improvedMetricCount` for problems that got smaller.
 - **Fix: `--since` in a git hook of a linked worktree reported files that had not changed.** This happened when the project is in a subfolder of the repository.
