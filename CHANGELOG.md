@@ -1,4 +1,4 @@
-# Unreleased
+# 1.35.2
 
 - **Fix: `--strict` setup problems could look garbled in the Markdown report.** Names such as `__init__.dart` turned bold, `<...>` disappeared, and a YAML error lost its layout. They now show as written, with the quoted YAML in a code block.
 
