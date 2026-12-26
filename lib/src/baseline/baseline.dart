@@ -169,10 +169,18 @@ class Baseline {
   }
 
   /// Loads the baseline at [path], or returns `null` if the file is missing.
-  /// Throws [FormatException] if the file exists but cannot be parsed.
+  /// Throws [FormatException] if the file exists but cannot be parsed, or if
+  /// [path] is a folder.
   static Baseline? load(String path) {
     final file = File(path);
-    if (!file.existsSync()) return null;
+    if (!file.existsSync()) {
+      if (Directory(path).existsSync()) {
+        throw FormatException(
+          'invalid baseline $path: this is a folder, not a file',
+        );
+      }
+      return null;
+    }
     try {
       return Baseline.fromJson(jsonDecode(file.readAsStringSync()));
     } on FormatException catch (e) {

@@ -204,6 +204,18 @@ void main() {
       final future = File(p.join(dir.path, 'future.json'))
         ..writeAsStringSync('{"version": 2}');
       expect(() => Baseline.load(future.path), throwsFormatException);
+
+      // A folder is a wrong path, not a missing baseline.
+      expect(
+        () => Baseline.load(future.parent.path),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            endsWith('this is a folder, not a file'),
+          ),
+        ),
+      );
     });
   });
 
