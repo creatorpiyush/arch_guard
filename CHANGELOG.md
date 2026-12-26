@@ -1,6 +1,8 @@
 # Unreleased
 
 - **Fix: rule text in the Markdown report could lose characters.** With several `modules: public` globs, a `*` turned the text between them italic, and a folder such as `__x__` in a dependency problem turned bold. Globs and paths in rules now show as written.
+- **Fix: the GitHub Action did not post its pull request comment with the default token.** The step failed without failing the job, so the comment was just missing. A personal access token was not affected.
+- **Fix: running the GitHub Action for several projects in one pull request kept only the last comment.** Each `path` now has its own comment, with the path in its title. The project at the repository root keeps its current comment. For any other path, pull requests that are open when you update the action get a new comment, and the old one stays as it was.
 
 # 1.35.2
 

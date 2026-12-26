@@ -125,14 +125,31 @@ runs:
         REPO: ${{ github.repository }}
         PR: ${{ github.event.pull_request.number }}
         BODY_FILE: ${{ steps.run.outputs.markdown-file }}
+        PROJECT_PATH: ${{ inputs.path }}
       run: |
         set -euo pipefail
-        marker='<!-- arch_guard-report -->'
+        export MARKER='<!-- arch_guard-report -->'
+        # One comment per project: name the path in the marker and the title.
+        # The repository root keeps the plain marker.
+        project="${PROJECT_PATH//\\//}/"
+        project="${project#"${GITHUB_WORKSPACE//\\//}/"}"
+        while [ "${project#./}" != "$project" ]; do project="${project#./}"; done
+        while [ "${project%/}" != "$project" ]; do project="${project%/}"; done
+        if [ -n "$project" ]; then
+          export MARKER="<!-- arch_guard-report: $project -->"
+          {
+            printf '%s\n## arch_guard report: `%s`\n' "$MARKER" "$project"
+            tail -n +3 "$BODY_FILE"
+          } > "$RUNNER_TEMP/arch_guard_comment.md"
+          BODY_FILE="$RUNNER_TEMP/arch_guard_comment.md"
+        fi
         # Only update a comment this token (or a bot) posted, never one a
-        # person wrote. GITHUB_TOKEN and app tokens can't read /user.
-        me=$(gh api user --jq .login 2>/dev/null || true)
+        # person wrote. GITHUB_TOKEN and app tokens can't read /user,
+        # and gh then prints the error to stdout.
+        ME=$(gh api user --jq .login 2>/dev/null) || ME=""
+        export ME
         comment_id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-          --jq ".[] | select((.user.login == \"$me\" or .user.type == \"Bot\") and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          --jq '.[] | select((.user.login == env.ME or .user.type == "Bot") and (.body | startswith(env.MARKER))) | .id' | head -n 1)
         if [ -n "$comment_id" ]; then
           gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -F "body=@$BODY_FILE" > /dev/null
         else
