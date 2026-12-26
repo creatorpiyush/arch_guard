@@ -328,6 +328,36 @@ void main() {
       expect(md, contains(r'under dependencies in packages/\_\_x\_\_/pubspec'));
     });
 
+    test('Markdown shows module, layer and barrel names as written', () {
+      final md = MarkdownExporter.export(
+        result: result,
+        cycles: const [],
+        layerViolations: const [
+          LayerViolation(
+            sourceFile: 'lib/a.dart',
+            targetFile: 'lib/b.dart',
+            sourceLayer: '__core__',
+            targetLayer: 'ui <i>',
+            via: ['lib/__x__/barrel.dart'],
+          ),
+        ],
+        moduleViolations: const [
+          ModuleViolation(
+            sourceFile: 'lib/features/a/a.dart',
+            targetFile: 'lib/features/__shared__/src/b.dart',
+            sourceModule: 'my_app',
+            targetModule: '__shared__',
+            targetModuleDir: 'lib/features/__shared__',
+            publicPatterns: ['*.dart'],
+          ),
+        ],
+      );
+      expect(md, contains(r'(**\_\_core\_\_**) imports'));
+      expect(md, contains(r'(**ui \<i\>**) (via lib/\_\_x\_\_/barrel.dart). '));
+      expect(md, contains('(**my_app**) imports'));
+      expect(md, contains(r'(**\_\_shared\_\_**). '));
+    });
+
     test('SARIF', () {
       final log = jsonDecode(
         SarifExporter.export(
