@@ -1,4 +1,4 @@
-# Unreleased
+# 1.36.0
 
 - **New: the MCP `check` tool says how to break each cycle.** A new `cycleFixes` field lists the imports to remove, in order, with file and line, as the terminal report does under "Suggested fix". Agents no longer need a second call to find them. It lists up to 10 imports per cycle and is left out when there is no new cycle.
 
