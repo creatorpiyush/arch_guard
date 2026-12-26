@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:arch_guard/src/cli/mcp_command.dart';
+import 'package:arch_guard/src/cli/run.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -216,6 +217,38 @@ void main() {
         ]);
       },
     );
+
+    test('check names the import to remove for each cycle', () async {
+      final r = await callJson(server, 'check');
+      expect(r['cycleFixes'], [
+        {
+          'cycle':
+              'lib/widgets/nav.dart -> lib/screens/home.dart '
+              '-> lib/widgets/nav.dart',
+          'remove': [
+            {
+              'from': 'lib/screens/home.dart',
+              'to': 'lib/widgets/nav.dart',
+              'line': 1,
+              'breaksCycle': true,
+              'remainingLargestCycle': 0,
+            },
+          ],
+        },
+        {
+          'cycle':
+              'lib/services/session_service.dart -> '
+              'lib/services/auth_service.dart -> '
+              'lib/services/session_service.dart',
+          'remove': [containsPair('breaksCycle', true)],
+        },
+      ]);
+      // The same text as in `failures`, so the two can be matched.
+      expect(r['failures'], [
+        for (final f in r['cycleFixes'] as List)
+          'Circular dependency: ${(f as Map)['cycle']}',
+      ]);
+    });
 
     test('check_import: a layer the file may not import', () async {
       final r = await callJson(server, 'check_import', {
@@ -511,6 +544,59 @@ layers:
       expect(jsonDecode(line), containsPair('jsonrpc', '2.0'));
     }
     expect(jsonDecode(lines[1])['id'], 2);
+  });
+
+  group('check cycleFixes', () {
+    late Directory dir;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('arch_guard_mcp_');
+      File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync('name: app\n');
+      Directory(p.join(dir.path, 'lib')).createSync();
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    /// [n] files that all import each other.
+    void tangle(int n) {
+      for (var i = 0; i < n; i++) {
+        File(p.join(dir.path, 'lib', 'f$i.dart')).writeAsStringSync(
+          [
+            for (var j = 0; j < n; j++)
+              if (j != i) "import 'f$j.dart';\n",
+          ].join(),
+        );
+      }
+    }
+
+    test('lists every import when one is not enough', () async {
+      tangle(4);
+      final r = await callJson(McpServer(dir.path), 'check');
+      final fix = (r['cycleFixes'] as List).single as Map;
+      final remove = fix['remove'] as List;
+      expect(remove.length, inInclusiveRange(2, 10));
+      expect((remove.last as Map)['breaksCycle'], isTrue);
+      expect(fix.containsKey('more'), isFalse);
+    });
+
+    test('stops at 10 imports and counts the rest', () async {
+      tangle(8);
+      final r = await callJson(McpServer(dir.path), 'check');
+      final fix = (r['cycleFixes'] as List).single as Map;
+      expect(fix['remove'], hasLength(10));
+      expect(fix['more'], greaterThan(0));
+    });
+
+    test('is left out without a new cycle', () async {
+      tangle(1);
+      expect(
+        await callJson(McpServer(dir.path), 'check'),
+        isNot(contains('cycleFixes')),
+      );
+      tangle(3);
+      expect(await runCli([dir.path, '--update-baseline']), 0);
+      final r = await callJson(McpServer(dir.path), 'check');
+      expect(r['passed'], isTrue);
+      expect(r, isNot(contains('cycleFixes')));
+    });
   });
 
   test('check lists dependency problems from pubspec_check', () async {

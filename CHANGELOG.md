@@ -1,3 +1,7 @@
+# Unreleased
+
+- **New: the MCP `check` tool says how to break each cycle.** A new `cycleFixes` field lists the imports to remove, in order, with file and line, as the terminal report does under "Suggested fix". Agents no longer need a second call to find them. It lists up to 10 imports per cycle and is left out when there is no new cycle.
+
 # 1.35.3
 
 - **Fix: the pull request comment went missing when a project had many problems.** GitHub rejects comments over 65,536 characters, and a long Markdown report could pass that. The report now stays below the limit: long lists stop earlier and say how many are left, and the graph is left out when there is no room. The summary table still has the full counts.
