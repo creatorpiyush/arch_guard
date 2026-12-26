@@ -248,7 +248,7 @@ class MarkdownExporter {
         ..writeln()
         ..writeln('Some checks could not run as configured (`--strict`).')
         ..writeln();
-      _writeCapped(b, setupProblems, (s) => '- $s');
+      _writeCapped(b, setupProblems, (s) => '- ${_plainText(s)}');
       b.writeln();
     }
 
@@ -611,6 +611,25 @@ class MarkdownExporter {
       }
       b.writeln();
     }
+  }
+
+  /// Code spans (kept), or characters that Markdown or HTML would act on. A `_`
+  /// inside a word (`arch_guard`) is harmless.
+  static final _special = RegExp(
+    r'(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)'
+    r'|[\\`*\[\]<>&~]|(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])',
+  );
+
+  /// [text] as a list item that renders as written. Lines after the first,
+  /// such as the source quoted in a YAML error, become a code block.
+  static String _plainText(String text) {
+    final lines = text.trimRight().split(RegExp(r'\r?\n'));
+    final first = lines.first.replaceAllMapped(
+      _special,
+      (m) => m[1] == null ? '\\${m[0]}' : m[0]!,
+    );
+    if (lines.length == 1) return first;
+    return [first, '', for (final l in lines.skip(1)) '      $l'].join('\n');
   }
 
   static String _andJoin(List<String> parts) =>

@@ -1,3 +1,7 @@
+# Unreleased
+
+- **Fix: `--strict` setup problems could look garbled in the Markdown report.** Names such as `__init__.dart` turned bold, `<...>` disappeared, and a YAML error lost its layout. They now show as written, with the quoted YAML in a code block.
+
 # 1.35.1
 
 - **Fix: the Markdown report did not say when unused or misplaced dependencies from the baseline were fixed.** It now counts them in the "from the baseline are fixed" line, as the terminal report does, also when nothing else was fixed.
