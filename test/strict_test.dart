@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:arch_guard/arch_guard.dart';
 import 'package:arch_guard/src/cli/run.dart';
 import 'package:arch_guard/testing.dart';
 import 'package:path/path.dart' as p;
@@ -159,6 +160,38 @@ void main() {
     final (plain, plainJson) = await reports([]);
     expect(plain, isNot(contains('etup problems')));
     expect(plainJson.containsKey('setupProblems'), isFalse);
+  });
+
+  test('Markdown shows setup problems as plain text', () {
+    String line(String problem) {
+      final md = MarkdownExporter.export(
+        result: const ScanResult(packageName: 'app', files: {}, edges: []),
+        cycles: const [],
+        setupProblems: [problem],
+      );
+      return md.split('(`--strict`).\n\n').last.trimRight();
+    }
+
+    expect(
+      line('could not read lib/__init__.dart: <b> [x](y) *z* ~a~ &lt; C:\\_d'),
+      r'- could not read lib/\_\_init\_\_.dart: \<b\> \[x\](y) \*z\* \~a\~ '
+      r'\&lt; C:\\\_d',
+    );
+    // Code spans and names such as arch_guard stay readable.
+    expect(
+      line('arch_guard.yaml: root `lib/*/__x__<T>` and ``a`b``.'),
+      '- arch_guard.yaml: root `lib/*/__x__<T>` and ``a`b``.',
+    );
+    expect(line('a ` b'), r'- a \` b');
+    // A YAML error quotes the source over several lines.
+    expect(
+      line('pubspec.yaml: ignored (bad *x*.\n  ╷\n3 │ foo: @team <b>\n  ╵).'),
+      '- pubspec.yaml: ignored (bad \\*x\\*.\n'
+      '\n'
+      '        ╷\n'
+      '      3 │ foo: @team <b>\n'
+      '        ╵).',
+    );
   });
 
   test('expectArchitecture(strict: true) mirrors the flag', () async {
