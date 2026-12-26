@@ -63,6 +63,12 @@ class MarkdownExporter {
   /// Most items listed per section, to stay under comment size limits.
   static const maxListedItems = 50;
 
+  // GitHub rejects a comment over 65536 characters. Each part stops at its own
+  // limit, so the parts after it still fit.
+  static const _maxLengthWithLists = 50000;
+  static const _maxLengthWithHotspots = 58000;
+  static const _maxLengthWithMermaid = 63000;
+
   /// Renders the report as Markdown, listing problems not in [baseline] first.
   ///
   /// [since] and [changedFileCount] add a note that the lists only hold
@@ -427,6 +433,7 @@ class MarkdownExporter {
           ..writeln('| :--- | ---: | ---: | ---: | ---: |');
       }
       for (final m in hotspots) {
+        if (b.length > _maxLengthWithHotspots) break;
         final commits = churn == null ? '' : ' ${churn[m.file] ?? 0} |';
         b.writeln(
           // `\|` keeps a `|` in a file name from splitting the table cell.
@@ -450,7 +457,8 @@ class MarkdownExporter {
       b
         ..writeln('<details><summary>Dependency graph of all cycles</summary>')
         ..writeln();
-      if (mermaid.length <= maxMermaidLength) {
+      if (mermaid.length <= maxMermaidLength &&
+          b.length + mermaid.length <= _maxLengthWithMermaid) {
         b.write(mermaid);
       } else {
         b.writeln(
@@ -640,11 +648,19 @@ class MarkdownExporter {
     List<T> items,
     String Function(T) line,
   ) {
+    var listed = 0;
     for (final item in items.take(maxListedItems)) {
-      b.writeln(line(item));
+      final text = line(item);
+      if (b.length + text.length > _maxLengthWithLists) break;
+      b.writeln(text);
+      listed++;
     }
-    if (items.length > maxListedItems) {
-      b.writeln('- … and ${items.length - maxListedItems} more');
-    }
+    final left = items.length - listed;
+    if (left == 0) return;
+    b.writeln(
+      listed == 0
+          ? '- … $left not listed, to keep the report short'
+          : '- … and $left more',
+    );
   }
 }

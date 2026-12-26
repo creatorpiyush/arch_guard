@@ -1130,4 +1130,91 @@ void main() {
       expect(off, isNot(contains('misplaced dependencies')));
     });
   });
+
+  group('Markdown fits in a GitHub comment', () {
+    String path(String name, int i, [int length = 150]) =>
+        'lib/${'x' * length}/${name}_$i.dart';
+    // The limit GitHub enforces: "body is too long (maximum is 65536)".
+    const limit = 65536;
+
+    String report({required int count, int length = 150, int hotspots = 10}) {
+      final cycles = [
+        for (var i = 0; i < count; i++)
+          Cycle(
+            files: [path('a', i, length), path('b', i, length)],
+            exampleChain: [
+              path('a', i, length),
+              path('b', i, length),
+              path('a', i, length),
+            ],
+          ),
+      ];
+      return MarkdownExporter.export(
+        result: ScanResult(
+          packageName: 'app',
+          files: {
+            for (final c in cycles)
+              for (final f in c.files)
+                f: FileNode(relativePath: f, absolutePath: '/$f'),
+          },
+          edges: [
+            for (final c in cycles) ...[
+              GraphEdge(from: c.files[0], to: c.files[1]),
+              GraphEdge(from: c.files[1], to: c.files[0]),
+            ],
+          ],
+        ),
+        cycles: cycles,
+        layerViolations: [
+          for (var i = 0; i < count; i++)
+            LayerViolation(
+              sourceFile: path('v', i, length),
+              targetFile: path('w', i, length),
+              sourceLayer: 'domain',
+              targetLayer: 'ui',
+              line: 2,
+            ),
+        ],
+        unusedFiles: [for (var i = 0; i < count; i++) path('u', i, length)],
+        hotspots: [
+          for (var i = 0; i < hotspots; i++)
+            FileMetrics(file: path('h', i, length), fanIn: 1, fanOut: 1),
+        ],
+      );
+    }
+
+    void expectWhole(String md) {
+      expect(md.length, lessThanOrEqualTo(limit));
+      expect(
+        '<details>'.allMatches(md).length,
+        '</details>'.allMatches(md).length,
+      );
+      expect('```'.allMatches(md).length.isEven, isTrue);
+    }
+
+    test('long lists stop early and say how many are left', () {
+      final md = report(count: 60, length: 400);
+      expectWhole(md);
+      // Every section is still there, and the table has the full counts.
+      expect(md, contains('| Layer violations | 60 | 60 |'));
+      expect(md, contains('- … and 10 more'));
+      expect(md, contains('### New circular dependencies'));
+      expect(md, contains('### New unused files'));
+      expect(md, contains('- … 60 not listed, to keep the report short'));
+    });
+
+    test('the graph is left out when the lists need the room', () {
+      final md = report(count: 28);
+      expectWhole(md);
+      expect(md, contains('The graph is too large to render here.'));
+      expect(md, isNot(contains('flowchart TD')));
+      expect(report(count: 20), contains('flowchart TD'));
+    });
+
+    test('a long hotspot table stops early', () {
+      final md = report(count: 20, hotspots: 1000);
+      expectWhole(md);
+      expect(md, contains('h_0.dart'));
+    });
+  });
 }
