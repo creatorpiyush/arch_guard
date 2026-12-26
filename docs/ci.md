@@ -39,7 +39,7 @@ jobs:
           # upload-sarif: true     # show results in the Security tab / PR diff
 ```
 
-The action downloads the release binary (checksum-verified, no Dart SDK needed), writes the Markdown report to the job summary, keeps a single PR comment up to date, and fails the job when arch_guard exits non-zero. The comment has a status line, a summary table, the new problems with the rule each one breaks, and the cycle graph in a collapsible Mermaid block.
+The action downloads the release binary (checksum-verified, no Dart SDK needed), writes the Markdown report to the job summary, keeps a single PR comment up to date, and fails the job when arch_guard exits non-zero. The comment has a status line, a summary table, the new problems with the rule each one breaks, and the cycle graph in a collapsible Mermaid block. On a project with many problems, long lists are cut and the graph can be left out, so the comment stays within GitHub's size limit. The summary table always has the full counts.
 
 | Input | Default | Description |
 | :--- | :--- | :--- |
