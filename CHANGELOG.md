@@ -1,4 +1,4 @@
-# Unreleased
+# 1.35.3
 
 - **Fix: the pull request comment went missing when a project had many problems.** GitHub rejects comments over 65,536 characters, and a long Markdown report could pass that. The report now stays below the limit: long lists stop earlier and say how many are left, and the graph is left out when there is no room. The summary table still has the full counts.
 - **Fix: rule text in the Markdown report could lose characters.** With several `modules: public` globs, a `*` turned the text between them italic, and a folder such as `__x__` in a dependency problem turned bold. Globs and paths in rules now show as written.
