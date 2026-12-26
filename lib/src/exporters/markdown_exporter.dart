@@ -265,8 +265,8 @@ class MarkdownExporter {
         b,
         newViolations,
         (v) =>
-            '- `${v.location}` (**${v.sourceLayer}**) imports '
-            '`${v.targetFile}` (**${v.targetLayer}**)${v.viaSuffix}. ${_plainText(v.rule)}',
+            '- `${v.location}` (**${_plainText(v.sourceLayer)}**) imports '
+            '`${v.targetFile}` (**${_plainText(v.targetLayer)}**)${_plainText(v.viaSuffix)}. ${_plainText(v.rule)}',
       );
       b.writeln();
     }
@@ -289,8 +289,8 @@ class MarkdownExporter {
         b,
         newWorkspace,
         (v) =>
-            '- `${v.location}` (**${v.sourcePackage}**) imports '
-            '`${v.targetFile}` (**${v.targetPackage}**). ${_plainText(v.rule)}',
+            '- `${v.location}` (**${_plainText(v.sourcePackage)}**) imports '
+            '`${v.targetFile}` (**${_plainText(v.targetPackage)}**). ${_plainText(v.rule)}',
       );
       b.writeln();
     }
@@ -301,7 +301,7 @@ class MarkdownExporter {
       _writeCapped(b, newMemberCycles, (c) {
         final i = c.imports.first;
         final at = i.line != null ? ':${i.line}' : '';
-        return '- ${[for (final m in c.chain) '**$m**'].join(' → ')}: for '
+        return '- ${[for (final m in c.chain) '**${_plainText(m)}**'].join(' → ')}: for '
             'example `${i.from}$at` imports `${i.to}`. Move the shared code '
             'into a lower member, or invert one direction.';
       });
@@ -315,8 +315,8 @@ class MarkdownExporter {
         b,
         newModules,
         (v) =>
-            '- `${v.location}` (**${v.sourceModule}**) imports '
-            '`${v.targetFile}` (**${v.targetModule}**). ${_plainText(v.rule)}',
+            '- `${v.location}` (**${_plainText(v.sourceModule)}**) imports '
+            '`${v.targetFile}` (**${_plainText(v.targetModule)}**). ${_plainText(v.rule)}',
       );
       b.writeln();
     }
