@@ -107,7 +107,8 @@ class McpServer {
           'Runs every arch_guard rule (cycles, layers, forbidden packages, '
           'modules, workspace, metrics, unused files, files in no layer) like '
           'the CLI. Returns '
-          'the problems that fail the run and config warnings. Problems '
+          'the problems that fail the run, the imports to remove for each '
+          'cycle and config warnings. Problems '
           'already in the baseline are not listed.',
       'inputSchema': _schema({
         'since': {
@@ -287,9 +288,20 @@ class McpServer {
         final analysis = await _analyse(since: optional('since'));
         final failures = analysis.failures();
         final config = analysis.config;
+        const maxCuts = 10;
+        final cycleFixes = [
+          for (final c in analysis.newCycles)
+            if (c.scc?.suggestedCuts case final cuts? when cuts.isNotEmpty)
+              {
+                'cycle': c.exampleChain.join(' -> '),
+                'remove': [for (final x in cuts.take(maxCuts)) x.toJson()],
+                if (cuts.length > maxCuts) 'more': cuts.length - maxCuts,
+              },
+        ];
         return json.convert({
           'passed': failures.isEmpty,
           'failures': failures,
+          if (cycleFixes.isNotEmpty) 'cycleFixes': cycleFixes,
           // Printed by the CLI but not failing the run under this config.
           'reportOnly': [
             if (!config.failOnLayerViolation)

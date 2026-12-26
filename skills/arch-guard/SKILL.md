@@ -100,7 +100,7 @@ To see why one file is in a cycle, run `dart run arch_guard --explain <file>`. T
 
 ## MCP server
 
-If the `arch_guard` MCP tools are available (`check`, `check_import`, `layer_of`, `why`, `affected`, `explain`), prefer them to running the CLI. Before adding an import across folders, call `check_import` with the file and the URI as you would write it; when it is not allowed, follow its suggestion instead of writing the import. Call `layer_of` before creating a file to learn what it may import. After editing, call `check` and confirm `passed` is `true`. To offer the server to the user: `claude mcp add arch_guard -- dart run arch_guard mcp` (other clients: https://creatorpiyush.github.io/arch_guard/ai.html#mcp-server).
+If the `arch_guard` MCP tools are available (`check`, `check_import`, `layer_of`, `why`, `affected`, `explain`), prefer them to running the CLI. Before adding an import across folders, call `check_import` with the file and the URI as you would write it; when it is not allowed, follow its suggestion instead of writing the import. Call `layer_of` before creating a file to learn what it may import. After editing, call `check` and confirm `passed` is `true`. For a cycle, its `cycleFixes` entry lists the imports to `remove`, in order; fix each one as described above for `Suggested fix:`. To offer the server to the user: `claude mcp add arch_guard -- dart run arch_guard mcp` (other clients: https://creatorpiyush.github.io/arch_guard/ai.html#mcp-server).
 
 ## Rules
 
