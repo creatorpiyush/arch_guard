@@ -293,6 +293,41 @@ void main() {
       line: 2,
     );
 
+    test('Markdown shows the globs and paths in a rule as written', () {
+      final md = MarkdownExporter.export(
+        result: result,
+        cycles: const [],
+        moduleViolations: const [
+          ModuleViolation(
+            sourceFile: 'lib/features/a/a.dart',
+            targetFile: 'lib/features/b/src/b.dart',
+            sourceModule: 'a',
+            targetModule: 'b',
+            targetModuleDir: 'lib/features/b',
+            publicPatterns: ['*.dart', '*_api.dart'],
+            line: 2,
+          ),
+        ],
+        dependencyProblems: const [
+          DependencyProblem(
+            package: 'x',
+            pubspecPath: 'packages/__x__/pubspec.yaml',
+            dependency: 'dio',
+            kind: 'unused',
+            line: 3,
+          ),
+        ],
+      );
+      expect(
+        md,
+        contains(
+          r'`b` only through lib/features/b/\*.dart, '
+          r'lib/features/b/\*\_api.dart.',
+        ),
+      );
+      expect(md, contains(r'under dependencies in packages/\_\_x\_\_/pubspec'));
+    });
+
     test('SARIF', () {
       final log = jsonDecode(
         SarifExporter.export(

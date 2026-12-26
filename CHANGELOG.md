@@ -1,3 +1,7 @@
+# Unreleased
+
+- **Fix: rule text in the Markdown report could lose characters.** With several `modules: public` globs, a `*` turned the text between them italic, and a folder such as `__x__` in a dependency problem turned bold. Globs and paths in rules now show as written.
+
 # 1.35.2
 
 - **Fix: `--strict` setup problems could look garbled in the Markdown report.** Names such as `__init__.dart` turned bold, `<...>` disappeared, and a YAML error lost its layout. They now show as written, with the quoted YAML in a code block.

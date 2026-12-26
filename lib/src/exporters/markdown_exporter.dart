@@ -260,7 +260,7 @@ class MarkdownExporter {
         newViolations,
         (v) =>
             '- `${v.location}` (**${v.sourceLayer}**) imports '
-            '`${v.targetFile}` (**${v.targetLayer}**)${v.viaSuffix}. ${v.rule}',
+            '`${v.targetFile}` (**${v.targetLayer}**)${v.viaSuffix}. ${_plainText(v.rule)}',
       );
       b.writeln();
     }
@@ -271,7 +271,7 @@ class MarkdownExporter {
       _writeCapped(
         b,
         newPackages,
-        (v) => '- `${v.location}` imports `${v.uri}`. ${v.rule}',
+        (v) => '- `${v.location}` imports `${v.uri}`. ${_plainText(v.rule)}',
       );
       b.writeln();
     }
@@ -284,7 +284,7 @@ class MarkdownExporter {
         newWorkspace,
         (v) =>
             '- `${v.location}` (**${v.sourcePackage}**) imports '
-            '`${v.targetFile}` (**${v.targetPackage}**). ${v.rule}',
+            '`${v.targetFile}` (**${v.targetPackage}**). ${_plainText(v.rule)}',
       );
       b.writeln();
     }
@@ -310,7 +310,7 @@ class MarkdownExporter {
         newModules,
         (v) =>
             '- `${v.location}` (**${v.sourceModule}**) imports '
-            '`${v.targetFile}` (**${v.targetModule}**). ${v.rule}',
+            '`${v.targetFile}` (**${v.targetModule}**). ${_plainText(v.rule)}',
       );
       b.writeln();
     }
@@ -318,7 +318,7 @@ class MarkdownExporter {
     if (newMetrics.isNotEmpty) {
       b.writeln('### New metric limit violations');
       b.writeln();
-      _writeCapped(b, newMetrics, (v) => '- ${v.rule}');
+      _writeCapped(b, newMetrics, (v) => '- ${_plainText(v.rule)}');
       b.writeln();
     }
 
@@ -371,7 +371,7 @@ class MarkdownExporter {
         newDeps,
         (d) =>
             '- `${d.location}` '
-            '`${d.dependency}` (${d.kind}): ${d.rule}',
+            '`${d.dependency}` (${d.kind}): ${_plainText(d.rule)}',
       );
       b.writeln();
     }
