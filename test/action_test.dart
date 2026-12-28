@@ -57,19 +57,20 @@ mv "$STORE.new" "$STORE"
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  /// The outputs of the step that names the project at [path].
-  Map<String, String> project(String path) {
+  /// Runs the step called [name] with the bash flags GitHub uses, and returns
+  /// its outputs.
+  Map<String, String> run(String name, Map<String, String> environment) {
     final output = File(p.join(dir.path, 'output'))..writeAsStringSync('');
     final r = Process.runSync(
       'bash',
-      ['-c', step('Name the project')['run'] as String],
-      environment: {
-        'PROJECT_PATH': path,
-        'GITHUB_WORKSPACE': '/work/repo',
-        'GITHUB_OUTPUT': output.path,
-      },
+      [
+        ...['--noprofile', '--norc', '-e', '-o', 'pipefail'],
+        ...['-c', step(name)['run'] as String],
+      ],
+      environment: {...environment, 'GITHUB_OUTPUT': output.path},
+      workingDirectory: name == 'Run arch_guard' ? dir.path : null,
     );
-    expect(r.exitCode, 0, reason: '${r.stderr}');
+    expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
     return {
       for (final line in output.readAsLinesSync())
         line.substring(0, line.indexOf('=')): line.substring(
@@ -78,32 +79,74 @@ mv "$STORE.new" "$STORE"
     };
   }
 
+  /// The outputs of the step that names the project at [path].
+  Map<String, String> project(String path) => run('Name the project', {
+    'PROJECT_PATH': path,
+    'GITHUB_WORKSPACE': '/work/repo',
+  });
+
   void comment(String path, String text, {String token = 'personal'}) {
     final body = File(p.join(dir.path, 'report.md'))
       ..writeAsStringSync(
         '<!-- arch_guard-report -->\n## arch_guard report\n\n$text\n',
       );
-    final r = Process.runSync(
-      'bash',
-      ['-c', step('Comment on pull request')['run'] as String],
-      environment: {
-        'PATH': '${dir.path}:${Platform.environment['PATH']}',
-        'STORE': store.path,
-        'TOKEN': token,
-        'REPO': 'o/r',
-        'PR': '1',
-        'BODY_FILE': body.path,
-        'PROJECT': project(path)['path']!,
-        'RUNNER_TEMP': dir.path,
-      },
-    );
-    expect(r.exitCode, 0, reason: '${r.stderr}');
+    run('Comment on pull request', {
+      'PATH': '${dir.path}:${Platform.environment['PATH']}',
+      'STORE': store.path,
+      'TOKEN': token,
+      'REPO': 'o/r',
+      'PR': '1',
+      'BODY_FILE': body.path,
+      'PROJECT': project(path)['path']!,
+      'RUNNER_TEMP': dir.path,
+    });
   }
 
   List<String> comments() => [
     for (final c in jsonDecode(store.readAsStringSync()) as List)
       (c as Map)['body'] as String,
   ];
+
+  test('the reports are kept whatever arch_guard exits with', () {
+    final exe = File(p.join(dir.path, 'arch_guard'))
+      ..writeAsStringSync(r'''
+#!/usr/bin/env bash
+if [ "$CODE" -lt 2 ]; then
+  mkdir -p out
+  echo sarif > out/arch_guard.sarif
+  echo report > out/arch_guard_report.md
+fi
+exit "$CODE"
+''');
+    Process.runSync('chmod', ['+x', exe.path]);
+    final summary = File(p.join(dir.path, 'summary'));
+    for (final code in ['0', '1', '2', '64']) {
+      final hasReports = code == '0' || code == '1';
+      final out = Directory(p.join(dir.path, 'out'));
+      if (out.existsSync()) out.deleteSync(recursive: true);
+      summary.writeAsStringSync('');
+      final outputs = run('Run arch_guard', {
+        'EXE': exe.path,
+        'CODE': code,
+        'OUTPUT_DIR': 'out',
+        'EXTRA_ARGS': '',
+        'RUNNER_OS': 'Linux',
+        'GITHUB_STEP_SUMMARY': summary.path,
+      });
+      expect(outputs['exit-code'], code);
+      expect(
+        outputs['sarif-file'],
+        hasReports ? endsWith('out/arch_guard.sarif') : isNull,
+        reason: code,
+      );
+      expect(
+        outputs['markdown-file'],
+        hasReports ? endsWith('out/arch_guard_report.md') : isNull,
+        reason: code,
+      );
+      expect(summary.readAsStringSync(), hasReports ? 'report\n' : '');
+    }
+  });
 
   test('each project uploads SARIF under its own category', () {
     for (final (path, category) in [

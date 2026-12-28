@@ -110,9 +110,11 @@ runs:
         # with globbing off so `--exclude lib/**/*.g.dart` reaches arch_guard
         # as written instead of being expanded by bash.
         set -f
+        # GitHub runs bash with -e: catch the exit code, or problems would end
+        # this step before the reports are passed on.
+        code=0
         # shellcheck disable=SC2086
-        "$EXE" . --color -f text -f sarif -f markdown -o "$OUTPUT_DIR" $EXTRA_ARGS
-        code=$?
+        "$EXE" . --color -f text -f sarif -f markdown -o "$OUTPUT_DIR" $EXTRA_ARGS || code=$?
         set +f
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         case "$OUTPUT_DIR" in
