@@ -1,4 +1,4 @@
-# Unreleased
+# 1.36.1
 
 - **Fix: `upload-sarif: true` did not work for several projects in one repository.** All of them used the Code Scanning category `arch_guard`, so a second run in the same job failed, and runs in separate jobs replaced each other's results. Each `path` now has its own category, such as `arch_guard:apps/shop`. The repository root keeps `arch_guard`. If you scan another path, its old alerts stay open under `arch_guard` until you [delete that configuration](https://creatorpiyush.github.io/arch_guard/ci.html#several-projects-in-one-repository).
 
