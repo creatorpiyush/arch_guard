@@ -1,4 +1,4 @@
-# Unreleased
+# 1.36.2
 
 - **Fix: the GitHub Action posted no reports when it found problems.** The job failed as it should, but the pull request comment, the job summary, the SARIF upload and the action's outputs were all skipped, unless `args` made arch_guard pass (for example `--no-fail-on-cycle`). They now work for a failing run too.
 
