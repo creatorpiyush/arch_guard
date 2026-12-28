@@ -1,0 +1,25 @@
+# Temporary: checks the action on failing projects. Never merge.
+name: Action failing test
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+jobs:
+  fixed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - uses: ./
+        with: { path: example/cases/layers, version: source, upload-sarif: true }
+      - uses: ./
+        if: ${{ !cancelled() }}
+        with: { path: example/cases/modules, version: source, upload-sarif: true }
+  released:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: creatorpiyush/arch_guard@v1.36.1
+        with: { path: example/cases/metrics, upload-sarif: true }
