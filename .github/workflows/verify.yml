@@ -145,7 +145,7 @@ jobs:
           path: example/cases/sample_project
           version: ${{ matrix.version }}
           args: --no-fail-on-cycle
-          comment: ${{ matrix.os == 'ubuntu-latest' && matrix.version == 'source' }}
+          comment: false
 
       - name: Check action outputs
         shell: bash
@@ -158,6 +158,30 @@ jobs:
           test -f "$SARIF"
           grep -q '"version": "2.1.0"' "$SARIF"
           grep -q 'arch_guard-report' "$MARKDOWN"
+
+      # Without the flag the action must fail and still pass on its reports.
+      - name: Run action on a project with problems
+        id: problems
+        uses: ./
+        continue-on-error: true
+        with:
+          path: example/cases/sample_project
+          version: ${{ matrix.version }}
+          output-dir: problems_output
+          comment: ${{ matrix.os == 'ubuntu-latest' && matrix.version == 'source' }}
+
+      - name: Check that it failed with reports
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.problems.outcome }}
+          EXIT_CODE: ${{ steps.problems.outputs.exit-code }}
+          SARIF: ${{ steps.problems.outputs.sarif-file }}
+          MARKDOWN: ${{ steps.problems.outputs.markdown-file }}
+        run: |
+          test "$OUTCOME" = "failure"
+          test "$EXIT_CODE" = "1"
+          test -f "$SARIF"
+          test -f "$MARKDOWN"
 
   plugin:
     name: arch_guard_lint (Dart ${{ matrix.sdk }})
