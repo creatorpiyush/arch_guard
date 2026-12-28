@@ -80,6 +80,22 @@ runs:
         "$exe" --version || true
         echo "exe=$exe" >> "$GITHUB_OUTPUT"
 
+    # The project's path in the repository, empty for the root. It keeps the
+    # comments and SARIF results of several projects apart.
+    - name: Name the project
+      id: project
+      shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        project="${PROJECT_PATH//\\//}/"
+        project="${project#"${GITHUB_WORKSPACE//\\//}/"}"
+        while [ "${project#./}" != "$project" ]; do project="${project#./}"; done
+        while [ "${project%/}" != "$project" ]; do project="${project%/}"; done
+        echo "path=$project" >> "$GITHUB_OUTPUT"
+        echo "sarif-category=arch_guard${project:+:$project}" >> "$GITHUB_OUTPUT"
+
     - name: Run arch_guard
       id: run
       shell: bash
@@ -125,20 +141,16 @@ runs:
         REPO: ${{ github.repository }}
         PR: ${{ github.event.pull_request.number }}
         BODY_FILE: ${{ steps.run.outputs.markdown-file }}
-        PROJECT_PATH: ${{ inputs.path }}
+        PROJECT: ${{ steps.project.outputs.path }}
       run: |
         set -euo pipefail
         export MARKER='<!-- arch_guard-report -->'
         # One comment per project: name the path in the marker and the title.
         # The repository root keeps the plain marker.
-        project="${PROJECT_PATH//\\//}/"
-        project="${project#"${GITHUB_WORKSPACE//\\//}/"}"
-        while [ "${project#./}" != "$project" ]; do project="${project#./}"; done
-        while [ "${project%/}" != "$project" ]; do project="${project%/}"; done
-        if [ -n "$project" ]; then
-          export MARKER="<!-- arch_guard-report: $project -->"
+        if [ -n "$PROJECT" ]; then
+          export MARKER="<!-- arch_guard-report: $PROJECT -->"
           {
-            printf '%s\n## arch_guard report: `%s`\n' "$MARKER" "$project"
+            printf '%s\n## arch_guard report: `%s`\n' "$MARKER" "$PROJECT"
             tail -n +3 "$BODY_FILE"
           } > "$RUNNER_TEMP/arch_guard_comment.md"
           BODY_FILE="$RUNNER_TEMP/arch_guard_comment.md"
@@ -161,7 +173,7 @@ runs:
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: ${{ steps.run.outputs.sarif-file }}
-        category: arch_guard
+        category: ${{ steps.project.outputs.sarif-category }}
 
     - name: Report result
       shell: bash

@@ -57,6 +57,24 @@ Add `--strict` to `args` so a typo in `arch_guard.yaml` or `--scan-dir` fails th
 
 Prebuilt binaries cover Linux x64/arm64, macOS arm64 and Windows x64. On other runners, install Dart and set `version: source`.
 
+### Several projects in one repository
+
+Run the action once per project, with a different `path`:
+
+```yaml
+      - uses: creatorpiyush/arch_guard@v1.36.0
+        with:
+          path: apps/shop
+      - uses: creatorpiyush/arch_guard@v1.36.0
+        if: ${{ !cancelled() }}   # also when the first project has problems
+        with:
+          path: apps/admin
+```
+
+Each `path` gets its own PR comment and its own Code Scanning category (`arch_guard:apps/shop`). The repository root uses `arch_guard`.
+
+Older versions of the action used the category `arch_guard` for every path. If you upload SARIF only for paths other than the root, the old alerts stay open after you update. To remove them, delete the `arch_guard` configuration as GitHub describes in [Removing stale configurations and alerts from a branch](https://docs.github.com/en/code-security/code-scanning/managing-code-scanning-alerts/resolving-code-scanning-alerts#removing-stale-configurations-and-alerts-from-a-branch).
+
 ### Large repositories: only changed files
 
 `--since` reports only problems that touch files changed on the branch, so a PR in a big repository isn't blamed for old problems elsewhere. The whole project is still analysed (cycles need the full graph).

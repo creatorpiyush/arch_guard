@@ -8,23 +8,21 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
-/// Runs the comment step of `action.yml` against a fake `gh`, which keeps the
-/// comments of one pull request in a JSON file.
+/// Runs steps of `action.yml`. The comment step talks to a fake `gh`, which
+/// keeps the comments of one pull request in a JSON file.
 void main() {
   late Directory dir;
   late File store;
-  late String script;
+  late YamlList steps;
+
+  YamlMap step(String name) =>
+      steps.firstWhere((s) => (s as YamlMap)['name'] == name) as YamlMap;
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('arch_guard_action_');
     store = File(p.join(dir.path, 'comments.json'))..writeAsStringSync('[]');
     final action = loadYaml(File('action.yml').readAsStringSync()) as YamlMap;
-    final steps = (action['runs'] as YamlMap)['steps'] as YamlList;
-    script =
-        steps.firstWhere(
-              (s) => (s as YamlMap)['name'] == 'Comment on pull request',
-            )['run']
-            as String;
+    steps = (action['runs'] as YamlMap)['steps'] as YamlList;
     final gh = File(p.join(dir.path, 'gh'))
       ..writeAsStringSync(r'''
 #!/usr/bin/env bash
@@ -59,6 +57,27 @@ mv "$STORE.new" "$STORE"
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
+  /// The outputs of the step that names the project at [path].
+  Map<String, String> project(String path) {
+    final output = File(p.join(dir.path, 'output'))..writeAsStringSync('');
+    final r = Process.runSync(
+      'bash',
+      ['-c', step('Name the project')['run'] as String],
+      environment: {
+        'PROJECT_PATH': path,
+        'GITHUB_WORKSPACE': '/work/repo',
+        'GITHUB_OUTPUT': output.path,
+      },
+    );
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    return {
+      for (final line in output.readAsLinesSync())
+        line.substring(0, line.indexOf('=')): line.substring(
+          line.indexOf('=') + 1,
+        ),
+    };
+  }
+
   void comment(String path, String text, {String token = 'personal'}) {
     final body = File(p.join(dir.path, 'report.md'))
       ..writeAsStringSync(
@@ -66,7 +85,7 @@ mv "$STORE.new" "$STORE"
       );
     final r = Process.runSync(
       'bash',
-      ['-c', script],
+      ['-c', step('Comment on pull request')['run'] as String],
       environment: {
         'PATH': '${dir.path}:${Platform.environment['PATH']}',
         'STORE': store.path,
@@ -74,8 +93,7 @@ mv "$STORE.new" "$STORE"
         'REPO': 'o/r',
         'PR': '1',
         'BODY_FILE': body.path,
-        'PROJECT_PATH': path,
-        'GITHUB_WORKSPACE': '/work/repo',
+        'PROJECT': project(path)['path']!,
         'RUNNER_TEMP': dir.path,
       },
     );
@@ -86,6 +104,23 @@ mv "$STORE.new" "$STORE"
     for (final c in jsonDecode(store.readAsStringSync()) as List)
       (c as Map)['body'] as String,
   ];
+
+  test('each project uploads SARIF under its own category', () {
+    for (final (path, category) in [
+      ('.', 'arch_guard'),
+      ('', 'arch_guard'),
+      ('/work/repo', 'arch_guard'),
+      ('apps/a', 'arch_guard:apps/a'),
+      ('./apps/b/', 'arch_guard:apps/b'),
+      (r'apps\b', 'arch_guard:apps/b'),
+    ]) {
+      expect(project(path)['sarif-category'], category, reason: path);
+    }
+    expect(
+      (step('Upload SARIF')['with'] as YamlMap)['category'],
+      r'${{ steps.project.outputs.sarif-category }}',
+    );
+  });
 
   test('the default GITHUB_TOKEN, which cannot read /user, works', () {
     comment('.', 'one', token: 'github');
