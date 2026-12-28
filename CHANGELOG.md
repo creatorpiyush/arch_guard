@@ -1,3 +1,7 @@
+# Unreleased
+
+- **Fix: `upload-sarif: true` did not work for several projects in one repository.** All of them used the Code Scanning category `arch_guard`, so a second run in the same job failed, and runs in separate jobs replaced each other's results. Each `path` now has its own category, such as `arch_guard:apps/shop`. The repository root keeps `arch_guard`. If you scan another path, its old alerts stay open under `arch_guard` until you [delete that configuration](https://creatorpiyush.github.io/arch_guard/ci.html#several-projects-in-one-repository).
+
 # 1.36.0
 
 - **New: the MCP `check` tool says how to break each cycle.** A new `cycleFixes` field lists the imports to remove, in order, with file and line, as the terminal report does under "Suggested fix". Agents no longer need a second call to find them. It lists up to 10 imports per cycle and is left out when there is no new cycle.
